@@ -1327,7 +1327,7 @@ document.addEventListener("click", (e) => {
   'use strict';
 
   // À définir après déploiement du nouvel Apps Script RTN.
-  const RTN_WEBAPP_URL = new URL('formation.html?v=6e04cf57', location.href).href;
+  const RTN_WEBAPP_URL = new URL('formation.html?v=resultats-1', location.href).href;
   // RTN s'ouvre hors iframe Apps Script ; aucun jeton Google dans l'URL.
   let rtnTab=null, rtnFrameLayer=null, rtnNonce='', rtnOpened=false, rtnPending=false;
   let rtnFrameAccount='', rtnFrameBornAt=0, rtnResultsRequested=false;
@@ -1610,6 +1610,8 @@ document.addEventListener("click", (e) => {
     window.__canOpenRevisionAnatomie = frameWindow =>
       revisionsOpened && frameWindow === revisionsFrame.contentWindow &&
       Boolean(portalValidatedEmail) && sessionStorage.getItem('cs_formation_v1') === '1';
+    window.__revisionAnatomieAccount = frameWindow =>
+      window.__canOpenRevisionAnatomie(frameWindow) ? portalValidatedEmail : '';
     window.__anatomieFormationAuth = frameWindow => {
       if (!window.__canOpenRevisionAnatomie(frameWindow)) return null;
       const session = cachedRtnSession(portalValidatedEmail);
@@ -1647,7 +1649,7 @@ document.addEventListener("click", (e) => {
       ));
     };
     function showAnatomie() {
-      revisionsFrame.src = 'anatomie.html?v=15';
+      revisionsFrame.src = 'anatomie.html?v=16';
     }
     let revisionsChecking = false;
     async function openRevisions(e, destination = 'menu') {
@@ -1661,7 +1663,7 @@ document.addEventListener("click", (e) => {
       // Charger le menu pendant que le serveur vérifie encore les droits.
       if (destination === 'menu' && (!revisionsFrame.hasAttribute('src') ||
           new URL(revisionsFrame.src).pathname.endsWith('/anatomie.html'))) {
-        revisionsFrame.src = 'revisions.html?v=anatomie-3';
+        revisionsFrame.src = 'revisions.html?v=resultats-1';
       }
       try {
         const access = await authCheck(email);
@@ -1686,7 +1688,7 @@ document.addEventListener("click", (e) => {
       if (destination === 'anatomie') showAnatomie();
       else if (!revisionsFrame.hasAttribute('src') ||
           new URL(revisionsFrame.src).pathname.endsWith('/anatomie.html')) {
-        revisionsFrame.src = 'revisions.html?v=anatomie-3';
+        revisionsFrame.src = 'revisions.html?v=resultats-1';
       }
       history.pushState({ revisionsOpen: true }, '', '#revisions');
     }
