@@ -1584,6 +1584,8 @@ document.addEventListener("click", (e) => {
     }
     // Retour direct du menu Révisions : ne jamais recharger index.html dans l'iframe.
     window.__closeRevisionsFromMenu=function(){closeRevisions();return true;};
+    window.__canOpenRevisionAnatomie = frameWindow =>
+      revisionsOpened && frameWindow === revisionsFrame.contentWindow;
     let revisionsChecking = false;
     async function openRevisions(e) {
       if (e) e.preventDefault();
@@ -1606,7 +1608,7 @@ document.addEventListener("click", (e) => {
       } finally {
         revisionsChecking = false;
       }
-      if (!revisionsFrame.getAttribute('src')) revisionsFrame.src = 'revisions.html?v=6e04cf57';
+      if (!revisionsFrame.getAttribute('src')) revisionsFrame.src = 'revisions.html?v=anatomie-1';
       revisionsScreen.style.display = 'block';
       revisionsScreen.setAttribute('aria-hidden', 'false');
       revisionsOpened = true;
