@@ -135,7 +135,7 @@ function showSettings(mode){
  $('level').querySelector('[aria-pressed=true]')?.focus({preventScroll:true});
 }
 async function openReference(pageNumber) {
- let auth=window.parent.__anatomieFormationAuth?.(window);
+ if(!hasRevisionAccess())return;
  const bspPage=pageNumber+56;
  const modal=node('dialog');
  modal.setAttribute('aria-label','Page '+pageNumber+' du chapitre Anatomie');
@@ -168,117 +168,13 @@ async function openReference(pageNumber) {
  },{once:true});
  modal.showModal();
  try {
-  if(!auth){
-   status.textContent='En attente de la confirmation de la session Révisions…';
-   auth=await window.parent.__renewAnatomieFormationAuth?.(window);
-  }
-  if(!active())return;
-  if(!auth)throw Error('Session Révisions non confirmée.');
-  const chunkSize=262144;
   const library='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/legacy/build/';
-  renewDeadline();
-  async function connectFormation(){
-   if(auth.session)return;
-   status.textContent='Validation de la session Révisions…';
-   const identity=await anatomieBridge('connect',{credential:auth.credential});
-   if(!identity?.session)throw Error('Session Révisions non confirmée.');
-   window.parent.__rememberAnatomieFormationSession?.(window,identity.session);
-   auth={session:identity.session};
-  }
-  async function readInitial(){
-   await connectFormation();
-   if(!active())return;
-   renewDeadline();
-   status.textContent='Lecture du BSP 200.2 depuis Google Drive…';
-   return anatomieBridge('anatomie_bsp_range',{session:auth.session,begin:0,end:chunkSize});
-  }
-  let initial;
-  try {
-   initial=await readInitial();
-  } catch(error){
-   if(!active() || !auth.session || !/session.*(?:expir|inval|refus|introuv|absen)/i.test(error.message)){
-    throw Error('Lecture du BSP depuis Drive impossible. '+error.message);
-   }
-   window.parent.__forgetAnatomieFormationSession?.(window,auth.session);
-   auth=window.parent.__anatomieFormationAuth?.(window);
-   if(!auth){
-    renewDeadline();
-    status.textContent='La session Révisions a expiré. Confirme ton compte pour reprendre.';
-    auth=await window.parent.__renewAnatomieFormationAuth?.(window);
-   }
-   if(!active())return;
-   if(!auth)throw Error('Session Révisions non confirmée.');
-   renewDeadline();
-   initial=await readInitial();
-  }
-  if(!active())return;
-  renewDeadline();
-  status.textContent='Initialisation du lecteur PDF…';
-  const pdfjs=await import(library+'pdf.mjs').catch(()=>{
-   throw Error('Le lecteur PDF ne se charge pas.');
-  });
+  const pdfjs=await import(library+'pdf.mjs');
   if(!active())return;
   pdfjs.GlobalWorkerOptions.workerSrc=library+'pdf.worker.mjs';
-  const decode=value=>Uint8Array.from(atob(value),character=>character.charCodeAt(0));
-  const session=auth.session;
-  const length=initial.length;
-  const initialBytes=decode(initial.bytes);
-  if(!session||!Number.isSafeInteger(length)||length<chunkSize||initial.begin!==0||initialBytes.length!==chunkSize) {
-   throw Error('Première portion du BSP invalide.');
-  }
   status.textContent='Lecture de la page '+bspPage+' du BSP 200.2…';
-  const transport=new pdfjs.PDFDataRangeTransport(length,initialBytes,true);
-  let stopped=false;
-  transport.abort=()=>{stopped=true;};
-  const ranges=new Map();
-  function getRange(begin,end){
-   const key=begin+':'+end;
-   if(!ranges.has(key)){
-    const request=anatomieBridge('anatomie_bsp_range',{session,begin,end}).then(part=>{
-     const data=decode(part.bytes);
-     if(part.length!==length||part.begin!==begin||data.length!==end-begin){
-      throw Error('Le BSP a changé pendant la lecture. Réessaie.');
-     }
-     if(active())renewDeadline();
-     return data;
-    }).catch(error=>{
-     ranges.delete(key);
-     throw error;
-    });
-    ranges.set(key,request);
-   }
-   return ranges.get(key);
-  }
-  // Blocs communs à la lecture de l’index et des ressources d’anatomie
-  // du BSP complet d’origine. Les autres versions se lisent à la demande.
-  if(length===39630118){
-   for(const begin of [39583744,39059456,39321600,37224448,37486592]){
-    getRange(begin,Math.min(begin+chunkSize,length)).catch(()=>{});
-   }
-  }
-  transport.requestDataRange=async (begin,end)=>{
-   try {
-    const bytes=new Uint8Array(end-begin);
-    let offset=begin;
-    while(offset<end&&!stopped){
-     const next=Math.min(offset+chunkSize,end);
-     const second=Math.min(next+chunkSize,end);
-     const parts=await Promise.all([
-      getRange(offset,next),
-      next<end ? getRange(next,second) : null
-     ]);
-     bytes.set(parts[0],offset-begin);
-     if(parts[1])bytes.set(parts[1],next-begin);
-     offset=second;
-    }
-    if(!stopped)transport.onDataRange(begin,bytes);
-   } catch(error) {
-    if(stopped)return;
-    if(modal.open)status.textContent=error.message||'Impossible de charger le BSP.';
-    reading.destroy().catch(()=>{});
-   }
-  };
-  reading=pdfjs.getDocument({range:transport,rangeChunkSize:chunkSize,disableStream:true,disableAutoFetch:true,isEvalSupported:false});
+  const source=new URL('bsp-200-2.pdf',location.href);
+  reading=pdfjs.getDocument({url:source.href,isEvalSupported:false});
   const documentPdf=await reading.promise;
   if(bspPage>documentPdf.numPages)throw Error('Page BSP indisponible.');
   const page=await documentPdf.getPage(bspPage);
