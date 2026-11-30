@@ -944,6 +944,7 @@ html,body{height:100%;overflow:hidden}
         <p>Entraîne-toi, évalue tes connaissances et progresse dans les Références Techniques Nationales.</p>
        </div>
        <div class="home-welcome-actions">
+        <button class="btn ghost hidden rtn-standard-control" id="homeAnatomieAdmin" type="button" hidden>Schémas d’anatomie</button>
         <button class="btn ghost hidden rtn-standard-control" id="homeSignals" type="button" hidden>Signalements RTN <span id="signalPendingCount" hidden></span></button>
         <span class="training-marker">✚ &nbsp; Formation · Révision · Progression</span>
        </div>
@@ -1136,6 +1137,7 @@ html,body{height:100%;overflow:hidden}
       </div>
      </div>
     </section>
+    <section class="hidden rtn-subview" id="anatomieAdminView"><button type="button" class="btn text rtn-subview-back rtn-standard-control rtn-return-control" id="anatomieAdminBack">← Retour accueil</button><h1>Schémas d’anatomie</h1><p>Choisis les schémas proposés dans les révisions.</p><p id="anatomieAdminStatus" aria-live="polite"></p><div class="panel" id="anatomieAdminList"></div></section>
     <section class="hidden rtn-subview" id="signalsAdminView"><button class="btn text rtn-subview-back rtn-standard-control rtn-return-control" id="signalsBack" type="button">← Retour accueil</button><h1>Signalements RTN</h1><p class="muted">Réservé aux administrateurs</p><div class="panel" id="signalsList"></div></section><section class="hidden rtn-subview" id="statsView">
      <div class="rtn-sticky-return"><button class="btn text rtn-subview-back rtn-standard-control rtn-return-control" id="backStats" type="button">← Retour accueil</button></div>
      <div class="eyebrow">
@@ -1360,7 +1362,7 @@ function renderDashboard() { let st = dashboard.stats, all = CHAPTERS.map(c => s
     $('chapters').append(el);
 } renderStats(); requestAnimationFrame(fitRtnFixedView_); }
 function view(id) {
-  for(const x of ['home','dashboardView','chaptersView','setupView','quizView','resultsView','statsView','signalsAdminView'])
+  for(const x of ['home','dashboardView','chaptersView','setupView','quizView','resultsView','statsView','signalsAdminView','anatomieAdminView'])
     $(x).classList.toggle('hidden',id!==x);
   $('navHome').classList.toggle('active',id==='home');
   $('navStats').classList.toggle('active',id==='statsView');
@@ -1668,6 +1670,11 @@ function signalHideAdmin_() {
   $('homeSignals').hidden = true;
   $('homeSignals').classList.add('hidden');
   $('signalsList').replaceChildren();
+  $('homeAnatomieAdmin').hidden=true;
+  $('homeAnatomieAdmin').classList.add('hidden');
+  $('anatomieAdminList').replaceChildren();
+  $('anatomieAdminStatus').textContent='';
+  if (!$('anatomieAdminView').classList.contains('hidden')) view('home');
   if (!$('signalsAdminView').classList.contains('hidden')) view('home');
 }
 
@@ -1686,6 +1693,8 @@ async function signalCheckPermissions() {
     signalRenderPending_(result.pendingCount);
     $('homeSignals').hidden = false;
     $('homeSignals').classList.remove('hidden');
+    $('homeAnatomieAdmin').hidden=false;
+    $('homeAnatomieAdmin').classList.remove('hidden');
     requestAnimationFrame(fitRtnFixedView_);
   } catch {
     // Keep the entry hidden if the server cannot verify access.
@@ -1796,5 +1805,6 @@ $('signalsBack').onclick = () => view('home');
 
   </script>
  <script src="rtn-pdf-dialog.js?v=1"></script>
+ <script src="anatomie-admin.js?v=1"></script>
 </body>
 </html>
