@@ -563,6 +563,7 @@ const RTN_TOKEN_KEY = "cs_rtn_google_credential_v1";
 // E-mail dont les droits ont réellement été contrôlés dans Google Sheets
 // au cours de cette navigation. L'email mémorisé seul ne suffit jamais.
 let portalValidatedEmail = '';
+let anatomieRequested = new URLSearchParams(location.search).get('module') === 'anatomie';
 
 /* DOM */
 const $loginBox = document.getElementById("loginBox");
@@ -764,6 +765,7 @@ async function checkAndShow_(email){
       hideChecking();
       showPortal();
       showMsg("");
+      window.__resumeAnatomieRequest?.();
       return true;
     }
 
@@ -829,6 +831,7 @@ async function handleCredentialResponse(response){
         setFormationAccess_(res.formation);
         portalValidatedEmail = saved;
         hideSync();
+        window.__resumeAnatomieRequest?.();
         return;
       }
 
@@ -1587,7 +1590,7 @@ document.addEventListener("click", (e) => {
     window.__canOpenRevisionAnatomie = frameWindow =>
       revisionsOpened && frameWindow === revisionsFrame.contentWindow;
     let revisionsChecking = false;
-    async function openRevisions(e) {
+    async function openRevisions(e, destination = 'menu') {
       if (e) e.preventDefault();
       const email = portalValidatedEmail;
       if (portal.style.display === 'none' || revisionsOpened || revisionsChecking ||
@@ -1608,10 +1611,11 @@ document.addEventListener("click", (e) => {
       } finally {
         revisionsChecking = false;
       }
-      if (!revisionsFrame.getAttribute('src')) revisionsFrame.src = 'revisions.html?v=anatomie-1';
+      revisionsOpened = true;
       revisionsScreen.style.display = 'block';
       revisionsScreen.setAttribute('aria-hidden', 'false');
-      revisionsOpened = true;
+      if (destination === 'anatomie') revisionsFrame.src = 'anatomie.html?v=2';
+      else if (!revisionsFrame.getAttribute('src')) revisionsFrame.src = 'revisions.html?v=anatomie-2';
       history.pushState({ revisionsOpen: true }, '', '#revisions');
     }
     // Le module RTN de revisions.html demande l'ouverture au portail parent.
@@ -1623,6 +1627,12 @@ document.addEventListener("click", (e) => {
       if(!revisionsOpened || event.data.type!=='revisions:open-rtn')return;
       window.__openRtnFromRevisions(event.data.results);
     });
+    window.__resumeAnatomieRequest = function(){
+      if (!anatomieRequested || !portalValidatedEmail) return;
+      anatomieRequested = false;
+      openRevisions(null,'anatomie');
+    };
+    window.__resumeAnatomieRequest();
     rtnLink.addEventListener('click', openRevisions);
     window.addEventListener('popstate', () => {
       if (revisionsOpened && (!history.state || !history.state.revisionsOpen)) closeRevisions();

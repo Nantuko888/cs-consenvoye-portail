@@ -144,7 +144,10 @@ html,body{height:auto;min-height:100%;overflow:auto;background:#061426}
  function close(){modal.classList.remove('open');modal.hidden=true;}
  document.querySelectorAll('[data-module]').forEach(b=>b.addEventListener('click',()=>{
   if(b.dataset.module==='secourisme'){showFirstAid(true);return;}
-  if(b.dataset.module==='anatomie'){location.href='anatomie.html';return;}
+  if(b.dataset.module==='anatomie'){
+    location.href=window.parent===window?'index.html?portal=1&module=anatomie&v=2':'anatomie.html?v=2';
+    return;
+  }
   if(inPreview&&b.dataset.module==='tableaux'){
     document.getElementById('modalTitle').textContent='Tableaux à compléter';
     document.getElementById('modalText').textContent='Ce module s’ouvre depuis le portail CS Consenvoye.';
