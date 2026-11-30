@@ -7,9 +7,9 @@ body.anatomie-fixed{overflow:hidden;overscroll-behavior:none}
 .heart-screen{position:fixed;inset:0;z-index:10;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:8px;background:#071629;padding:max(8px,env(safe-area-inset-top)) 10px max(8px,env(safe-area-inset-bottom));box-sizing:border-box;color:#f8fcff}
 .heart-top{display:flex;align-items:center;gap:9px;padding:0;border:0}.heart-top h2{margin:0;font-size:clamp(17px,4.8vw,25px);flex:1}.heart-top button{background:#183c5d;font-size:.88rem}
 .heart-diagram{display:grid;min-height:0;place-items:center;background:white;border-radius:10px;overflow:hidden}.heart-diagram svg{display:block;width:100%;height:100%;min-height:0}
-.heart-pin{cursor:pointer;outline:none}.heart-pin circle{fill:#153950;stroke:white;stroke-width:1.2}.heart-pin.answered circle{fill:#155b50}.heart-pin.current circle,.heart-pin:focus-visible circle{fill:#b72539;stroke:#fff;stroke-width:2}.heart-pin text{fill:white;pointer-events:none}
+.heart-pin{cursor:pointer;outline:none}.heart-pin circle{fill:#153950;stroke:white;stroke-width:1.2}.heart-pin.answered circle{fill:#ffd05b;stroke:#523509}.heart-pin.current circle,.heart-pin:focus-visible circle{stroke:#d82144;stroke-width:2.4}.heart-pin text{fill:white;pointer-events:none}.heart-pin.answered text{fill:#2b200b}
 .heart-bottom{max-width:600px;width:100%;margin:auto;display:grid;gap:6px}.heart-bottom button{padding:7px 10px;min-height:38px}.heart-navigation{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:6px}.heart-navigation button{background:#234967}.heart-navigation button:disabled{opacity:.4}.heart-answer{overflow-wrap:anywhere}.heart-status{margin:0;font-size:.9rem;line-height:1.2}.heart-verify{display:flex;gap:8px;align-items:center;justify-content:space-between}.heart-verify span{color:#d8e8f5;font-size:.89rem}
-.heart-options{width:min(400px,calc(100% - 28px));max-height:min(72dvh,500px);padding:12px;box-sizing:border-box;background:#132d48;color:#fff;border:1px solid #6e9aba;border-radius:12px;overflow:hidden}.heart-options:not([open]){display:none}.heart-options[open]{display:flex;flex-direction:column;gap:8px}.heart-options::backdrop{background:#030e20b8}.heart-options h3{margin:0}.heart-option-list{display:grid;gap:5px;min-height:0;overflow:auto;overscroll-behavior:contain}.heart-option-list button{text-align:left;background:#244c6b}.heart-option-list button[aria-pressed=true]{background:#a82638}
+.heart-options{width:min(400px,calc(100% - 28px));max-height:min(72dvh,500px);padding:12px;box-sizing:border-box;background:#132d48;color:#fff;border:1px solid #6e9aba;border-radius:12px;overflow:hidden}.heart-options:not([open]){display:none}.heart-options[open]{display:flex;flex-direction:column;gap:8px}.heart-options::backdrop{background:#030e20b8}.heart-options h3{margin:0}.heart-option-list{display:grid;gap:5px;min-height:0;overflow:auto;overscroll-behavior:contain}.heart-option-list button{text-align:left;background:#244c6b}.heart-option-list button[aria-pressed=true]{background:#ffd05b;color:#2b200b;font-weight:750;outline:2px solid #fff0bf;outline-offset:-3px}
 @media(max-height:430px) and (orientation:landscape){.heart-screen{grid-template: auto minmax(0,1fr)/minmax(0,3fr) minmax(165px,2fr)}.heart-top{grid-column:1/-1}.heart-bottom{align-self:center}}
 </style></head><body><main><header><a href="revisions.html#secourisme">← Secourisme</a><h1>Anatomie</h1></header>
 <p id="denied" hidden>Ouvre Anatomie depuis les Révisions du portail.</p>
@@ -93,13 +93,16 @@ function renderCompactHeart(schema){
   if(verified)return;
   title.textContent='Repère '+(active+1);
   list.replaceChildren(...choices.map(choice=>{
-   const option=node('button',choice);
-   option.setAttribute('aria-pressed',String(choice===answers[active]));
+   const selected=choice===answers[active];
+   const option=node('button',selected?'✓ '+choice:choice);
+   option.setAttribute('aria-pressed',String(selected));
    option.onclick=()=>{answers[active]=choice;status.hidden=true;dialog.close();update()};
    return option;
   }));
   dialog.showModal();
-  list.scrollTop=0;
+  const selected=list.querySelector('[aria-pressed=true]');
+  if(selected)list.scrollTop=Math.max(0,selected.offsetTop-list.offsetTop-8);
+  else list.scrollTop=0;
  }
  pins.forEach((pin,index)=>{
   const activate=()=>{active=index;update();pick()};
