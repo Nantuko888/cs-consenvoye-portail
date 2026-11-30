@@ -1171,8 +1171,14 @@ document.addEventListener("click", (e) => {
   
 <!-- SIMULATEUR VSAV — PAGE 2 DU PORTAIL -->
 <style>
+#portal {
+  height: 100dvh;
+  min-height: 0;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
 #portal .vsav-pages {
   width: 100%;
+  container-type: size;
   min-height: 0;
   flex: 1 1 auto;
   display: flex;
@@ -1196,10 +1202,23 @@ document.addEventListener("click", (e) => {
   align-items: center;
   scroll-snap-align: start;
   scroll-snap-stop: always;
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
 }
 #portal .vsav-page .grid {
   flex-shrink: 0;
+}
+@supports (height: 1cqh) {
+  #portal .vsav-page:first-child .grid {
+    --grid-top: clamp(8px, 1.5vh, 16px);
+    --btn: clamp(58px, min(min(22vw, 15vh), calc((100cqh - var(--grid-top) - 3 * var(--gap)) / 4)), 170px);
+    margin-top: var(--grid-top);
+  }
+  @media (min-width:768px) {
+    #portal .vsav-page:first-child .grid {
+      --btn: clamp(58px, min(16vw, calc((100cqh - var(--grid-top) - 3 * var(--gap)) / 4)), 180px);
+    }
+  }
 }
 #portal .vsav-menu-dots {
   display: flex;
@@ -1208,6 +1227,7 @@ document.addEventListener("click", (e) => {
   gap: 14px;
   padding: 7px 14px 9px;
   min-height: 31px;
+  flex-shrink: 0;
   z-index: 2;
 }
 #portal .vsav-menu-dots button {
