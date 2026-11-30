@@ -146,62 +146,121 @@ function showSettings(mode){
  $('settings').hidden=false;
  $('level').querySelector('[aria-pressed=true]')?.focus({preventScroll:true});
 }
-async function openReference(pageNumber) {
+let bspDocument;
+let bspLoadingTask;
+const bspPages=new Map();
+function prepareBspPage(pageNumber){
+ if(!bspDocument){
+  const library='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/legacy/build/';
+  bspDocument=import(library+'pdf.mjs').then(pdfjs=>{
+   pdfjs.GlobalWorkerOptions.workerSrc=library+'pdf.worker.mjs';
+   const source=new URL('bsp-200-2.pdf',location.href);
+   bspLoadingTask=pdfjs.getDocument({url:source.href,isEvalSupported:false});
+   return bspLoadingTask.promise;
+  }).catch(error=>{
+   bspDocument=null;
+   throw error;
+  });
+ }
+ if(!bspPages.has(pageNumber)){
+  const request=bspDocument.then(pdf=>pdf.getPage(pageNumber+56)).catch(error=>{
+   bspPages.delete(pageNumber);
+   throw error;
+  });
+  bspPages.set(pageNumber,request);
+ }
+ return bspPages.get(pageNumber);
+}
+function enableBspZoom(viewer,canvas,minus,plus){
+ let zoom=1;
+ let pinch;
+ function setZoom(value,x=viewer.clientWidth/2,y=viewer.clientHeight/2,anchor){
+  const ratio=Math.max(1,Math.min(4,value));
+  const point=anchor||[(viewer.scrollLeft+x)/zoom,(viewer.scrollTop+y)/zoom];
+  zoom=ratio;
+  canvas.style.width=zoom*100+'%';
+  viewer.scrollLeft=point[0]*zoom-x;
+  viewer.scrollTop=point[1]*zoom-y;
+  minus.disabled=zoom<=1;
+  plus.disabled=zoom>=4;
+ }
+ minus.onclick=()=>setZoom(zoom/1.35);
+ plus.onclick=()=>setZoom(zoom*1.35);
+ function touchMetrics(touches){
+  const [a,b]=touches;
+  const box=viewer.getBoundingClientRect();
+  return {
+   distance:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY),
+   x:(a.clientX+b.clientX)/2-box.left,
+   y:(a.clientY+b.clientY)/2-box.top
+  };
+ }
+ viewer.addEventListener('touchstart',event=>{
+  if(event.touches.length!==2)return;
+  const {distance,x,y}=touchMetrics(event.touches);
+  pinch={distance,zoom,anchor:[(viewer.scrollLeft+x)/zoom,(viewer.scrollTop+y)/zoom]};
+ },{passive:true});
+ viewer.addEventListener('touchmove',event=>{
+  if(!pinch?.distance||event.touches.length!==2)return;
+  if(event.cancelable)event.preventDefault();
+  const {distance,x,y}=touchMetrics(event.touches);
+  setZoom(pinch.zoom*distance/pinch.distance,x,y,pinch.anchor);
+ },{passive:false});
+ for(const type of ['touchend','touchcancel'])viewer.addEventListener(type,()=>{pinch=null;});
+ setZoom(1);
+}
+async function openReference(pageNumber){
  if(!hasRevisionAccess())return;
- const bspPage=pageNumber+56;
  const modal=node('dialog');
  modal.setAttribute('aria-label','Page '+pageNumber+' du chapitre Anatomie');
- modal.style.cssText='width:min(94vw,820px);max-height:90dvh;padding:12px;overscroll-behavior:contain';
+ modal.style.cssText='width:min(94vw,820px);max-width:96vw;padding:8px;overflow:hidden';
+ const toolbar=node('div');
+ toolbar.style.cssText='display:flex;gap:8px;align-items:center;margin-bottom:8px';
  const close=node('button','× Fermer');
- close.type='button';
- close.style.cssText='position:sticky;top:0;z-index:1';
+ const minus=node('button','−');
+ const plus=node('button','+');
+ minus.setAttribute('aria-label','Réduire le zoom');
+ plus.setAttribute('aria-label','Agrandir la page');
+ minus.disabled=plus.disabled=true;
  close.onclick=()=>modal.close();
+ toolbar.append(close,minus,plus);
  const status=node('p','Chargement de la page '+pageNumber+'…');
  status.setAttribute('role','status');
- modal.append(close,status);
+ const viewer=node('div');
+ viewer.style.cssText='overflow:auto;max-height:76dvh;overscroll-behavior:contain;touch-action:pan-x pan-y';
+ modal.append(toolbar,status,viewer);
  document.body.append(modal);
- let reading;
- let expired=false;
- let deadline;
- const renewDeadline=()=>{
-  clearTimeout(deadline);
-  deadline=setTimeout(()=>{
-   expired=true;
-   status.textContent='Le BSP ne répond plus. Ferme cette fenêtre pour réessayer.';
-   if(reading)reading.destroy().catch(()=>{});
-  },45000);
- };
- renewDeadline();
- const active=()=>modal.open&&!expired;
- modal.addEventListener('close',()=>{
-  clearTimeout(deadline);
-  modal.remove();
-  if(reading)reading.destroy().catch(()=>{});
- },{once:true});
+ modal.addEventListener('close',()=>modal.remove(),{once:true});
  modal.showModal();
- try {
-  const library='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/legacy/build/';
-  const pdfjs=await import(library+'pdf.mjs');
-  if(!active())return;
-  pdfjs.GlobalWorkerOptions.workerSrc=library+'pdf.worker.mjs';
-  status.textContent='Lecture de la page '+bspPage+' du BSP 200.2…';
-  const source=new URL('bsp-200-2.pdf',location.href);
-  reading=pdfjs.getDocument({url:source.href,isEvalSupported:false});
-  const documentPdf=await reading.promise;
-  if(bspPage>documentPdf.numPages)throw Error('Page BSP indisponible.');
-  const page=await documentPdf.getPage(bspPage);
-  if(!active())return;
+ let deadline;
+ const timeout=new Promise((_,reject)=>{
+  deadline=setTimeout(()=>{
+   reject(Error('Le BSP ne répond plus. Ferme cette fenêtre pour réessayer.'));
+   if(bspLoadingTask){
+    bspLoadingTask.destroy().catch(()=>{});
+    bspLoadingTask=null;
+    bspDocument=null;
+    bspPages.clear();
+   }
+  },45000);
+ });
+ try{
+  const page=await Promise.race([prepareBspPage(pageNumber),timeout]);
+  if(!modal.open)return;
   const canvas=node('canvas');
   canvas.setAttribute('aria-label','Page '+pageNumber+' du chapitre Anatomie');
-  canvas.style.cssText='display:block;max-width:100%;height:auto;margin:auto;background:#fff';
-  const viewport=page.getViewport({scale:2});
+  canvas.style.cssText='display:block;width:100%;height:auto;background:#fff';
+  const viewport=page.getViewport({scale:2.5});
   canvas.width=Math.ceil(viewport.width);
   canvas.height=Math.ceil(viewport.height);
-  await page.render({canvasContext:canvas.getContext('2d'),viewport}).promise;
-  if(active())status.replaceWith(canvas);
- } catch(error){
-  if(active())status.textContent=error.message||'Impossible d’afficher la page.';
- } finally {
+  await Promise.race([page.render({canvasContext:canvas.getContext('2d'),viewport}).promise,timeout]);
+  if(!modal.open)return;
+  viewer.append(canvas);
+  status.hidden=true;
+  enableBspZoom(viewer,canvas,minus,plus);
+ }catch(error){
+  if(modal.open)status.textContent=error.message||'Impossible d’afficher la page.';
+ }finally{
   clearTimeout(deadline);
  }
 }
@@ -268,6 +327,7 @@ function renderFixedDiagram(schema){
  const source=node('button','Voir la page '+schema.page+' du chapitre');
  source.type='button';source.hidden=true;
  source.onclick=()=>openReference(schema.page);
+ prepareBspPage(schema.page).catch(()=>{});
  bottom.append(navigation,actions,status,source);
  const dialog=node('dialog');dialog.className='heart-options';dialog.setAttribute('aria-label','Choisir une réponse');
  const title=node('h3');
