@@ -1636,8 +1636,8 @@ document.addEventListener("click", (e) => {
       revisionsScreen.style.display = 'block';
       revisionsScreen.setAttribute('aria-hidden', 'false');
       if (destination === 'anatomie') showAnatomie();
-      else if (!revisionsFrame.getAttribute('src') ||
-          revisionsFrame.getAttribute('src') === 'anatomie.html?v=6') {
+      else if (!revisionsFrame.hasAttribute('src') ||
+          new URL(revisionsFrame.src).pathname.endsWith('/anatomie.html')) {
         revisionsFrame.src = 'revisions.html?v=anatomie-3';
       }
       history.pushState({ revisionsOpen: true }, '', '#revisions');
