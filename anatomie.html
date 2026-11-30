@@ -199,18 +199,46 @@ async function openReference(pageNumber) {
   const transport=new pdfjs.PDFDataRangeTransport(length,initialBytes,true);
   let stopped=false;
   transport.abort=()=>{stopped=true;};
+  const ranges=new Map();
+  function getRange(begin,end){
+   const key=begin+':'+end;
+   if(!ranges.has(key)){
+    const request=anatomieBridge('anatomie_bsp_range',{session,begin,end}).then(part=>{
+     const data=decode(part.bytes);
+     if(part.length!==length||part.begin!==begin||data.length!==end-begin){
+      throw Error('Le BSP a changé pendant la lecture. Réessaie.');
+     }
+     if(active())renewDeadline();
+     return data;
+    }).catch(error=>{
+     ranges.delete(key);
+     throw error;
+    });
+    ranges.set(key,request);
+   }
+   return ranges.get(key);
+  }
+  // Blocs communs à la lecture de l’index et des ressources d’anatomie
+  // du BSP complet d’origine. Les autres versions se lisent à la demande.
+  if(length===39630118){
+   for(const begin of [39583744,39059456,39321600,37224448,37486592]){
+    getRange(begin,Math.min(begin+chunkSize,length)).catch(()=>{});
+   }
+  }
   transport.requestDataRange=async (begin,end)=>{
    try {
     const bytes=new Uint8Array(end-begin);
-    for(let offset=begin;offset<end&&!stopped;offset+=chunkSize) {
-     const limit=Math.min(offset+chunkSize,end);
-     const part=await anatomieBridge('anatomie_bsp_range',{session,begin:offset,end:limit});
-     const data=decode(part.bytes);
-     if(part.length!==length||part.begin!==offset||data.length!==limit-offset) {
-      throw Error('Le BSP a changé pendant la lecture. Réessaie.');
-     }
-     bytes.set(data,offset-begin);
-     if(active())renewDeadline();
+    let offset=begin;
+    while(offset<end&&!stopped){
+     const next=Math.min(offset+chunkSize,end);
+     const second=Math.min(next+chunkSize,end);
+     const parts=await Promise.all([
+      getRange(offset,next),
+      next<end ? getRange(next,second) : null
+     ]);
+     bytes.set(parts[0],offset-begin);
+     if(parts[1])bytes.set(parts[1],next-begin);
+     offset=second;
     }
     if(!stopped)transport.onDataRange(begin,bytes);
    } catch(error) {
