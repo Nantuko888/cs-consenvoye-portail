@@ -1627,7 +1627,7 @@ document.addEventListener("click", (e) => {
       ));
     };
     function showAnatomie() {
-      revisionsFrame.src = 'anatomie.html?v=12';
+      revisionsFrame.src = 'anatomie.html?v=13';
     }
     let revisionsChecking = false;
     async function openRevisions(e, destination = 'menu') {
@@ -1636,6 +1636,13 @@ document.addEventListener("click", (e) => {
       if (portal.style.display === 'none' || revisionsOpened || revisionsChecking ||
           !email) return;
       revisionsChecking = true;
+      rtnLink.setAttribute('aria-busy', 'true');
+      rtnLink.title = 'Vérification de l’accès aux révisions…';
+      // Charger le menu pendant que le serveur vérifie encore les droits.
+      if (destination === 'menu' && (!revisionsFrame.hasAttribute('src') ||
+          new URL(revisionsFrame.src).pathname.endsWith('/anatomie.html'))) {
+        revisionsFrame.src = 'revisions.html?v=anatomie-3';
+      }
       try {
         const access = await authCheck(email);
         if (portalValidatedEmail !== email || portal.style.display === 'none') return;
@@ -1650,6 +1657,8 @@ document.addEventListener("click", (e) => {
         return;
       } finally {
         revisionsChecking = false;
+        rtnLink.removeAttribute('aria-busy');
+        rtnLink.title = 'Révisions';
       }
       revisionsOpened = true;
       revisionsScreen.style.display = 'block';
