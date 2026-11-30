@@ -149,22 +149,34 @@ async function openReference(pageNumber) {
  modal.append(close,status);
  document.body.append(modal);
  let reading;
+ let expired=false;
+ const deadline=setTimeout(()=>{
+  expired=true;
+  status.textContent='Le délai de chargement du BSP est dépassé. Ferme cette fenêtre pour réessayer.';
+  if(reading)reading.destroy().catch(()=>{});
+ },45000);
+ const active=()=>modal.open&&!expired;
  modal.addEventListener('close',()=>{
+  clearTimeout(deadline);
   modal.remove();
   if(reading)reading.destroy().catch(()=>{});
  },{once:true});
  modal.showModal();
  try {
-  if(!auth)auth=await window.parent.__renewAnatomieFormationAuth?.(window);
-  if(!modal.open)return;
+  if(!auth){
+   status.textContent='En attente de la confirmation de la session Révisions…';
+   auth=await window.parent.__renewAnatomieFormationAuth?.(window);
+  }
+  if(!active())return;
   if(!auth)throw Error('Session Révisions non confirmée.');
+  status.textContent='Connexion au BSP 200.2…';
   const chunkSize=262144;
   const library='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/legacy/build/';
   const [pdfjs, initial]=await Promise.all([
    import(library+'pdf.mjs'),
    anatomieBridge('anatomie_bsp_range',{...auth,begin:0,end:chunkSize})
   ]);
-  if(!modal.open)return;
+  if(!active())return;
   pdfjs.GlobalWorkerOptions.workerSrc=library+'pdf.worker.mjs';
   const decode=value=>Uint8Array.from(atob(value),character=>character.charCodeAt(0));
   const session=auth.session||initial.session;
@@ -173,6 +185,7 @@ async function openReference(pageNumber) {
   if(!session||!Number.isSafeInteger(length)||length<chunkSize||initial.begin!==0||initialBytes.length!==chunkSize) {
    throw Error('Première portion du BSP invalide.');
   }
+  status.textContent='Lecture de la page '+bspPage+' du BSP 200.2…';
   const transport=new pdfjs.PDFDataRangeTransport(length,initialBytes,true);
   let stopped=false;
   transport.abort=()=>{stopped=true;};
@@ -199,7 +212,7 @@ async function openReference(pageNumber) {
   const documentPdf=await reading.promise;
   if(bspPage>documentPdf.numPages)throw Error('Page BSP indisponible.');
   const page=await documentPdf.getPage(bspPage);
-  if(!modal.open)return;
+  if(!active())return;
   const canvas=node('canvas');
   canvas.setAttribute('aria-label','Page '+pageNumber+' du chapitre Anatomie');
   canvas.style.cssText='display:block;max-width:100%;height:auto;margin:auto;background:#fff';
@@ -207,9 +220,11 @@ async function openReference(pageNumber) {
   canvas.width=Math.ceil(viewport.width);
   canvas.height=Math.ceil(viewport.height);
   await page.render({canvasContext:canvas.getContext('2d'),viewport}).promise;
-  if(modal.open)status.replaceWith(canvas);
+  if(active())status.replaceWith(canvas);
  } catch(error){
-  if(modal.open)status.textContent=error.message||'Impossible d’afficher la page.';
+  if(active())status.textContent=error.message||'Impossible d’afficher la page.';
+ } finally {
+  clearTimeout(deadline);
  }
 }
 function initAnatomie(){
