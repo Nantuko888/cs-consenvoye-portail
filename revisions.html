@@ -92,6 +92,16 @@ html,body{height:auto;min-height:100%;overflow:auto;background:#061426}
 #revisionTools{margin:12px auto;color:#bbd9ee;font-size:.875rem}#revisionTools summary{cursor:pointer}
 [hidden],.intro .cap-icon[hidden],.tiles[hidden],.return[hidden]{display:none}
 
+
+/* Keep both rows of navigation tiles inside the available screen. */
+.shell{--menu-tile:max(46px,min(235px,calc((100vw - 46px)/2),calc((100dvh - 278px - env(safe-area-inset-top) - env(safe-area-inset-bottom))/2)));min-height:100dvh}
+#domains,#firstAid{display:grid;grid-template-columns:repeat(2,var(--menu-tile));justify-content:center}
+#domains[hidden],#firstAid[hidden]{display:none}
+#firstAid .tile:last-child{width:var(--menu-tile)}
+.approved-tiles .tile-icon{width:clamp(28px,calc(var(--menu-tile)*.41),95px);height:clamp(28px,calc(var(--menu-tile)*.41),95px)}
+.approved-tiles .tile-title{font-size:clamp(12px,calc(var(--menu-tile)*.103),23px)}
+@media(max-height:540px){.head{flex-basis:72px;max-height:72px;padding-block:4px}.head .logo{max-height:64px}.intro{padding:4px 8px}.intro h2{font-size:18px}.return{margin:6px auto}.main{padding-bottom:4px}.shell{--menu-tile:max(46px,min(175px,calc((100vw - 46px)/2),calc((100dvh - 190px - env(safe-area-inset-top) - env(safe-area-inset-bottom))/2)))}}
+@media(orientation:landscape) and (max-height:540px){.shell{--menu-tile:max(46px,min(175px,calc((100vw - 60px)/3),calc(100dvh - 178px - env(safe-area-inset-top) - env(safe-area-inset-bottom))))}#firstAid{grid-template-columns:repeat(3,var(--menu-tile))}#firstAid .tile:last-child{grid-column:auto}}
 </style>
 </head>
 <body>
