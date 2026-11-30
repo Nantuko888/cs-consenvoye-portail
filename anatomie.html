@@ -74,7 +74,6 @@ main>.head h1{font-size:clamp(14px,4.8vw,22px)}main>.head .rule{margin:6px 0}mai
 'use strict';
 const allPlanches=Object.values(window.anatomiePlanches).flat();
 let bank=allPlanches;
-const pdf='https://drive.google.com/file/d/1q6OP_FwnYLM1bkt2M-G62aKSSH9O7d-a/view';
 const $=id=>document.getElementById(id);
 const exercise=$('exercise');
 let series=[],position=0;
@@ -135,6 +134,52 @@ function showSettings(mode){
  $('settings').hidden=false;
  $('level').querySelector('[aria-pressed=true]')?.focus({preventScroll:true});
 }
+async function openReference(pageNumber) {
+ const auth=window.parent.__anatomieFormationAuth?.(window);
+ const modal=node('dialog');
+ modal.setAttribute('aria-label','Page '+pageNumber+' du chapitre Anatomie');
+ modal.style.cssText='width:min(94vw,820px);max-height:90dvh;padding:12px;overscroll-behavior:contain';
+ const close=node('button','× Fermer');
+ close.type='button';
+ close.style.cssText='position:sticky;top:0;z-index:1';
+ close.onclick=()=>modal.close();
+ const status=node('p','Chargement de la page '+pageNumber+'…');
+ status.setAttribute('role','status');
+ modal.append(close,status);
+ document.body.append(modal);
+ let reading;
+ modal.addEventListener('close',()=>{
+  modal.remove();
+  if(reading)reading.destroy().catch(()=>{});
+ },{once:true});
+ modal.showModal();
+ try {
+  if(!auth)throw Error('Session Révisions expirée. Rouvre les Révisions depuis le portail.');
+  const result=await anatomieBridge('anatomie_pdf',{...auth,page:pageNumber});
+  if(!modal.open)return;
+  if(result?.page!==pageNumber||typeof result.pdf!=='string')throw Error('La page reçue est invalide.');
+  const library='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/';
+  const pdfjs=await import(library+'pdf.mjs');
+  if(!modal.open)return;
+  pdfjs.GlobalWorkerOptions.workerSrc=library+'pdf.worker.mjs';
+  const bytes=Uint8Array.from(atob(result.pdf),character=>character.charCodeAt(0));
+  reading=pdfjs.getDocument({data:bytes,isEvalSupported:false});
+  const documentPdf=await reading.promise;
+  if(documentPdf.numPages!==1)throw Error('L’extrait reçu contient plusieurs pages.');
+  const page=await documentPdf.getPage(1);
+  if(!modal.open)return;
+  const canvas=node('canvas');
+  canvas.setAttribute('aria-label','Page '+pageNumber+' du chapitre Anatomie');
+  canvas.style.cssText='display:block;max-width:100%;height:auto;margin:auto;background:#fff';
+  const viewport=page.getViewport({scale:2});
+  canvas.width=Math.ceil(viewport.width);
+  canvas.height=Math.ceil(viewport.height);
+  await page.render({canvasContext:canvas.getContext('2d'),viewport}).promise;
+  if(modal.open)status.replaceWith(canvas);
+ } catch(error){
+  if(modal.open)status.textContent=error.message||'Impossible d’afficher la page.';
+ }
+}
 function initAnatomie(){
  $('panel').hidden=false;
  if(!bank.length){$('panel').textContent='Aucun schéma actif pour le moment.';return;}
@@ -193,9 +238,9 @@ function renderFixedDiagram(schema){
  next.hidden=true;
  actions.append(progress,verify,next);
  const status=node('p');status.className='heart-status';status.setAttribute('aria-live','polite');status.hidden=true;
- const documentPage=schema.page+56;
- const source=node('a','PDF complet sur Drive · page '+documentPage+' (chapitre p. '+schema.page+')');
- source.href=pdf+'#page='+documentPage;source.target='_blank';source.rel='noopener';source.hidden=true;
+ const source=node('button','Voir la page '+schema.page+' du chapitre');
+ source.type='button';source.hidden=true;
+ source.onclick=()=>openReference(schema.page);
  bottom.append(navigation,actions,status,source);
  const dialog=node('dialog');dialog.className='heart-options';dialog.setAttribute('aria-label','Choisir une réponse');
  const title=node('h3');
