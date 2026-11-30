@@ -1178,9 +1178,8 @@ document.addEventListener("click", (e) => {
 }
 #portal .vsav-pages {
   width: 100%;
-  container-type: size;
   min-height: 0;
-  flex: 1 1 auto;
+  flex: 1 1 0;
   display: flex;
   overflow-x: auto;
   overflow-y: hidden;
@@ -1208,16 +1207,27 @@ document.addEventListener("click", (e) => {
 #portal .vsav-page .grid {
   flex-shrink: 0;
 }
-@supports (height: 1cqh) {
-  #portal .vsav-page:first-child .grid {
-    --grid-top: clamp(8px, 1.5vh, 16px);
-    --btn: clamp(58px, min(min(22vw, 15vh), calc((100cqh - var(--grid-top) - 3 * var(--gap)) / 4)), 170px);
-    margin-top: var(--grid-top);
-  }
-  @media (min-width:768px) {
-    #portal .vsav-page:first-child .grid {
-      --btn: clamp(58px, min(16vw, calc((100cqh - var(--grid-top) - 3 * var(--gap)) / 4)), 180px);
-    }
+#portal .vsav-page:first-child .grid {
+  height: 100%;
+  grid-template-rows: repeat(4, minmax(44px, 1fr));
+  grid-auto-rows: minmax(44px, 1fr);
+  margin: 0;
+  padding: clamp(8px, 1.5dvh, 16px) 0 6px;
+  row-gap: clamp(4px, 1dvh, 12px);
+  align-items: center;
+}
+#portal .vsav-page:first-child .grid > .btn {
+  width: auto;
+  height: 100%;
+  max-width: 100%;
+  max-height: var(--btn);
+  aspect-ratio: 1;
+  min-height: 0;
+}
+@media (min-width:550px) and (max-aspect-ratio:4/3) {
+  #portal .title {
+    max-height: 25dvh;
+    transform: scale(1.12);
   }
 }
 #portal .vsav-menu-dots {
