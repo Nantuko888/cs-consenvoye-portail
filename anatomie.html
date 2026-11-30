@@ -169,13 +169,16 @@ async function openReference(pageNumber) {
   }
   if(!active())return;
   if(!auth)throw Error('Session Révisions non confirmée.');
-  status.textContent='Connexion au BSP 200.2…';
   const chunkSize=262144;
   const library='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/legacy/build/';
-  const [pdfjs, initial]=await Promise.all([
-   import(library+'pdf.mjs'),
-   anatomieBridge('anatomie_bsp_range',{...auth,begin:0,end:chunkSize})
-  ]);
+  status.textContent='Lecture du BSP 200.2 depuis Google Drive…';
+  const initial=await anatomieBridge('anatomie_bsp_range',{...auth,begin:0,end:chunkSize})
+   .catch(error=>{throw Error('Lecture du BSP depuis Drive impossible. '+error.message);});
+  if(!active())return;
+  status.textContent='Initialisation du lecteur PDF…';
+  const pdfjs=await import(library+'pdf.mjs').catch(()=>{
+   throw Error('Le lecteur PDF ne se charge pas.');
+  });
   if(!active())return;
   pdfjs.GlobalWorkerOptions.workerSrc=library+'pdf.worker.mjs';
   const decode=value=>Uint8Array.from(atob(value),character=>character.charCodeAt(0));
