@@ -145,7 +145,11 @@ html,body{height:auto;min-height:100%;overflow:auto;background:#061426}
  document.querySelectorAll('[data-module]').forEach(b=>b.addEventListener('click',()=>{
   if(b.dataset.module==='secourisme'){showFirstAid(true);return;}
   if(b.dataset.module==='anatomie'){
-    location.href=window.parent===window?'index.html?portal=1&module=anatomie&v=2':'anatomie.html?v=2';
+    if (window.parent === window) {
+      location.href = 'index.html?portal=1&module=anatomie&v=3';
+    } else {
+      window.parent.postMessage({type:'revisions:open-anatomie'}, location.origin);
+    }
     return;
   }
   if(inPreview&&b.dataset.module==='tableaux'){

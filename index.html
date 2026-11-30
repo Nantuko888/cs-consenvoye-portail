@@ -1588,7 +1588,11 @@ document.addEventListener("click", (e) => {
     // Retour direct du menu Révisions : ne jamais recharger index.html dans l'iframe.
     window.__closeRevisionsFromMenu=function(){closeRevisions();return true;};
     window.__canOpenRevisionAnatomie = frameWindow =>
-      revisionsOpened && frameWindow === revisionsFrame.contentWindow;
+      revisionsOpened && frameWindow === revisionsFrame.contentWindow &&
+      Boolean(portalValidatedEmail) && sessionStorage.getItem('cs_formation_v1') === '1';
+    function showAnatomie() {
+      revisionsFrame.src = 'anatomie.html?v=3';
+    }
     let revisionsChecking = false;
     async function openRevisions(e, destination = 'menu') {
       if (e) e.preventDefault();
@@ -1614,8 +1618,11 @@ document.addEventListener("click", (e) => {
       revisionsOpened = true;
       revisionsScreen.style.display = 'block';
       revisionsScreen.setAttribute('aria-hidden', 'false');
-      if (destination === 'anatomie') revisionsFrame.src = 'anatomie.html?v=2';
-      else if (!revisionsFrame.getAttribute('src')) revisionsFrame.src = 'revisions.html?v=anatomie-2';
+      if (destination === 'anatomie') showAnatomie();
+      else if (!revisionsFrame.getAttribute('src') ||
+          revisionsFrame.getAttribute('src') === 'anatomie.html?v=3') {
+        revisionsFrame.src = 'revisions.html?v=anatomie-3';
+      }
       history.pushState({ revisionsOpen: true }, '', '#revisions');
     }
     // Le module RTN de revisions.html demande l'ouverture au portail parent.
@@ -1624,8 +1631,14 @@ document.addEventListener("click", (e) => {
       if (event.origin !== location.origin ||
           event.source !== revisionsFrame.contentWindow || !event.data) return;
       if(event.data.type==='revisions:close-menu'){closeRevisions();return;}
-      if(!revisionsOpened || event.data.type!=='revisions:open-rtn')return;
-      window.__openRtnFromRevisions(event.data.results);
+      if (!revisionsOpened) return;
+      if (event.data.type === 'revisions:open-anatomie' &&
+          window.__canOpenRevisionAnatomie(event.source)) {
+        showAnatomie();
+      }
+      if (event.data.type === 'revisions:open-rtn') {
+        window.__openRtnFromRevisions(event.data.results);
+      }
     });
     window.__resumeAnatomieRequest = function(){
       if (!anatomieRequested || !portalValidatedEmail) return;
