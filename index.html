@@ -1592,12 +1592,31 @@ document.addEventListener("click", (e) => {
       Boolean(portalValidatedEmail) && sessionStorage.getItem('cs_formation_v1') === '1';
     window.__anatomieFormationAuth = frameWindow => {
       if (!window.__canOpenRevisionAnatomie(frameWindow)) return null;
-      const token = sessionStorage.getItem(RTN_TOKEN_KEY) || '';
-      if (hasValidRtnToken(token) && parseJwtEmail(token) === portalValidatedEmail) {
-        return {credential: token};
-      }
       const session = cachedRtnSession(portalValidatedEmail);
-      return session ? {session} : null;
+      if (session) return {session};
+      const token = sessionStorage.getItem(RTN_TOKEN_KEY) || '';
+      return hasValidRtnToken(token) && parseJwtEmail(token) === portalValidatedEmail
+        ? {credential: token}
+        : null;
+    };
+    window.__rememberAnatomieFormationSession = (frameWindow, session) => {
+      if (!window.__canOpenRevisionAnatomie(frameWindow) || typeof session !== 'string' || !session) return;
+      const saved = JSON.stringify({
+        email: portalValidatedEmail,
+        session,
+        expires: Date.now() + 50 * 60 * 1000
+      });
+      sessionStorage.setItem('cs_formation_session_v2', saved);
+      try { localStorage.setItem('cs_formation_remember_v1', saved); } catch (_) {}
+    };
+    window.__forgetAnatomieFormationSession = (frameWindow, session) => {
+      if (!window.__canOpenRevisionAnatomie(frameWindow)) return;
+      for (const [storage, key] of [[sessionStorage,'cs_formation_session_v2'],[localStorage,'cs_formation_remember_v1']]) {
+        try {
+          const saved = JSON.parse(storage.getItem(key) || 'null');
+          if (saved?.session === session && saved.email === portalValidatedEmail) storage.removeItem(key);
+        } catch (_) {}
+      }
     };
     window.__renewAnatomieFormationAuth = frameWindow => {
       if (!window.__canOpenRevisionAnatomie(frameWindow) || document.getElementById('rtn-google-verify')) return Promise.resolve(null);
@@ -1608,7 +1627,7 @@ document.addEventListener("click", (e) => {
       ));
     };
     function showAnatomie() {
-      revisionsFrame.src = 'anatomie.html?v=9';
+      revisionsFrame.src = 'anatomie.html?v=10';
     }
     let revisionsChecking = false;
     async function openRevisions(e, destination = 'menu') {
