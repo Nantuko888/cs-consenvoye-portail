@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Anatomie · Révisions</title>
+<style>
+:root{color-scheme:dark;font:16px system-ui;background:#071629;color:#f8fcff}body{margin:0}main{max-width:680px;margin:auto;padding:16px}header{border-bottom:2px solid #f43138;padding:10px 0}h1{margin:10px 0}button,select{font:inherit;border-radius:8px;padding:9px;min-height:42px}button{background:#a82638;color:#fff;border:0;cursor:pointer}a{color:#9ae1ff}.controls{margin:16px 0;display:flex;flex-wrap:wrap;align-items:center;gap:10px}article{background:#102b47;border:1px solid #426886;border-radius:14px;padding:12px;margin:16px 0}.schema{position:relative;background:#f6f9fc;border-radius:9px;min-height:300px;overflow:hidden}.schema svg{display:block;width:57%;height:300px}.schema select{position:absolute;left:57%;width:41%;transform:translateY(-50%);color:#122b42;background:#eef5fa;border:1px solid #7896ac;font-size:clamp(12px,3.4vw,16px)}.right{outline:3px solid #217242}.wrong{outline:3px solid #bc2139}.actions{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:12px}ol{padding-left:25px}li{margin:6px 0}
+</style></head><body><main><header><a href="revisions.html#secourisme">← Secourisme</a><h1>Anatomie</h1></header>
+<p id="denied" hidden>Ouvre Anatomie depuis les Révisions du portail.</p>
+<section id="panel" hidden><div class="controls"><label for="count">Nombre de schémas</label><select id="count"></select><button id="start">Démarrer</button></div><div id="exercise"></div></section></main>
+<script>
+'use strict';
+const bank=[{"title":"Le système urinaire","page":38,"art":"<path d=\"M52 78Q77 80 77 116L81 174M161 78Q135 81 135 115L131 174\" fill=\"none\" stroke=\"#d9ac6d\" stroke-width=\"7\"/><path d=\"M67 32C34 11 25 43 31 70C36 97 69 101 68 79C67 68 60 66 62 57C65 49 77 45 67 32ZM146 32C179 11 188 43 182 70C177 97 144 101 145 79C146 68 153 66 151 57C148 49 136 45 146 32Z\" fill=\"#ad5461\" stroke=\"#793442\" stroke-width=\"3\"/><path d=\"M81 171Q106 157 131 171C148 188 132 212 110 212C83 215 68 190 81 171Z\" fill=\"#e18573\" stroke=\"#a04f45\" stroke-width=\"3\"/><path d=\"M108 213V244\" stroke=\"#a04f45\" stroke-width=\"9\" stroke-linecap=\"round\"/>","items":[["Reins",167,55,40],["Uretères",134,128,105],["Vessie",127,188,170],["Urètre",109,232,235]]},{"title":"Les couches de la peau","page":37,"art":"<path d=\"M22 54Q43 42 65 54T108 54T151 54T194 54V88H22Z\" fill=\"#e89c87\" stroke=\"#ad6a5a\" stroke-width=\"3\"/><path d=\"M22 88H194V160H22Z\" fill=\"#ecb39b\" stroke=\"#ad6a5a\" stroke-width=\"3\"/><path d=\"M22 160H194V213H22Z\" fill=\"#f6d183\" stroke=\"#ab8546\" stroke-width=\"3\"/><g fill=\"#ffe5a9\"><circle cx=\"48\" cy=\"184\" r=\"14\"/><circle cx=\"81\" cy=\"188\" r=\"15\"/><circle cx=\"115\" cy=\"183\" r=\"14\"/><circle cx=\"150\" cy=\"186\" r=\"15\"/><circle cx=\"179\" cy=\"187\" r=\"11\"/></g>","items":[["Épiderme",176,68,60],["Derme",176,120,135],["Hypoderme",176,188,210]]},{"title":"L’œil vu de face","page":46,"art":"<path d=\"M24 132Q99 46 192 130Q110 223 24 132Z\" fill=\"#f7fcff\" stroke=\"#8a5450\" stroke-width=\"9\"/><circle cx=\"107\" cy=\"131\" r=\"39\" fill=\"#55b1cf\" stroke=\"#307891\" stroke-width=\"4\"/><circle cx=\"107\" cy=\"131\" r=\"16\" fill=\"#191e30\"/><circle cx=\"100\" cy=\"125\" r=\"4\" fill=\"#fff\"/><path d=\"M25 130Q101 42 192 130\" fill=\"none\" stroke=\"#80534e\" stroke-width=\"3\"/>","items":[["Sclère",158,116,65],["Pupille",107,131,135],["Iris",131,152,205]]}];
+const pdf='https://drive.google.com/file/d/1q6OP_FwnYLM1bkt2M-G62aKSSH9O7d-a/view';
+const $=id=>document.getElementById(id);
+const exercise=$('exercise');
+let series=[],position=0;
+function shuffle(items){
+ const copy=[...items];
+ for(let i=copy.length-1;i>0;i--){
+  const j=Math.floor(Math.random()*(i+1));
+  [copy[i],copy[j]]=[copy[j],copy[i]];
+ }
+ return copy;
+}
+function node(tag,value){
+ const element=document.createElement(tag);
+ if(value)element.textContent=value;
+ return element;
+}
+function render(){
+ const schema=series[position];
+ const article=node('article');
+ article.append(node('p','Schéma '+(position+1)+' / '+series.length),node('h2',schema.title));
+ const board=node('div');board.className='schema';
+ const arrows=schema.items.map(([,x,y,row])=>'<path d="M220 '+row+' L200 '+row+' L'+x+' '+y+'" marker-end="url(#arrow)"/>').join('');
+ board.innerHTML='<svg aria-label="'+schema.title+'" role="img" viewBox="0 0 220 270" preserveAspectRatio="none"><defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#244763"/></marker></defs>'+schema.art+'<g fill="none" stroke="#244763" stroke-width="1.7">'+arrows+'</g></svg>';
+ const choices=shuffle(schema.items.map(([answer])=>answer));
+ const fields=schema.items.map(([, , ,row],index)=>{
+  const select=node('select');
+  select.style.top=(row/270*100)+'%';
+  select.setAttribute('aria-label','Flèche '+(index+1));
+  select.append(new Option('Choisir…',''));
+  choices.forEach(choice=>select.append(new Option(choice,choice)));
+  board.append(select);
+  return select;
+ });
+ const actions=node('div');actions.className='actions';
+ const check=node('button','Vérifier mes réponses');
+ const next=node('button',position+1===series.length?'Terminer':'Schéma suivant');
+ const feedback=node('div');feedback.setAttribute('aria-live','polite');
+ next.hidden=true;
+ check.onclick=()=>{
+  if(fields.some(field=>!field.value)){
+   feedback.textContent='Choisis une réponse pour chaque flèche.';
+   return;
+  }
+  const details=node('ol');
+  let correct=0;
+  fields.forEach((field,index)=>{
+   const answer=schema.items[index][0];
+   const match=answer===field.value;
+   correct+=Number(match);
+   field.className=match?'right':'wrong';
+   field.disabled=true;
+   details.append(node('li',match?answer+' ✓':field.value+' → '+answer));
+  });
+  const source=node('a','Voir le PDF · page '+schema.page+' du chapitre');
+  source.href=pdf+'#page='+(schema.page+56);
+  source.target='_blank';source.rel='noopener';
+  feedback.replaceChildren(node('p',correct+' / '+fields.length+' bonnes réponses'),details,source);
+  check.hidden=true;next.hidden=false;
+ };
+ next.onclick=()=>{
+  position++;
+  if(position<series.length){render();return}
+  exercise.replaceChildren(node('p','Série terminée.'));
+  $('start').focus();
+ };
+ actions.append(check,next);
+ article.append(board,actions,feedback);
+ exercise.replaceChildren(article);
+}
+function hasRevisionAccess(){
+ try{return window.parent!==window&&window.parent.__canOpenRevisionAnatomie?.(window)===true}
+ catch{return false}
+}
+if(hasRevisionAccess()){
+ $('panel').hidden=false;
+ for(let n=1;n<=bank.length;n++)$('count').append(new Option(String(n),n));
+ $('count').value=bank.length;
+ $('start').onclick=()=>{position=0;series=shuffle(bank).slice(0,Number($('count').value));render()};
+}else $('denied').hidden=false;
+</script></body></html>
