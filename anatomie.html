@@ -177,8 +177,21 @@ async function openReference(pageNumber) {
   const chunkSize=262144;
   const library='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/legacy/build/';
   renewDeadline();
-  status.textContent='Lecture du BSP 200.2 depuis Google Drive…';
-  const readInitial=()=>anatomieBridge('anatomie_bsp_range',{...auth,begin:0,end:chunkSize});
+  async function connectFormation(){
+   if(auth.session)return;
+   status.textContent='Validation de la session Révisions…';
+   const identity=await anatomieBridge('connect',{credential:auth.credential});
+   if(!identity?.session)throw Error('Session Révisions non confirmée.');
+   window.parent.__rememberAnatomieFormationSession?.(window,identity.session);
+   auth={session:identity.session};
+  }
+  async function readInitial(){
+   await connectFormation();
+   if(!active())return;
+   renewDeadline();
+   status.textContent='Lecture du BSP 200.2 depuis Google Drive…';
+   return anatomieBridge('anatomie_bsp_range',{session:auth.session,begin:0,end:chunkSize});
+  }
   let initial;
   try {
    initial=await readInitial();
@@ -200,9 +213,6 @@ async function openReference(pageNumber) {
   }
   if(!active())return;
   renewDeadline();
-  if(!auth.session && initial.session){
-   window.parent.__rememberAnatomieFormationSession?.(window,initial.session);
-  }
   status.textContent='Initialisation du lecteur PDF…';
   const pdfjs=await import(library+'pdf.mjs').catch(()=>{
    throw Error('Le lecteur PDF ne se charge pas.');
@@ -210,7 +220,7 @@ async function openReference(pageNumber) {
   if(!active())return;
   pdfjs.GlobalWorkerOptions.workerSrc=library+'pdf.worker.mjs';
   const decode=value=>Uint8Array.from(atob(value),character=>character.charCodeAt(0));
-  const session=auth.session||initial.session;
+  const session=auth.session;
   const length=initial.length;
   const initialBytes=decode(initial.bytes);
   if(!session||!Number.isSafeInteger(length)||length<chunkSize||initial.begin!==0||initialBytes.length!==chunkSize) {
