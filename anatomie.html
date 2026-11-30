@@ -1,8 +1,16 @@
 <!doctype html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Anatomie · Révisions</title>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Anatomie · Révisions</title>
 <style>
 :root{color-scheme:dark;font:16px system-ui;background:#071629;color:#f8fcff}body{margin:0}main{max-width:680px;margin:auto;padding:16px}header{border-bottom:2px solid #f43138;padding:10px 0}h1{margin:10px 0}button,select{font:inherit;border-radius:8px;padding:9px;min-height:42px}button{background:#a82638;color:#fff;border:0;cursor:pointer}a{color:#9ae1ff}.controls{margin:16px 0;display:flex;flex-wrap:wrap;align-items:center;gap:10px}article{background:#102b47;border:1px solid #426886;border-radius:14px;padding:12px;margin:16px 0}.schema{position:relative;background:white;border-radius:9px;min-height:300px;overflow:hidden}.schema svg{display:block;width:59%;height:300px}.schema select{position:absolute;left:59%;width:39%;transform:translateY(-50%);color:#122b42;background:#eef5fa;border:1px solid #7896ac;font-size:clamp(12px,3.4vw,16px)}.right{outline:3px solid #217242}.wrong{outline:3px solid #bc2139}.actions{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:12px}ol{padding-left:25px}li{margin:6px 0}
 .schema.numbered svg{width:100%;height:auto;max-height:490px;margin:auto}.schema.numbered{min-height:0}.numbered-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:8px;margin:12px 0}.numbered-fields label{display:grid;grid-template-columns:32px minmax(0,1fr);align-items:center;gap:7px}.numbered-fields select{width:100%;color:#122b42;background:#eef5fa}.numbered-fields span{font-weight:bold;text-align:center}
+body.anatomie-fixed{overflow:hidden;overscroll-behavior:none}
+.heart-screen{position:fixed;inset:0;z-index:10;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:8px;background:#071629;padding:max(8px,env(safe-area-inset-top)) 10px max(8px,env(safe-area-inset-bottom));box-sizing:border-box;color:#f8fcff}
+.heart-top{display:flex;align-items:center;gap:9px;padding:0;border:0}.heart-top h2{margin:0;font-size:clamp(17px,4.8vw,25px);flex:1}.heart-top button{background:#183c5d;font-size:.88rem}
+.heart-diagram{display:grid;min-height:0;place-items:center;background:white;border-radius:10px;overflow:hidden}.heart-diagram svg{display:block;width:100%;height:100%;min-height:0}
+.heart-pin{cursor:pointer;outline:none}.heart-pin circle{fill:#153950;stroke:white;stroke-width:1.2}.heart-pin.answered circle{fill:#155b50}.heart-pin.current circle,.heart-pin:focus-visible circle{fill:#b72539;stroke:#fff;stroke-width:2}.heart-pin text{fill:white;pointer-events:none}
+.heart-bottom{max-width:600px;width:100%;margin:auto;display:grid;gap:6px}.heart-bottom button{padding:7px 10px;min-height:38px}.heart-navigation{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:6px}.heart-navigation button{background:#234967}.heart-navigation button:disabled{opacity:.4}.heart-answer{overflow-wrap:anywhere}.heart-status{margin:0;font-size:.9rem;line-height:1.2}.heart-verify{display:flex;gap:8px;align-items:center;justify-content:space-between}.heart-verify span{color:#d8e8f5;font-size:.89rem}
+.heart-options{width:min(400px,calc(100% - 28px));max-height:min(72dvh,500px);padding:12px;box-sizing:border-box;background:#132d48;color:#fff;border:1px solid #6e9aba;border-radius:12px;overflow:hidden}.heart-options:not([open]){display:none}.heart-options[open]{display:flex;flex-direction:column;gap:8px}.heart-options::backdrop{background:#030e20b8}.heart-options h3{margin:0}.heart-option-list{display:grid;gap:5px;min-height:0;overflow:auto;overscroll-behavior:contain}.heart-option-list button{text-align:left;background:#244c6b}.heart-option-list button[aria-pressed=true]{background:#a82638}
+@media(max-height:430px) and (orientation:landscape){.heart-screen{grid-template: auto minmax(0,1fr)/minmax(0,3fr) minmax(165px,2fr)}.heart-top{grid-column:1/-1}.heart-bottom{align-self:center}}
 </style></head><body><main><header><a href="revisions.html#secourisme">← Secourisme</a><h1>Anatomie</h1></header>
 <p id="denied" hidden>Ouvre Anatomie depuis les Révisions du portail.</p>
 <section id="panel" hidden><div class="controls"><label for="count">Nombre de schémas</label><select id="count"></select><button id="start">Démarrer</button></div><div id="exercise"></div></section></main>
@@ -26,29 +34,124 @@ function node(tag,value){
  if(value)element.textContent=value;
  return element;
 }
+function renderCompactHeart(schema){
+ const answers=Array(schema.items.length).fill('');
+ const choices=schema.items.map(([label])=>label).sort((a,b)=>a.localeCompare(b,'fr'));
+ let active=0,verified=false;
+ const screen=node('section');screen.className='heart-screen';
+ const top=node('header');top.className='heart-top';
+ const quit=node('button','Quitter');
+ quit.onclick=()=>{
+  document.body.classList.remove('anatomie-fixed');
+  exercise.replaceChildren();
+  $('start').focus({preventScroll:true});
+ };
+ top.append(node('h2',schema.title),quit);
+ const diagram=node('div');diagram.className='heart-diagram';
+ diagram.innerHTML='<svg aria-label="Cœur en coupe, repères à sélectionner" viewBox="27 0 246 290"><defs><marker id="heart-arrow" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#244763"/></marker></defs>'+schema.art+
+ schema.items.map(([,x,y,my,mx])=>'<path d="M'+mx+' '+my+' L'+x+' '+y+'" fill="none" stroke="#244763" stroke-width="1.5" marker-end="url(#heart-arrow)"/>').join('')+
+ schema.items.map(([, , ,my,mx],i)=>'<g class="heart-pin" role="button" tabindex="0" aria-label="Repère '+(i+1)+'"><circle cx="'+mx+'" cy="'+my+'" r="8.7"/><text x="'+mx+'" y="'+(my+3.1)+'" text-anchor="middle" font-size="8.5" font-weight="bold">'+(i+1)+'</text></g>').join('')+'</svg>';
+ const pins=[...diagram.querySelectorAll('.heart-pin')];
+ const bottom=node('div');bottom.className='heart-bottom';
+ const navigation=node('div');navigation.className='heart-navigation';
+ const previous=node('button','‹');previous.setAttribute('aria-label','Repère précédent');
+ const following=node('button','›');following.setAttribute('aria-label','Repère suivant');
+ const answer=node('button');answer.className='heart-answer';
+ navigation.append(previous,answer,following);
+ const actions=node('div');actions.className='heart-verify';
+ const progress=node('span');
+ const verify=node('button','Vérifier mes réponses');
+ const next=node('button',position+1===series.length?'Terminer':'Schéma suivant');
+ next.hidden=true;
+ actions.append(progress,verify,next);
+ const status=node('p');status.className='heart-status';status.setAttribute('aria-live','polite');status.hidden=true;
+ const source=node('a','Voir le PDF · page '+schema.page+' du chapitre');
+ source.href=pdf+'#page='+(schema.page+56);source.target='_blank';source.rel='noopener';source.hidden=true;
+ bottom.append(navigation,actions,status,source);
+ const dialog=node('dialog');dialog.className='heart-options';dialog.setAttribute('aria-label','Choisir une réponse');
+ const title=node('h3');
+ const list=node('div');list.className='heart-option-list';
+ const cancel=node('button','Fermer');cancel.onclick=()=>dialog.close();
+ dialog.append(title,list,cancel);
+ function update(){
+  pins.forEach((pin,index)=>{
+   pin.classList.toggle('current',index===active);
+   pin.classList.toggle('answered',Boolean(answers[index]));
+   pin.setAttribute('aria-pressed',String(index===active));
+  });
+  previous.disabled=active===0;following.disabled=active===answers.length-1;
+  answer.textContent=(active+1)+' · '+(answers[active]||'Choisir une réponse');
+  answer.disabled=verified;
+  progress.textContent=verified?answers.filter((value,i)=>value===schema.items[i][0]).length+' / '+answers.length+' justes':answers.filter(Boolean).length+' / '+answers.length+' remplis';
+  if(verified){
+   status.hidden=false;
+   const expected=schema.items[active][0];
+   status.textContent=answers[active]===expected?'Bonne réponse':'Réponse attendue : '+expected;
+  }
+ }
+ function pick(){
+  if(verified)return;
+  title.textContent='Repère '+(active+1);
+  list.replaceChildren(...choices.map(choice=>{
+   const option=node('button',choice);
+   option.setAttribute('aria-pressed',String(choice===answers[active]));
+   option.onclick=()=>{answers[active]=choice;status.hidden=true;dialog.close();update()};
+   return option;
+  }));
+  dialog.showModal();
+  list.scrollTop=0;
+ }
+ pins.forEach((pin,index)=>{
+  const activate=()=>{active=index;update();pick()};
+  pin.addEventListener('click',activate);
+  pin.addEventListener('keydown',event=>{
+   if(event.key==='Enter'||event.key===' '){event.preventDefault();activate()}
+  });
+ });
+ previous.onclick=()=>{active--;update()};
+ following.onclick=()=>{active++;update()};
+ answer.onclick=pick;
+ verify.onclick=()=>{
+  const missing=answers.indexOf('');
+  if(missing!==-1){
+   active=missing;update();
+   status.hidden=false;status.textContent='Complète le repère '+(missing+1)+'.';
+   return;
+  }
+  verified=true;verify.hidden=true;next.hidden=false;source.hidden=false;
+  active=answers.findIndex((value,i)=>value!==schema.items[i][0]);
+  if(active===-1)active=0;
+  update();
+ };
+ next.onclick=()=>{
+  document.body.classList.remove('anatomie-fixed');
+  position++;
+  if(position<series.length){render();return}
+  exercise.replaceChildren(node('p','Série terminée.'));
+  $('start').focus({preventScroll:true});
+ };
+ screen.append(top,diagram,bottom,dialog);
+ document.body.classList.add('anatomie-fixed');
+ exercise.replaceChildren(screen);
+ update();
+}
+
 function render(){
  const schema=series[position];
+ if(schema.numbered){renderCompactHeart(schema);return;}
  const article=node('article');
  article.append(node('p','Schéma '+(position+1)+' / '+series.length),node('h2',schema.title));
- const board=node('div');board.className=schema.numbered?'schema numbered':'schema';
- const markers=schema.numbered?schema.items.map(([,x,y,my,mx],i)=>
-  '<path d="M'+mx+' '+my+' L'+x+' '+y+'" marker-end="url(#arrow)"/><circle cx="'+mx+'" cy="'+my+'" r="8.7" fill="#153950" stroke="white"/><text x="'+mx+'" y="'+(my+3.1)+'" text-anchor="middle" font-size="8.5" font-weight="bold" fill="white" stroke="none">'+(i+1)+'</text>'
- ).join(''):'';
- const arrows=schema.numbered?markers:schema.items.map(([,x,y,row])=>'<path d="M300 '+row+' L285 '+row+' L'+x+' '+y+'" marker-end="url(#arrow)"/>').join('');
+ const board=node('div');board.className='schema';
+ const arrows=schema.items.map(([,x,y,row])=>'<path d="M300 '+row+' L285 '+row+' L'+x+' '+y+'" marker-end="url(#arrow)"/>').join('');
  board.innerHTML='<svg aria-label="'+schema.title+'" role="img" viewBox="0 0 300 290" preserveAspectRatio="none"><defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#244763"/></marker></defs>'+schema.art+'<g fill="none" stroke="#244763" stroke-width="1.7">'+arrows+'</g></svg>';
  const choices=shuffle(schema.items.map(([answer])=>answer));
- const numberedFields=node('div');
- numberedFields.className='numbered-fields';
- if(schema.numbered)article.append(node('p','Associe chacun des 18 repères à sa légende.'));
  const fields=schema.items.map(([, , ,row],index)=>{
   const select=node('select');
   select.style.top=(row/290*100)+'%';
   select.setAttribute('aria-label','Flèche '+(index+1));
   select.append(new Option('Choisir…',''));
   choices.forEach(choice=>select.append(new Option(choice,choice)));
-  if(schema.numbered){
-   const label=node('label');label.append(node('span',String(index+1)),select);numberedFields.append(label);
-  }else board.append(select);
+  board.append(select);
   return select;
  });
  const actions=node('div');actions.className='actions';
@@ -85,7 +188,6 @@ function render(){
  };
  actions.append(check,next);
  article.append(board);
- if(schema.numbered)article.append(numberedFields);
  article.append(actions,feedback);
  exercise.replaceChildren(article);
 }
