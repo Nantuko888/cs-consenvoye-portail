@@ -1593,14 +1593,39 @@ document.addEventListener("click", (e) => {
     const revisionsFrame = document.createElement('iframe');
     revisionsFrame.title = 'Révisions — choix des thèmes';
     revisionsFrame.style.cssText = 'width:100%;height:100%;border:0;display:block;';
-    // Le bouton « Retour au portail » est déjà situé en bas de revisions.html.
-    revisionsScreen.append(revisionsFrame);
+    const revisionsPending = document.createElement('div');
+    revisionsPending.hidden = true;
+    revisionsPending.style.cssText = 'position:absolute;inset:auto 12px max(12px,env(safe-area-inset-bottom)) 12px;max-width:440px;margin:auto;padding:8px 12px;border-radius:12px;background:#172b44;color:white;text-align:center;';
+    const revisionsStatus = document.createElement('span');
+    revisionsStatus.setAttribute('role','status');
+    revisionsStatus.textContent = 'Vérification de l’accès… ';
+    const revisionsCancel = document.createElement('button');
+    revisionsCancel.type = 'button';
+    revisionsCancel.textContent = 'Retour au portail';
+    revisionsCancel.onclick = closeRevisions;
+    revisionsPending.append(revisionsStatus,revisionsCancel);
+    revisionsScreen.append(revisionsFrame,revisionsPending);
+    let revisionsCheck = null;
+    function prepareRevisionsMenu(){
+      if (!revisionsFrame.hasAttribute('src') ||
+          !new URL(revisionsFrame.src).pathname.endsWith('/revisions.html')) {
+        revisionsFrame.src = 'revisions.html?v=interface-1';
+      }
+    }
+    function setRevisionsPending(pending){
+      revisionsFrame.inert = pending;
+      revisionsPending.hidden = !pending;
+      if(pending)rtnLink.setAttribute('aria-busy','true');
+      else rtnLink.removeAttribute('aria-busy');
+    }
     document.body.appendChild(revisionsScreen);
 
     function closeRevisions() {
       // La fermeture doit être idempotente : même si l'état revisionsOpened
       // a été désynchronisé par le navigateur Android, le menu disparaît.
       revisionsOpened = false;
+      revisionsCheck = null;
+      setRevisionsPending(false);
       revisionsScreen.style.display = 'none';
       revisionsScreen.setAttribute('aria-hidden', 'true');
       // Conserver l'iframe et la session RTN. Ne jamais recharger le portail.
@@ -1657,46 +1682,47 @@ document.addEventListener("click", (e) => {
     function showAnatomie() {
       revisionsFrame.src = 'anatomie.html?v=17';
     }
-    let revisionsChecking = false;
     async function openRevisions(e, destination = 'menu') {
-      if (e) e.preventDefault();
-      const email = portalValidatedEmail;
-      if (portal.style.display === 'none' || revisionsOpened || revisionsChecking ||
-          !email) return;
-      revisionsChecking = true;
-      rtnLink.setAttribute('aria-busy', 'true');
-      rtnLink.title = 'Vérification de l’accès aux révisions…';
-      // Charger le menu pendant que le serveur vérifie encore les droits.
-      if (destination === 'menu' && (!revisionsFrame.hasAttribute('src') ||
-          new URL(revisionsFrame.src).pathname.endsWith('/anatomie.html'))) {
-        revisionsFrame.src = 'revisions.html?v=interface-1';
+      if(e)e.preventDefault();
+      const email=portalValidatedEmail;
+      if(portal.style.display==='none'||revisionsOpened||revisionsCheck||!email)return;
+      const check={};
+      revisionsCheck=check;
+      setRevisionsPending(true);
+      if(destination==='menu'){
+        prepareRevisionsMenu();
+        revisionsScreen.style.display='block';
+        revisionsScreen.setAttribute('aria-hidden','false');
       }
-      try {
-        const access = await authCheck(email);
-        if (portalValidatedEmail !== email || portal.style.display === 'none') return;
-        const allowed = access?.ok === true && access.formation === true;
+      try{
+        const access=await authCheck(email);
+        if(revisionsCheck!==check)return;
+        if(portalValidatedEmail!==email||portal.style.display==='none'){
+          closeRevisions();
+          return;
+        }
+        const allowed=access?.ok===true&&access.formation===true;
         setFormationAccess_(allowed);
-        if (!allowed) {
+        if(!allowed){
+          closeRevisions();
           showDenied();
           return;
         }
-      } catch {
+        revisionsOpened=true;
+        revisionsScreen.style.display='block';
+        revisionsScreen.setAttribute('aria-hidden','false');
+        if(destination==='anatomie')showAnatomie();
+        history.pushState({revisionsOpen:true},'','#revisions');
+      }catch{
+        if(revisionsCheck!==check)return;
+        closeRevisions();
         alert('Impossible de vérifier l’accès aux révisions. Réessaie dans un instant.');
-        return;
-      } finally {
-        revisionsChecking = false;
-        rtnLink.removeAttribute('aria-busy');
-        rtnLink.title = 'Révisions';
+      }finally{
+        if(revisionsCheck===check){
+          revisionsCheck=null;
+          setRevisionsPending(false);
+        }
       }
-      revisionsOpened = true;
-      revisionsScreen.style.display = 'block';
-      revisionsScreen.setAttribute('aria-hidden', 'false');
-      if (destination === 'anatomie') showAnatomie();
-      else if (!revisionsFrame.hasAttribute('src') ||
-          new URL(revisionsFrame.src).pathname.endsWith('/anatomie.html')) {
-        revisionsFrame.src = 'revisions.html?v=interface-1';
-      }
-      history.pushState({ revisionsOpen: true }, '', '#revisions');
     }
     // Le module RTN de revisions.html demande l'ouverture au portail parent.
     // Un message est accepté uniquement depuis NOTRE iframe Révisions, sur la même origine.
@@ -1740,6 +1766,7 @@ document.addEventListener("click", (e) => {
       b.setAttribute('aria-label', 'Page ' + (n + 1));
 
       b.addEventListener('click', () => {
+        if(n===1&&!revisionsOpened&&!revisionsCheck)prepareRevisionsMenu();
         pages.scrollTo({
           left: n * pages.clientWidth,
           behavior: 'smooth'
@@ -1764,6 +1791,7 @@ document.addEventListener("click", (e) => {
             Math.max(1, pages.clientWidth))
         ));
 
+        if(current===1&&!revisionsOpened&&!revisionsCheck)prepareRevisionsMenu();
         buttons.forEach((b, n) => {
           if (n === current) {
             b.setAttribute('aria-current', 'page');
