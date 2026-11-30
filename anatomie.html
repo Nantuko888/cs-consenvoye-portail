@@ -135,7 +135,7 @@ function showSettings(mode){
  $('level').querySelector('[aria-pressed=true]')?.focus({preventScroll:true});
 }
 async function openReference(pageNumber) {
- const auth=window.parent.__anatomieFormationAuth?.(window);
+ let auth=window.parent.__anatomieFormationAuth?.(window);
  const bspPage=pageNumber+56;
  const modal=node('dialog');
  modal.setAttribute('aria-label','Page '+pageNumber+' du chapitre Anatomie');
@@ -155,7 +155,9 @@ async function openReference(pageNumber) {
  },{once:true});
  modal.showModal();
  try {
-  if(!auth)throw Error('Session Révisions expirée. Rouvre les Révisions depuis le portail.');
+  if(!auth)auth=await window.parent.__renewAnatomieFormationAuth?.(window);
+  if(!modal.open)return;
+  if(!auth)throw Error('Session Révisions non confirmée.');
   const chunkSize=262144;
   const library='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/legacy/build/';
   const [pdfjs, initial]=await Promise.all([
