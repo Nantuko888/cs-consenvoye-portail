@@ -178,10 +178,31 @@ async function openReference(pageNumber) {
   const library='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/legacy/build/';
   renewDeadline();
   status.textContent='Lecture du BSP 200.2 depuis Google Drive…';
-  const initial=await anatomieBridge('anatomie_bsp_range',{...auth,begin:0,end:chunkSize})
-   .catch(error=>{throw Error('Lecture du BSP depuis Drive impossible. '+error.message);});
+  const readInitial=()=>anatomieBridge('anatomie_bsp_range',{...auth,begin:0,end:chunkSize});
+  let initial;
+  try {
+   initial=await readInitial();
+  } catch(error){
+   if(!active() || !auth.session || !/session.*(?:expir|inval|refus|introuv|absen)/i.test(error.message)){
+    throw Error('Lecture du BSP depuis Drive impossible. '+error.message);
+   }
+   window.parent.__forgetAnatomieFormationSession?.(window,auth.session);
+   auth=window.parent.__anatomieFormationAuth?.(window);
+   if(!auth){
+    renewDeadline();
+    status.textContent='La session Révisions a expiré. Confirme ton compte pour reprendre.';
+    auth=await window.parent.__renewAnatomieFormationAuth?.(window);
+   }
+   if(!active())return;
+   if(!auth)throw Error('Session Révisions non confirmée.');
+   renewDeadline();
+   initial=await readInitial();
+  }
   if(!active())return;
   renewDeadline();
+  if(!auth.session && initial.session){
+   window.parent.__rememberAnatomieFormationSession?.(window,initial.session);
+  }
   status.textContent='Initialisation du lecteur PDF…';
   const pdfjs=await import(library+'pdf.mjs').catch(()=>{
    throw Error('Le lecteur PDF ne se charge pas.');
