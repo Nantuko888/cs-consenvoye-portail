@@ -47,7 +47,8 @@ main>.head h1{font-size:clamp(14px,4.8vw,22px)}main>.head .rule{margin:6px 0}mai
 <div id="denied" hidden><p id="deniedMessage">Ouvre Anatomie depuis les Révisions du portail.</p><a href="index.html?portal=1&module=anatomie&v=3" target="_top">Ouvrir Anatomie depuis le portail</a></div>
 <section id="panel" hidden>
  <div id="anatomieHome">
-  <div class="mode-actions"><button id="setupToggle" type="button" aria-controls="setup" aria-expanded="false"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="20" fill="#eaf8ff"/><path d="M20 14v20l15-10z" fill="#1374a3"/></svg><span>Commencer une séance</span></button><button id="catalogToggle" type="button" aria-controls="catalog" aria-expanded="false"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="5" y="7" width="38" height="34" rx="6" fill="#eaf8ff"/><path d="m10 33 9-10 6 6 6-8 8 12z" fill="#1374a3"/><circle cx="19" cy="17" r="3" fill="#f04443"/></svg><span>Choisir un schéma</span></button></div>
+  <p id="anatomieLoading" role="status">Chargement des schémas…</p>
+  <div class="mode-actions"><button id="setupToggle" type="button" disabled aria-controls="setup" aria-expanded="false"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="20" fill="#eaf8ff"/><path d="M20 14v20l15-10z" fill="#1374a3"/></svg><span>Commencer une séance</span></button><button id="catalogToggle" type="button" disabled aria-controls="catalog" aria-expanded="false"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="5" y="7" width="38" height="34" rx="6" fill="#eaf8ff"/><path d="m10 33 9-10 6 6 6-8 8 12z" fill="#1374a3"/><circle cx="19" cy="17" r="3" fill="#f04443"/></svg><span>Choisir un schéma</span></button></div>
   <section id="settings" class="settings-panel" hidden>
    <div id="levelLabel" class="settings-label">Niveau</div>
    <div id="level" class="settings-choices" role="group" aria-labelledby="levelLabel"></div>
@@ -62,6 +63,17 @@ main>.head h1{font-size:clamp(14px,4.8vw,22px)}main>.head .rule{margin:6px 0}mai
  </div>
  <div id="exercise"></div>
 </section></main>
+<script src="anatomie-bridge.js?v=1"></script>
+<script>
+const anatomyAccessAllowed=(()=>{
+ try{return window.parent!==window&&window.parent.__canOpenRevisionAnatomie?.(window)===true;}
+ catch{return false;}
+})();
+const anatomyCatalogRequest=anatomyAccessAllowed
+ ? anatomieBridge('anatomie_catalog').then(response=>({response}),error=>({error}))
+ : null;
+if(anatomyAccessAllowed)document.getElementById('panel').hidden=false;
+</script>
 <script>window.anatomiePlanches={};</script>
 <script src="anatomie-planches-1.js?v=1"></script>
 <script src="anatomie-planches-2.js?v=1"></script>
@@ -69,7 +81,7 @@ main>.head h1{font-size:clamp(14px,4.8vw,22px)}main>.head .rule{margin:6px 0}mai
 <script src="anatomie-planches-4.js?v=1"></script>
 <script src="anatomie-planches-5.js?v=1"></script>
 <script src="anatomie-planches-6.js?v=1"></script>
-<script src="anatomie-bridge.js?v=1"></script>
+
 <script>
 'use strict';
 const allPlanches=Object.values(window.anatomiePlanches).flat();
@@ -194,7 +206,7 @@ async function openReference(pageNumber) {
  }
 }
 function initAnatomie(){
- $('panel').hidden=false;
+ $('anatomieLoading').hidden=true;
  if(!bank.length){$('panel').textContent='Aucun schéma actif pour le moment.';return;}
  selectedCount=Math.min(3,bank.length);
  const sections=sectionNames.map((label,i)=>[i+1,label]).filter(([id])=>bank.some(item=>item.section===id));
@@ -206,6 +218,8 @@ function initAnatomie(){
   const count=i+1;return [count,count===bank.length?'Tous ('+count+')':String(count)];
  });
  choiceButtons($('count'),counts,selectedCount,value=>{selectedCount=value});
+ $('setupToggle').disabled=false;
+ $('catalogToggle').disabled=false;
  $('setupToggle').onclick=()=>showSettings('setup');
  $('catalogToggle').onclick=()=>showSettings('catalog');
  $('start').onclick=()=>startSeries(shuffle(bank).slice(0,selectedCount));
@@ -348,14 +362,16 @@ function hasRevisionAccess(){
  catch{return false}
 }
 async function loadActivePlanches(){
- const response=await anatomieBridge('anatomie_catalog');
+ const {response,error}=await anatomyCatalogRequest;
+ if(error)throw error;
  if(!Array.isArray(response?.excluded))throw new Error('Configuration indisponible');
  const excluded=new Set(response.excluded);
  bank=allPlanches.filter(planche=>!excluded.has(planche.id));
  initAnatomie();
 }
-if(hasRevisionAccess()){
+if(anatomyAccessAllowed&&hasRevisionAccess()){
  loadActivePlanches().catch(()=>{
+  $('panel').hidden=true;
   $('denied').hidden=false;
   $('deniedMessage').textContent='Impossible de charger les schémas actifs. Réessaie depuis le portail.';
  });
