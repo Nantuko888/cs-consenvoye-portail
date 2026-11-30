@@ -24,11 +24,13 @@ h1{font-size:clamp(23px,4vw,32px);margin:10px 0}h2{margin:8px 0;font-size:clamp(
 @media(max-width:650px){.historyItem{padding:12px}.actions .btn{width:100%}}
 [hidden]{display:none!important}
 @media(max-width:650px){.header{padding-top:max(10px,env(safe-area-inset-top))}.headrow .btn{font-size:12px;padding:9px 7px}.subtitle{font-size:9px}.grid,.fields{grid-template-columns:1fr}.mode{min-height:105px;padding:14px}.controls .btn{flex:1 1 auto}.field{padding:10px}}
-</style></head><body><div class="shell">
-<header class="header"><div class="headrow"><div><div class="brand"><b>RTN</b> · Tableaux</div><div class="subtitle">RÉFÉRENCES TECHNIQUES NATIONALES · ENTRAÎNEMENT</div></div><button class="btn green" id="back">← Mes Révisions</button></div></header>
+</style><link rel="stylesheet" href="revision-module.css?v=1"></head><body class="revision-module"><div class="shell">
+<header class="masthead"><div class="masthead-picture" aria-hidden="true"></div><div class="masthead-content"><div class="masthead-title"><span class="masthead-accent">▰</span> Tableaux <span class="pulse">⌁</span></div><div class="masthead-subtitle">Tableaux à compléter</div><div class="masthead-description">SIMULATEUR D’ENTRAÎNEMENT ET DE RÉVISION</div></div></header>
+<div class="topline"><span class="eyebrow">ESPACE PERSONNEL DE RÉVISION</span><div class="user-actions"><span class="profile rtn-standard-control rtn-profile" id="revisionProfile">Bonjour</span><a class="logout-btn rtn-standard-control rtn-return-control" id="back" href="revisions.html?v=interface-1#secourisme">← Mes Révisions</a></div></div>
 <main>
-<section id="home" class="panel"><span class="badge">22 tableaux et exercices · RTN édition 2026</span><h1>Tableaux à compléter</h1><p class="muted">Complète les cases sans connaître les réponses à l’avance. Tu obtiendras une correction et une référence au document RTN.</p>
-<p class="small muted" id="connectionStatus" role="status">Vérification de la connexion Google RTN…</p><div class="grid"><button class="mode" id="random"><strong>▷ Commencer une séance</strong>Choisis le nombre de tableaux. Tirage aléatoire.</button><button class="mode" id="choose"><strong>▦ Choisir un tableau</strong>Travaille un tableau précis du référentiel.</button><button class="mode" id="openHistory"><strong>↗ Mes résultats</strong>Consulte les scores de tes séances et les corrections.</button><button class="mode" id="mistakesPractice"><strong>↺ Revoir mes erreurs</strong>Révise les tableaux ratés lors de ta dernière séance.</button></div><p class="small muted">Les séances restent disponibles sur cet appareil. La synchronisation individuelle avec Google Sheets s’active dès que le module serveur Formation est déployé. Classification ATLS : à venir après réception de ton document.</p></section>
+<section id="home" class="panel"><div class="home-welcome"><div class="home-welcome-copy"><h1>Bienvenue dans <em>Tableaux à compléter</em></h1><p>Complète les cases, puis consulte la correction.</p></div></div>
+<div class="quick-actions"><button class="action-tile action-red" id="random" type="button" ><span class="tile-icon" aria-hidden="true">▷</span><strong>Commencer une séance</strong><small>Tirage aléatoire de tableaux.</small><span class="tile-arrow" aria-hidden="true">›</span></button><button class="action-tile action-blue" id="openHistory" type="button" ><span class="tile-icon" aria-hidden="true">↗</span><strong>Mes résultats</strong><small>Scores et corrections de tes séances.</small><span class="tile-arrow" aria-hidden="true">›</span></button><button class="action-tile action-slate" id="mistakesPractice" type="button" ><span class="tile-icon" aria-hidden="true">↺</span><strong>Revoir mes erreurs</strong><small>Reprends les tableaux de ta dernière séance.</small><span class="tile-arrow" aria-hidden="true">›</span></button><button class="action-tile action-chapters" id="choose" type="button" ><span class="tile-icon" aria-hidden="true">▦</span><strong>Choisir un tableau</strong><small>Sélectionne un tableau du référentiel.</small><span class="tile-arrow" aria-hidden="true">›</span></button></div>
+<p class="small muted" id="connectionStatus" role="status">Vérification de la connexion Google RTN…</p></section>
 <section id="setup" class="panel" hidden><h1>Configurer ma séance</h1><p class="muted">Tableaux aléatoires, proposés un par un.</p><div class="controls"><label for="count"><b>Nombre de tableaux</b></label><select id="count"><option>5</option><option selected>10</option><option>20</option><option>40</option></select><button class="btn primary" id="start">Démarrer →</button><button class="btn" id="setupBack">← Retour accueil</button></div><p class="small muted">Avec 40 exercices, des modèles reviendront après le premier passage car 21 modèles existent actuellement.</p></section>
 <section id="catalog" class="panel" hidden><h1>Choisir un tableau</h1><p class="muted">15 tableaux numérotés dans le RTN et 6 exercices complémentaires issus du texte.</p><div class="controls"><label for="filterCat"><b>Filtrer :</b></label><select id="filterCat" class="filter"></select></div><div id="list" class="catalog"></div><button class="btn green" id="catalogBack">← Retour accueil</button></section>
 <section id="history" class="panel" hidden><h1>Mes résultats</h1><p class="muted">Historique conservé uniquement dans ce navigateur. Les données ne sont pas synchronisées entre tes appareils.</p><div id="historyList"></div><div class="actions"><button class="btn green" id="historyBack">← Retour accueil</button><button class="btn" id="clearHistory">Effacer cet historique local</button></div></section>
@@ -143,10 +145,11 @@ async function sendToSheets(local){
 const readHistory=()=>{try{const a=JSON.parse(localStorage.getItem(HISTORY_KEY)||'[]');return Array.isArray(a)?a:[]}catch(e){return []}};
 let queue=[],at=0,correct=0,total=0,results=[],corrected=false;
 const byId=id=>BANK.find(b=>b[0]===id);
-function goBack(){
-  location.href='revisions.html?v=resultats-1#secourisme';
+{
+ const account=window.parent===window?'':window.parent.__revisionAnatomieAccount?.(window);
+ const firstName=account?.split('@')[0].split(/[._-]/)[0];
+ if(firstName)document.getElementById('revisionProfile').textContent='Bonjour, '+firstName[0].toLocaleUpperCase('fr-FR')+firstName.slice(1);
 }
-el('back').onclick=goBack;
 el('random').onclick=()=>view('setup');
 function renderCatalog(){
  const cat=el('filterCat').value;
