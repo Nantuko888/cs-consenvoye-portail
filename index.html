@@ -1324,21 +1324,21 @@ document.addEventListener("click", (e) => {
       rtnFrameLayer.style.display='none';
     }
   }
-  function requestGoogleForRtn(){
+  function requestGoogleForRtn(onVerified=openRtn,onCancel=()=>{},title='Accès au simulateur RTN') {
     if(document.getElementById('rtn-google-verify'))return;
     const layer=document.createElement('section');
     layer.id='rtn-google-verify';
     layer.setAttribute('aria-label','Vérifier le compte Google pour RTN');
     layer.innerHTML=`<div class="rtn-google-card">
-      <h2>Accès au simulateur RTN</h2>
-      <p>Confirme ton compte Google pour ouvrir RTN. Tu n’as pas besoin de te déconnecter du portail.</p>
+      <h2>${title}</h2>
+      <p>Confirme ton compte Google pour poursuivre dans les Révisions. Tu n’as pas besoin de te déconnecter du portail.</p>
       <div class="rtn-google-host" id="rtn-google-host"></div>
       <p id="rtn-google-error" role="alert" style="color:#ffccaf;display:none"></p>
       <button class="rtn-google-cancel" type="button">Annuler</button>
     </div>`;
-    layer.querySelector('.rtn-google-cancel').onclick=()=>{window.__rtnResumeAfterGoogle=null;layer.remove();};
+    layer.querySelector('.rtn-google-cancel').onclick=()=>{window.__rtnResumeAfterGoogle=null;layer.remove();onCancel();};
     document.body.appendChild(layer);
-    window.__rtnResumeAfterGoogle=()=>{window.__rtnResumeAfterGoogle=null;layer.remove();openRtn();};
+    window.__rtnResumeAfterGoogle=()=>{window.__rtnResumeAfterGoogle=null;layer.remove();onVerified();};
     try{
       if(!window.google||!google.accounts||!google.accounts.id)throw Error('Connexion Google indisponible. Recharge la page du portail.');
       // Google peut reconnecter automatiquement le compte précédemment choisi
@@ -1599,8 +1599,16 @@ document.addEventListener("click", (e) => {
       const session = cachedRtnSession(portalValidatedEmail);
       return session ? {session} : null;
     };
+    window.__renewAnatomieFormationAuth = frameWindow => {
+      if (!window.__canOpenRevisionAnatomie(frameWindow) || document.getElementById('rtn-google-verify')) return Promise.resolve(null);
+      return new Promise(resolve => requestGoogleForRtn(
+        () => resolve(window.__anatomieFormationAuth(frameWindow)),
+        () => resolve(null),
+        'Vérifier la session Révisions'
+      ));
+    };
     function showAnatomie() {
-      revisionsFrame.src = 'anatomie.html?v=4';
+      revisionsFrame.src = 'anatomie.html?v=5';
     }
     let revisionsChecking = false;
     async function openRevisions(e, destination = 'menu') {
@@ -1629,7 +1637,7 @@ document.addEventListener("click", (e) => {
       revisionsScreen.setAttribute('aria-hidden', 'false');
       if (destination === 'anatomie') showAnatomie();
       else if (!revisionsFrame.getAttribute('src') ||
-          revisionsFrame.getAttribute('src') === 'anatomie.html?v=4') {
+          revisionsFrame.getAttribute('src') === 'anatomie.html?v=5') {
         revisionsFrame.src = 'revisions.html?v=anatomie-3';
       }
       history.pushState({ revisionsOpen: true }, '', '#revisions');
