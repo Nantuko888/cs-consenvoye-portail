@@ -1344,9 +1344,9 @@ document.addEventListener("click", (e) => {
       // Google peut reconnecter automatiquement le compte précédemment choisi
       // si ses paramètres et le navigateur l'autorisent. Le bouton reste
       // disponible quand une interaction est exigée par Google.
-      google.accounts.id.initialize({client_id:GOOGLE_CLIENT_ID,callback:handleCredentialResponse,auto_select:true});
+      if (onVerified === openRtn) google.accounts.id.initialize({client_id:GOOGLE_CLIENT_ID,callback:handleCredentialResponse,auto_select:true});
       google.accounts.id.renderButton(layer.querySelector('#rtn-google-host'),{type:'standard',theme:'outline',size:'large',text:'continue_with',shape:'rectangular'});
-      google.accounts.id.prompt();
+      if (onVerified === openRtn) google.accounts.id.prompt();
     }catch(err){
       const error=layer.querySelector('#rtn-google-error');
       error.textContent=err.message||'Impossible de charger la connexion Google';error.style.display='block';
