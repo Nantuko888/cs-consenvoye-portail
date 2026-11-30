@@ -193,8 +193,9 @@ function renderFixedDiagram(schema){
  next.hidden=true;
  actions.append(progress,verify,next);
  const status=node('p');status.className='heart-status';status.setAttribute('aria-live','polite');status.hidden=true;
- const source=node('a','Voir le PDF · page '+schema.page+' du chapitre');
- source.href=pdf+'#page='+(schema.page+56);source.target='_blank';source.rel='noopener';source.hidden=true;
+ const documentPage=schema.page+56;
+ const source=node('a','PDF complet sur Drive · page '+documentPage+' (chapitre p. '+schema.page+')');
+ source.href=pdf+'#page='+documentPage;source.target='_blank';source.rel='noopener';source.hidden=true;
  bottom.append(navigation,actions,status,source);
  const dialog=node('dialog');dialog.className='heart-options';dialog.setAttribute('aria-label','Choisir une réponse');
  const title=node('h3');
