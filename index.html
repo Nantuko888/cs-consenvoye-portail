@@ -736,6 +736,7 @@ function hideChecking(){
 
 /* Déconnexion */
 function doLogout(){
+  window.ffForgetFormateurSession?.();
   localStorage.removeItem(LS_KEY);
   sessionStorage.removeItem(RTN_TOKEN_KEY);
   sessionStorage.removeItem("cs_formation_session_v2");
@@ -1341,6 +1342,7 @@ document.addEventListener("click", (e) => {
 }
 </style>
 
+<script src="formateur-api.js?v=2"></script>
 <script>
 (function () {
   'use strict';
@@ -1628,7 +1630,7 @@ document.addEventListener("click", (e) => {
     function prepareRevisionsMenu(){
       if (!revisionsFrame.hasAttribute('src') ||
           !new URL(revisionsFrame.src).pathname.endsWith('/revisions.html')) {
-        revisionsFrame.src = 'revisions.html?v=interface-2';
+        revisionsFrame.src = 'revisions.html?v=interface-3';
       }
     }
     function setRevisionsPending(pending){
@@ -1650,8 +1652,8 @@ document.addEventListener("click", (e) => {
       setRevisionsPending(false);
       revisionsScreen.style.display = 'none';
       revisionsScreen.setAttribute('aria-hidden', 'true');
-      if (revisionsFrame.getAttribute('src') === 'fiches-formateur.html') {
-        revisionsFrame.src = 'revisions.html?v=interface-2#secourisme';
+      if (revisionsFrame.getAttribute('src') === 'fiches-formateur.html?v=2') {
+        revisionsFrame.src = 'revisions.html?v=interface-3';
       }
       // Conserver l'iframe et la session RTN. Ne jamais recharger le portail.
       try{history.replaceState({page:'portal'}, '', location.pathname + '?portal=1');}catch(_){}
@@ -1708,17 +1710,17 @@ document.addEventListener("click", (e) => {
     };
     window.__returnRtnToSecourisme = () => {
       if (!revisionsOpened) return;
-      const menuUrl = new URL('revisions.html?v=interface-2#secourisme',location.href);
+      const menuUrl = new URL('revisions.html?v=interface-3#secourisme',location.href);
       if (revisionsFrame.src !== menuUrl.href) revisionsFrame.src = menuUrl.href;
     };
     window.__openFormateurFromRevisions = frameWindow => {
       if (!revisionsOpened || frameWindow !== revisionsFrame.contentWindow ||
-          !portalValidatedEmail || !sessionStorage.getItem(RTN_TOKEN_KEY)) return;
-      revisionsFrame.src = 'fiches-formateur.html';
+          !portalValidatedEmail) return;
+      revisionsFrame.src = 'fiches-formateur.html?v=2';
     };
-    window.__returnFormateurToSecourisme = frameWindow => {
+    window.__returnFormateurToRevisions = frameWindow => {
       if (!revisionsOpened || frameWindow !== revisionsFrame.contentWindow) return false;
-      revisionsFrame.src = 'revisions.html?v=interface-2#secourisme';
+      revisionsFrame.src = 'revisions.html?v=interface-3';
       return true;
     };
     function showAnatomie() {
@@ -1754,6 +1756,7 @@ document.addEventListener("click", (e) => {
         revisionsScreen.style.display='block';
         revisionsScreen.setAttribute('aria-hidden','false');
         if(destination==='anatomie')showAnatomie();
+        else revisionsFrame.contentWindow?.postMessage({type:'formateur:portal-ready'},location.origin);
         history.pushState({revisionsOpen:true},'','#revisions');
       }catch{
         if(revisionsCheck!==check)return;
