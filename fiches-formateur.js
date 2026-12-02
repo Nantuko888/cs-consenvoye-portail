@@ -12,7 +12,7 @@ const families = [
   'Malaises et pathologies', 'Traumatismes', 'Brûlures', 'Atteintes circonstancielles',
   'Obstétrique et pédiatrie', 'Souffrance psychique'
 ];
-const home = 'revisions.html?v=interface-1#secourisme';
+const home = 'revisions.html?v=interface-3';
 let session = '';
 let mode = 'grid';
 let busy = false;
@@ -91,7 +91,7 @@ function returnToMenu() {
     return;
   }
   try {
-    if (window.parent.__returnFormateurToSecourisme?.(window)) return;
+    if (window.parent.__returnFormateurToRevisions?.(window)) return;
   } catch (_) {}
   location.replace(home);
 }
@@ -116,12 +116,27 @@ async function task(action, loading = 'Chargement…') {
   }
 }
 
-function call(action, fields = {}) {
-  const current = session;
-  return ffFormationBridge('formateur_' + action, {...fields, session: current}).then(result => {
+let sessionRenewal;
+async function call(action, fields = {}) {
+  let current = session;
+  try {
+    const result = await ffFormationBridge('formateur_' + action, {...fields, session: current});
     if (!current || current !== session) throw new Error('Accès Formateur refusé.');
     return result;
-  });
+  } catch (error) {
+    if (!current || !session || !/Connexion Formateur requise|session expirée/i.test(error.message)) throw error;
+    if (current === session) {
+      sessionRenewal ||= ffFormateurSession().then(renewed => {
+        if (session === current) session = renewed;
+      }).finally(() => { sessionRenewal = null; });
+      await sessionRenewal;
+    }
+    current = session;
+    if (!current) throw new Error('Accès Formateur refusé ou session expirée');
+    const result = await ffFormationBridge('formateur_' + action, {...fields, session: current});
+    if (current !== session) throw new Error('Accès Formateur refusé.');
+    return result;
+  }
 }
 
 function library() {
@@ -313,7 +328,8 @@ task(async () => {
 });
 
 window.addEventListener('storage', event => {
-  if (event.key !== FF_GOOGLE_CREDENTIAL_KEY && event.key !== null) return;
+  if (event.key !== FF_GOOGLE_CREDENTIAL_KEY && event.key !== FF_DEVICE_KEY && event.key !== null) return;
+  if (event.key === FF_DEVICE_KEY && event.newValue) return;
   session = '';
   heading('Fiches formateur', returnToMenu);
   statusLine.textContent = 'Accès Formateur refusé.';

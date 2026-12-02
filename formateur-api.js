@@ -41,11 +41,68 @@ function ffFormationBridge(action, fields={}) {
 }
 
 const FF_GOOGLE_CREDENTIAL_KEY = 'cs_rtn_google_credential_v1';
+const FF_DEVICE_KEY = 'cs_fiches_formateur_device_v1';
+
+function ffReadDevice() {
+  try {
+    return JSON.parse(localStorage.getItem(FF_DEVICE_KEY) || 'null');
+  } catch (_) {
+    return null;
+  }
+}
+
+function ffForgetFormateurSession() {
+  const saved = ffReadDevice();
+  try { localStorage.removeItem(FF_DEVICE_KEY); } catch (_) {}
+  if (saved?.device) ffFormationBridge('formateur_revoke', {device: saved.device}).catch(() => {});
+}
+
+function ffPortalAccount() {
+  try {
+    return window.parent !== window ? window.parent.__revisionAnatomieAccount?.(window) || '' : '';
+  } catch (_) {
+    return '';
+  }
+}
+
+function ffFreshGoogleCredential() {
+  try {
+    const credential = sessionStorage.getItem(FF_GOOGLE_CREDENTIAL_KEY);
+    const payload = credential?.split('.')[1]?.replace(/-/g,'+').replace(/_/g,'/');
+    const expires = Number(JSON.parse(atob(payload)).exp)*1000;
+    return Number.isFinite(expires) && expires > Date.now()+30000 ? credential : '';
+  } catch (_) {
+    return '';
+  }
+}
+
+async function ffCheckFormateur() {
+  const account = ffPortalAccount();
+  const saved = ffReadDevice();
+  if (account && saved?.account === account && saved.expires > Date.now() && typeof saved.device === 'string') {
+    const result = await ffFormationBridge('formateur_resume', {device: saved.device});
+    if (account !== ffPortalAccount() || ffReadDevice()?.device !== saved.device) return {session:'',needsGoogle:false};
+    if (result?.allowed === true && result.account === account && typeof result.session === 'string') {
+      return {session:result.session,needsGoogle:false};
+    }
+    try { localStorage.removeItem(FF_DEVICE_KEY); } catch (_) {}
+  }
+  const credential = ffFreshGoogleCredential();
+  if (!credential) return {session:'',needsGoogle:Boolean(account)};
+
+  const result = await ffFormationBridge('formateur_connect', {credential, remember:account?'1':'0'});
+  if (credential !== ffFreshGoogleCredential() || account !== ffPortalAccount()) return {session:'',needsGoogle:false};
+  if (result?.allowed !== true || (account && result.account !== account) || typeof result.session !== 'string') {
+    return {session:'',needsGoogle:false};
+  }
+  if (account && typeof result.device === 'string' && Number.isFinite(result.expires)) {
+    try {
+      localStorage.setItem(FF_DEVICE_KEY, JSON.stringify({account,device:result.device,expires:result.expires}));
+    } catch (_) {}
+  }
+  return {session:result.session,needsGoogle:false};
+}
 
 async function ffFormateurSession() {
-  const credential = sessionStorage.getItem(FF_GOOGLE_CREDENTIAL_KEY);
-  if (!credential) return '';
-  const result = await ffFormationBridge('formateur_connect', {credential});
-  if (credential !== sessionStorage.getItem(FF_GOOGLE_CREDENTIAL_KEY)) return '';
-  return result?.allowed === true && typeof result.session === 'string' ? result.session : '';
+  return (await ffCheckFormateur()).session;
 }
