@@ -76,12 +76,12 @@ function ffFreshGoogleCredential() {
   }
 }
 
-async function ffCheckFormateur() {
-  const account = ffPortalAccount();
+async function ffCheckFormateur(getAccount = ffPortalAccount) {
+  const account = getAccount();
   const saved = ffReadDevice();
   if (account && saved?.account === account && saved.expires > Date.now() && typeof saved.device === 'string') {
     const result = await ffFormationBridge('formateur_resume', {device: saved.device});
-    if (account !== ffPortalAccount() || ffReadDevice()?.device !== saved.device) return {session:'',needsGoogle:false};
+    if (account !== getAccount() || ffReadDevice()?.device !== saved.device) return {session:'',needsGoogle:false};
     if (result?.allowed === true && result.account === account && typeof result.session === 'string') {
       return {session:result.session,needsGoogle:false};
     }
@@ -91,7 +91,7 @@ async function ffCheckFormateur() {
   if (!credential) return {session:'',needsGoogle:Boolean(account)};
 
   const result = await ffFormationBridge('formateur_connect', {credential, remember:account?'1':'0'});
-  if (credential !== ffFreshGoogleCredential() || account !== ffPortalAccount()) return {session:'',needsGoogle:false};
+  if (credential !== ffFreshGoogleCredential() || account !== getAccount()) return {session:'',needsGoogle:false};
   if (result?.allowed !== true || (account && result.account !== account) || typeof result.session !== 'string') {
     return {session:'',needsGoogle:false};
   }
