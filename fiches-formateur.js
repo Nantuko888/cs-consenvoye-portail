@@ -1,0 +1,320 @@
+'use strict';
+
+const root = document.getElementById('app');
+const statusLine = document.getElementById('status');
+const sections = [
+  'Objectifs et introduction', 'Définitions et classification', 'Mécanismes',
+  'Signes et gravité', 'Conduite à tenir', 'Questions participatives',
+  'Mise en pratique et évaluation', 'Références RTN'
+];
+const families = [
+  'Détresses circulatoires', 'Détresses respiratoires', 'Détresses neurologiques',
+  'Malaises et pathologies', 'Traumatismes', 'Brûlures', 'Atteintes circonstancielles',
+  'Obstétrique et pédiatrie', 'Souffrance psychique'
+];
+const home = 'revisions.html?v=interface-1#secourisme';
+let session = '';
+let mode = 'grid';
+let busy = false;
+try {
+  if (localStorage.getItem('cs_fiches_formateur_vue') === 'list') mode = 'list';
+} catch (_) {}
+
+function el(tag, text, className) {
+  const node = document.createElement(tag);
+  if (text !== undefined) node.textContent = text;
+  if (className) node.className = className;
+  return node;
+}
+
+function button(label, action, className) {
+  const node = el('button', label, className);
+  node.type = 'button';
+  node.addEventListener('click', action);
+  return node;
+}
+
+function row(...nodes) {
+  const node = el('div', undefined, 'row');
+  node.append(...nodes);
+  return node;
+}
+
+function heading(title, back, action) {
+  const header = row(button('← Retour', back), el('h2', title));
+  header.classList.add('module-head');
+  if (action) header.append(action);
+  root.replaceChildren(header);
+  window.scrollTo(0, 0);
+}
+
+function select(label, options, value) {
+  const node = el('select');
+  node.setAttribute('aria-label', label);
+  for (const [id, title] of options) {
+    const option = el('option', title);
+    option.value = id;
+    node.append(option);
+  }
+  node.value = value || '';
+  return node;
+}
+
+function field(label, control) {
+  const node = el('label', label);
+  node.append(control);
+  return node;
+}
+
+function normalize(value) {
+  return String(value || '').normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+}
+
+function art() {
+  const node = el('span', undefined, 'art');
+  node.setAttribute('aria-hidden', 'true');
+  node.innerHTML = '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3h11l5 5v21H8zM19 3v6h5M12 14h8m-8 5h8m-8 5h6"/></svg>';
+  return node;
+}
+
+function card(item, action, secondary) {
+  const node = button('', action, 'fiche-card');
+  const label = el('span', undefined, 'label');
+  label.append(el('strong', item.titre), el('small', secondary || item.famille));
+  node.append(art(), label);
+  return node;
+}
+
+function returnToMenu() {
+  if (window.parent === window) {
+    location.replace('index.html?portal=1');
+    return;
+  }
+  try {
+    if (window.parent.__returnFormateurToSecourisme?.(window)) return;
+  } catch (_) {}
+  location.replace(home);
+}
+
+async function task(action, loading = 'Chargement…') {
+  if (busy) return;
+  busy = true;
+  root.inert = true;
+  statusLine.textContent = loading;
+  try {
+    await action();
+    statusLine.textContent = '';
+  } catch (error) {
+    if (/Connexion Formateur requise|session expirée|Accès Formateur refusé/i.test(error.message)) {
+      session = '';
+      heading('Fiches formateur', returnToMenu);
+    }
+    statusLine.textContent = error.message || 'Impossible de charger les fiches.';
+  } finally {
+    busy = false;
+    root.inert = false;
+  }
+}
+
+function call(action, fields = {}) {
+  const current = session;
+  return ffFormationBridge('formateur_' + action, {...fields, session: current}).then(result => {
+    if (!current || current !== session) throw new Error('Accès Formateur refusé.');
+    return result;
+  });
+}
+
+function library() {
+  return task(renderLibrary);
+}
+
+async function renderLibrary() {
+  const items = await call('list');
+  heading('Fiches formateur', returnToMenu, button('Gestion', manage, 'primary'));
+  const search = el('input');
+  search.type = 'search';
+  search.placeholder = 'Rechercher une fiche…';
+  search.setAttribute('aria-label', 'Rechercher une fiche');
+  const family = select('Famille', [['','Toutes les familles'], ...[...new Set(items.map(item => item.famille))].sort().map(f => [f,f])]);
+  const sub = select('Sous-famille', [['','Toutes les sous-familles']]);
+  const filters = el('div', undefined, 'tools');
+  filters.append(search, family, sub);
+  const grid = el('div');
+  const views = ['grid','list'].map((view, index) => {
+    const control = button(index ? 'Liste' : 'Mosaïque', () => {
+      mode = view;
+      try { localStorage.setItem('cs_fiches_formateur_vue', view); } catch (_) {}
+      display();
+    });
+    return [view, control];
+  });
+  const switcher = row(...views.map(([,control]) => control));
+  root.append(filters, switcher, grid);
+
+  function display() {
+    grid.className = 'cards' + (mode === 'list' ? ' list' : '');
+    for (const [view, control] of views) control.setAttribute('aria-pressed', String(mode === view));
+    const query = normalize(search.value.trim());
+    const matches = items.filter(item => (!family.value || item.famille === family.value) &&
+      (!sub.value || item.sous_famille === sub.value) &&
+      normalize([item.titre,item.famille,item.sous_famille].join(' ')).includes(query));
+    grid.replaceChildren(...matches.map(item => card(item, () => detail(item.id))));
+    if (!matches.length) grid.append(el('p', items.length ? 'Aucune fiche correspondante.' : 'Aucune fiche publiée.'));
+  }
+
+  function updateSubfamilies() {
+    const values = [...new Set(items.filter(item => !family.value || item.famille === family.value).map(item => item.sous_famille))].filter(Boolean).sort();
+    sub.replaceChildren(...select('Sous-famille',[['','Toutes les sous-familles'], ...values.map(value => [value,value])]).children);
+    sub.disabled = !values.length;
+    display();
+  }
+  search.addEventListener('input', display);
+  family.addEventListener('change', updateSubfamilies);
+  sub.addEventListener('change', display);
+  updateSubfamilies();
+}
+
+function manage() {
+  return task(renderManage);
+}
+
+async function renderManage() {
+  const items = await call('manage');
+  heading('Gestion des fiches', library);
+  root.append(row(button('Créer une fiche', () => edit(), 'primary'), button('Bibliothèque d’illustrations', assets)));
+  if (!items.length) root.append(el('p','Aucune fiche enregistrée.'));
+  const grid = el('div', undefined, 'cards list');
+  grid.append(...items.map(item => card(item, () => edit(item.id), item.statut)));
+  root.append(grid);
+}
+
+function assets() {
+  return task(async () => {
+    const items = await call('illustrations');
+    heading('Bibliothèque d’illustrations', manage);
+    if (!items.length) root.append(el('p', 'Aucune illustration disponible.'));
+    const grid = el('div', undefined, 'cards');
+    grid.append(...items.map(item => card(item, () => edit('',item.id), item.disponible ? 'Disponible' : 'Liée à une fiche')));
+    root.append(grid);
+  });
+}
+
+function parseContent(content) {
+  if (!content) return {};
+  try {
+    const data = JSON.parse(content);
+    if (data && typeof data === 'object' && !Array.isArray(data)) return data;
+  } catch (_) {}
+  return {[sections[0]]: content};
+}
+
+function edit(id = '', illustrationId = '') {
+  return task(async () => {
+    const [old, illustrations] = await Promise.all([id ? call('edit',{id}) : null, call('illustrations')]);
+    heading(old ? 'Modifier la fiche' : 'Créer une fiche', manage);
+    const form = el('form');
+    const title = el('input');
+    const sub = el('input');
+    title.required = true;
+    title.maxLength = 160;
+    title.value = old?.titre || '';
+    sub.maxLength = 120;
+    sub.value = old?.sous_famille || '';
+    const options = [...new Set([...families, ...illustrations.map(item => item.famille), old?.famille].filter(Boolean))];
+    const family = select('Famille', [['','Choisir une famille'], ...options.map(value => [value,value])], old?.famille);
+    family.required = true;
+    const illustrationOptions = [['','Sans illustration'],...illustrations.map(item => [item.id,item.titre])];
+    if (old?.illustration_id && !illustrations.some(item => item.id === old.illustration_id)) {
+      illustrationOptions.push([old.illustration_id,'Illustration associée']);
+    }
+    const illustration = select('Illustration',illustrationOptions,old?.illustration_id || illustrationId);
+    function useIllustration() {
+      const item = illustrations.find(entry => entry.id === illustration.value);
+      if (!item) return;
+      title.value = item.titre;
+      family.value = item.famille;
+      sub.value = item.sous_famille;
+    }
+    illustration.addEventListener('change',useIllustration);
+    if (illustrationId) useIllustration();
+    form.append(field('Illustration',illustration),field('Titre',title),field('Famille',family),field('Sous-famille',sub));
+    const previous = parseContent(old?.contenu);
+    const areas = new Map();
+    for (const name of sections) {
+      const area = el('textarea');
+      area.value = typeof previous[name] === 'string' ? previous[name] : '';
+      areas.set(name,area);
+      form.append(field(name,area));
+    }
+
+    function save(statut) {
+      if (!form.reportValidity()) return;
+      const content = {...previous};
+      for (const [name, area] of areas) {
+        if (area.value.trim()) content[name] = area.value.trim();
+        else delete content[name];
+      }
+      if (statut === 'publié' && !Object.keys(content).length) {
+        statusLine.textContent = 'Renseigne au moins une section avant de publier.';
+        return;
+      }
+      const payload = JSON.stringify({
+        id, date_modification: old?.date_modification, titre: title.value,
+        famille: family.value, sous_famille: sub.value, illustration_id: illustration.value,
+        contenu: Object.keys(content).length ? JSON.stringify(content) : '', statut
+      });
+      return task(async () => {
+        await call('save',{payload});
+        await renderManage();
+      }, 'Enregistrement…');
+    }
+
+    form.addEventListener('submit',event => event.preventDefault());
+    const actions = row();
+    if (!old || old.statut === 'brouillon') actions.append(button('Enregistrer le brouillon', () => save('brouillon')));
+    if (old?.statut === 'publié') actions.append(button('Désactiver',() => save('désactivé')));
+    if (old?.statut === 'désactivé') actions.append(button('Enregistrer sans réactiver',() => save('désactivé')));
+    const publishLabel = old?.statut === 'désactivé' ? 'Réactiver' : old?.statut === 'publié' ? 'Enregistrer la fiche' : 'Publier';
+    actions.append(button(publishLabel,() => save('publié'),'primary'));
+    form.append(actions);
+    root.append(form);
+  });
+}
+
+function detail(id) {
+  return task(async () => {
+    const item = await call('detail',{id});
+    heading(item.titre,library);
+    const paper = el('article',undefined,'paper');
+    paper.append(el('h2',item.titre),el('p',[item.famille,item.sous_famille].filter(Boolean).join(' · ')));
+    const data = parseContent(item.contenu);
+    for (const name of new Set([...sections,...Object.keys(data)])) {
+      if (typeof data[name] === 'string' && data[name]) paper.append(el('h3',name),el('p',data[name],'section'));
+    }
+    if (document.fullscreenEnabled && paper.requestFullscreen) {
+      const full = button('Consulter en plein écran', () => paper.requestFullscreen().catch(() => {
+        statusLine.textContent = 'Le plein écran est indisponible sur cet appareil.';
+      }));
+      const exit = button('Quitter le plein écran', () => document.exitFullscreen());
+      exit.hidden = true;
+      paper.addEventListener('fullscreenchange', () => { exit.hidden = document.fullscreenElement !== paper; });
+      paper.prepend(exit);
+      root.append(full);
+    }
+    root.append(paper);
+  });
+}
+
+heading('Fiches formateur', returnToMenu);
+task(async () => {
+  session = await ffFormateurSession();
+  if (!session) throw new Error('Accès Formateur refusé.');
+  await renderLibrary();
+});
+
+window.addEventListener('storage', event => {
+  if (event.key !== FF_GOOGLE_CREDENTIAL_KEY && event.key !== null) return;
+  session = '';
+  heading('Fiches formateur', returnToMenu);
+  statusLine.textContent = 'Accès Formateur refusé.';
+});
