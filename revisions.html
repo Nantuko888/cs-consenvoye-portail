@@ -150,8 +150,10 @@ html,body{height:auto;min-height:100%;overflow:auto;background:#061426}
    return;
   }
   try{
-   const state=await ffCheckFormateur();
+   const known=window.parent.__revisionsFormateurSession?.(window);
+   const state=known?{session:known,needsGoogle:false}:await ffCheckFormateur();
    if(request===permissionRequest&&!domains.hidden){
+    if(state.session) window.parent.__prepareFormateur?.(window,state.session);
     setTrainerControls({allowed:Boolean(state.session),renew:state.needsGoogle});
    }
   }catch(_){

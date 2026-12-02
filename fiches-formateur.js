@@ -12,8 +12,10 @@ const families = [
   'Malaises et pathologies', 'Traumatismes', 'Brûlures', 'Atteintes circonstancielles',
   'Obstétrique et pédiatrie', 'Souffrance psychique'
 ];
-const home = 'revisions.html?v=interface-3';
+const home = 'revisions.html?v=interface-5';
 let session = '';
+let summaries = null;
+let illustrationsCache = null;
 let mode = 'grid';
 let busy = false;
 try {
@@ -91,7 +93,7 @@ function returnToMenu() {
     return;
   }
   try {
-    if (window.parent.__returnFormateurToRevisions?.(window)) return;
+    if (window.parent.__returnFormateurToRevisions?.(window, session, summaries)) return;
   } catch (_) {}
   location.replace(home);
 }
@@ -100,17 +102,19 @@ async function task(action, loading = 'Chargement…') {
   if (busy) return;
   busy = true;
   root.inert = true;
-  statusLine.textContent = loading;
+  statusLine.textContent = '';
+  const indicator = setTimeout(() => { statusLine.textContent = loading; }, 350);
   try {
     await action();
     statusLine.textContent = '';
   } catch (error) {
     if (/Connexion Formateur requise|session expirée|Accès Formateur refusé/i.test(error.message)) {
-      session = '';
+      clearVisit();
       heading('Fiches formateur', returnToMenu);
     }
     statusLine.textContent = error.message || 'Impossible de charger les fiches.';
   } finally {
+    clearTimeout(indicator);
     busy = false;
     root.inert = false;
   }
@@ -139,12 +143,29 @@ async function call(action, fields = {}) {
   }
 }
 
+function clearVisit() {
+  session = '';
+  summaries = null;
+  illustrationsCache = null;
+  try { window.parent.__forgetFormateurVisit?.(window); } catch (_) {}
+}
+
+async function loadSummaries() {
+  if (!summaries) summaries = await call('manage');
+  return summaries;
+}
+
+async function loadIllustrations() {
+  if (!illustrationsCache) illustrationsCache = await call('illustrations');
+  return illustrationsCache;
+}
+
 function library() {
   return task(renderLibrary);
 }
 
 async function renderLibrary() {
-  const items = await call('list');
+  const items = (await loadSummaries()).filter(item => item.statut === 'publié');
   heading('Fiches formateur', returnToMenu, button('Gestion', manage, 'primary'));
   const search = el('input');
   search.type = 'search';
@@ -194,7 +215,7 @@ function manage() {
 }
 
 async function renderManage() {
-  const items = await call('manage');
+  const items = await loadSummaries();
   heading('Gestion des fiches', library);
   root.append(row(button('Créer une fiche', () => edit(), 'primary'), button('Bibliothèque d’illustrations', assets)));
   if (!items.length) root.append(el('p','Aucune fiche enregistrée.'));
@@ -205,7 +226,7 @@ async function renderManage() {
 
 function assets() {
   return task(async () => {
-    const items = await call('illustrations');
+    const items = await loadIllustrations();
     heading('Bibliothèque d’illustrations', manage);
     if (!items.length) root.append(el('p', 'Aucune illustration disponible.'));
     const grid = el('div', undefined, 'cards');
@@ -225,7 +246,7 @@ function parseContent(content) {
 
 function edit(id = '', illustrationId = '') {
   return task(async () => {
-    const [old, illustrations] = await Promise.all([id ? call('edit',{id}) : null, call('illustrations')]);
+    const [old, illustrations] = await Promise.all([id ? call('edit',{id}) : null, loadIllustrations()]);
     heading(old ? 'Modifier la fiche' : 'Créer une fiche', manage);
     const form = el('form');
     const title = el('input');
@@ -280,6 +301,8 @@ function edit(id = '', illustrationId = '') {
       });
       return task(async () => {
         await call('save',{payload});
+        summaries = null;
+        illustrationsCache = null;
         await renderManage();
       }, 'Enregistrement…');
     }
@@ -322,15 +345,23 @@ function detail(id) {
 
 heading('Fiches formateur', returnToMenu);
 task(async () => {
-  session = await ffFormateurSession();
+  let prepared;
+  try { prepared = window.parent.__takeFormateur?.(window); } catch (_) {}
+  session = prepared?.session || await ffFormateurSession();
   if (!session) throw new Error('Accès Formateur refusé.');
+  if (prepared?.summaries) {
+    const current = session;
+    const items = await prepared.summaries;
+    if (session !== current) throw new Error('Accès Formateur refusé.');
+    if (Array.isArray(items)) summaries = items;
+  }
   await renderLibrary();
 });
 
 window.addEventListener('storage', event => {
   if (event.key !== FF_GOOGLE_CREDENTIAL_KEY && event.key !== FF_DEVICE_KEY && event.key !== null) return;
   if (event.key === FF_DEVICE_KEY && event.newValue) return;
-  session = '';
+  clearVisit();
   heading('Fiches formateur', returnToMenu);
   statusLine.textContent = 'Accès Formateur refusé.';
 });
