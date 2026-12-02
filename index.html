@@ -1627,10 +1627,11 @@ document.addEventListener("click", (e) => {
     revisionsPending.append(revisionsStatus,revisionsCancel);
     revisionsScreen.append(revisionsFrame,revisionsPending);
     let revisionsCheck = null;
+    let formateurVisit = null;
     function prepareRevisionsMenu(){
       if (!revisionsFrame.hasAttribute('src') ||
           !new URL(revisionsFrame.src).pathname.endsWith('/revisions.html')) {
-        revisionsFrame.src = 'revisions.html?v=interface-4';
+        revisionsFrame.src = 'revisions.html?v=interface-5';
       }
     }
     function setRevisionsPending(pending){
@@ -1649,11 +1650,12 @@ document.addEventListener("click", (e) => {
       // a été désynchronisé par le navigateur Android, le menu disparaît.
       revisionsOpened = false;
       revisionsCheck = null;
+      formateurVisit = null;
       setRevisionsPending(false);
       revisionsScreen.style.display = 'none';
       revisionsScreen.setAttribute('aria-hidden', 'true');
-      if (revisionsFrame.getAttribute('src') === 'fiches-formateur.html?v=3') {
-        revisionsFrame.src = 'revisions.html?v=interface-4';
+      if (revisionsFrame.getAttribute('src') === 'fiches-formateur.html?v=4') {
+        revisionsFrame.src = 'revisions.html?v=interface-5';
       }
       // Conserver l'iframe et la session RTN. Ne jamais recharger le portail.
       try{history.replaceState({page:'portal'}, '', location.pathname + '?portal=1');}catch(_){}
@@ -1665,6 +1667,10 @@ document.addEventListener("click", (e) => {
         second.scrollTop=0;
       });
     }
+    window.addEventListener('storage', event => {
+      if (event.key === LS_KEY || event.key === RTN_TOKEN_KEY ||
+          (event.key === FF_DEVICE_KEY && !event.newValue) || event.key === null) formateurVisit = null;
+    });
     // Retour direct du menu Révisions : ne jamais recharger index.html dans l'iframe.
     window.__closeRevisionsFromMenu=function(){closeRevisions();return true;};
     window.__canOpenRevisionAnatomie = frameWindow =>
@@ -1710,17 +1716,51 @@ document.addEventListener("click", (e) => {
     };
     window.__returnRtnToSecourisme = () => {
       if (!revisionsOpened) return;
-      const menuUrl = new URL('revisions.html?v=interface-4#secourisme',location.href);
+      const menuUrl = new URL('revisions.html?v=interface-5#secourisme',location.href);
       if (revisionsFrame.src !== menuUrl.href) revisionsFrame.src = menuUrl.href;
+    };
+    function getFormateurVisit(frameWindow) {
+      if (!revisionsOpened || frameWindow !== revisionsFrame.contentWindow ||
+          formateurVisit?.account !== portalValidatedEmail || formateurVisit.until <= Date.now()) return null;
+      return formateurVisit;
+    }
+    window.__revisionsFormateurSession = frameWindow => getFormateurVisit(frameWindow)?.session || '';
+    window.__prepareFormateur = (frameWindow, session) => {
+      if (!revisionsOpened || frameWindow !== revisionsFrame.contentWindow ||
+          !portalValidatedEmail || typeof session !== 'string' || !session) return;
+      let visit = getFormateurVisit(frameWindow);
+      if (!visit || visit.session !== session) {
+        visit = {account:portalValidatedEmail,session,until:Date.now()+60000,summaries:null};
+        formateurVisit = visit;
+      }
+      visit.summaries ||= ffFormationBridge('formateur_manage', {session}).then(
+        items => formateurVisit === visit && Array.isArray(items) ? items : null,
+        () => {
+          if (formateurVisit === visit) formateurVisit = null;
+          return null;
+        }
+      );
+    };
+    window.__takeFormateur = frameWindow => {
+      const visit = getFormateurVisit(frameWindow);
+      if (!visit) return null;
+      const result = {session:visit.session,summaries:visit.summaries};
+      visit.summaries = null;
+      return result;
+    };
+    window.__forgetFormateurVisit = frameWindow => {
+      if (frameWindow === revisionsFrame.contentWindow) formateurVisit = null;
     };
     window.__openFormateurFromRevisions = frameWindow => {
       if (!revisionsOpened || frameWindow !== revisionsFrame.contentWindow ||
           !portalValidatedEmail) return;
-      revisionsFrame.src = 'fiches-formateur.html?v=3';
+      revisionsFrame.src = 'fiches-formateur.html?v=4';
     };
-    window.__returnFormateurToRevisions = frameWindow => {
+    window.__returnFormateurToRevisions = (frameWindow, session, summaries) => {
       if (!revisionsOpened || frameWindow !== revisionsFrame.contentWindow) return false;
-      revisionsFrame.src = 'revisions.html?v=interface-4';
+      const visit = getFormateurVisit(frameWindow);
+      if (visit?.session === session && Array.isArray(summaries)) visit.summaries = Promise.resolve(summaries);
+      revisionsFrame.src = 'revisions.html?v=interface-5';
       return true;
     };
     function showAnatomie() {
