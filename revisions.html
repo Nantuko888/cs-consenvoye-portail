@@ -150,6 +150,7 @@ html,body{height:auto;min-height:100%;overflow:auto;background:#061426}
    return;
   }
   try{
+   if(typeof ffPortalAccount==='function'&&!ffPortalAccount()) return;
    const known=window.parent.__revisionsFormateurSession?.(window);
    const state=known?{session:known,needsGoogle:false}:await ffCheckFormateur();
    if(request===permissionRequest&&!domains.hidden){
