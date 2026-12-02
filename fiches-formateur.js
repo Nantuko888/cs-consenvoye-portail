@@ -12,10 +12,11 @@ const families = [
   'Malaises et pathologies', 'Traumatismes', 'Brûlures', 'Atteintes circonstancielles',
   'Obstétrique et pédiatrie', 'Souffrance psychique'
 ];
-const home = 'revisions.html?v=interface-5';
+const home = 'revisions.html?v=interface-6';
 let session = '';
 let summaries = null;
 let illustrationsCache = null;
+let illustrationsRequest = null;
 let mode = 'grid';
 let busy = false;
 try {
@@ -147,6 +148,7 @@ function clearVisit() {
   session = '';
   summaries = null;
   illustrationsCache = null;
+  illustrationsRequest = null;
   try { window.parent.__forgetFormateurVisit?.(window); } catch (_) {}
 }
 
@@ -155,9 +157,18 @@ async function loadSummaries() {
   return summaries;
 }
 
-async function loadIllustrations() {
-  if (!illustrationsCache) illustrationsCache = await call('illustrations');
-  return illustrationsCache;
+function loadIllustrations() {
+  if (illustrationsCache) return Promise.resolve(illustrationsCache);
+  if (!illustrationsRequest) {
+    const request = call('illustrations').then(items => {
+      if (illustrationsRequest === request) illustrationsCache = items;
+      return items;
+    }).finally(() => {
+      if (illustrationsRequest === request) illustrationsRequest = null;
+    });
+    illustrationsRequest = request;
+  }
+  return illustrationsRequest;
 }
 
 function library() {
@@ -222,6 +233,7 @@ async function renderManage() {
   const grid = el('div', undefined, 'cards list');
   grid.append(...items.map(item => card(item, () => edit(item.id), item.statut)));
   root.append(grid);
+  loadIllustrations().catch(() => {});
 }
 
 function assets() {
@@ -246,7 +258,8 @@ function parseContent(content) {
 
 function edit(id = '', illustrationId = '') {
   return task(async () => {
-    const [old, illustrations] = await Promise.all([id ? call('edit',{id}) : null, loadIllustrations()]);
+    const old = id ? await call('edit',{id}) : null;
+    let illustrations = illustrationsCache || [];
     heading(old ? 'Modifier la fiche' : 'Créer une fiche', manage);
     const form = el('form');
     const title = el('input');
@@ -256,14 +269,20 @@ function edit(id = '', illustrationId = '') {
     title.value = old?.titre || '';
     sub.maxLength = 120;
     sub.value = old?.sous_famille || '';
-    const options = [...new Set([...families, ...illustrations.map(item => item.famille), old?.famille].filter(Boolean))];
-    const family = select('Famille', [['','Choisir une famille'], ...options.map(value => [value,value])], old?.famille);
+    const family = select('Famille', [], '');
     family.required = true;
-    const illustrationOptions = [['','Sans illustration'],...illustrations.map(item => [item.id,item.titre])];
-    if (old?.illustration_id && !illustrations.some(item => item.id === old.illustration_id)) {
-      illustrationOptions.push([old.illustration_id,'Illustration associée']);
+    const illustration = select('Illustration', [], '');
+    function fillChoices(currentFamily = family.value, currentIllustration = illustration.value) {
+      const options = [...new Set([...families, ...illustrations.map(item => item.famille), old?.famille, currentFamily].filter(Boolean))];
+      family.replaceChildren(...select('Famille', [['','Choisir une famille'], ...options.map(value => [value,value])],currentFamily).children);
+      family.value = currentFamily;
+      const illustrationOptions = [['','Sans illustration'],...illustrations.map(item => [item.id,item.titre])];
+      if (currentIllustration && !illustrations.some(item => item.id === currentIllustration)) {
+        illustrationOptions.push([currentIllustration,'Illustration associée']);
+      }
+      illustration.replaceChildren(...select('Illustration',illustrationOptions,currentIllustration).children);
+      illustration.value = currentIllustration;
     }
-    const illustration = select('Illustration',illustrationOptions,old?.illustration_id || illustrationId);
     function useIllustration() {
       const item = illustrations.find(entry => entry.id === illustration.value);
       if (!item) return;
@@ -271,8 +290,25 @@ function edit(id = '', illustrationId = '') {
       family.value = item.famille;
       sub.value = item.sous_famille;
     }
+    fillChoices(old?.famille || '',old?.illustration_id || illustrationId);
     illustration.addEventListener('change',useIllustration);
-    if (illustrationId) useIllustration();
+    if (illustrationId && illustrationsCache) useIllustration();
+    if (!illustrationsCache) {
+      illustration.disabled = true;
+      loadIllustrations().then(items => {
+        if (!form.isConnected) return;
+        illustrations = items;
+        fillChoices();
+        illustration.disabled = false;
+      }).catch(error => {
+        if (!form.isConnected) return;
+        if (/Connexion Formateur requise|session expirée|Accès Formateur refusé/i.test(error.message)) {
+          clearVisit();
+          heading('Fiches formateur',returnToMenu);
+        }
+        statusLine.textContent = error.message || 'Illustrations temporairement indisponibles.';
+      });
+    }
     form.append(field('Illustration',illustration),field('Titre',title),field('Famille',family),field('Sous-famille',sub));
     const previous = parseContent(old?.contenu);
     const areas = new Map();
@@ -294,15 +330,28 @@ function edit(id = '', illustrationId = '') {
         statusLine.textContent = 'Renseigne au moins une section avant de publier.';
         return;
       }
+      const fields = {
+        titre:title.value.trim(),famille:family.value,sous_famille:sub.value.trim(),
+        illustration_id:illustration.value,statut
+      };
       const payload = JSON.stringify({
-        id, date_modification: old?.date_modification, titre: title.value,
-        famille: family.value, sous_famille: sub.value, illustration_id: illustration.value,
-        contenu: Object.keys(content).length ? JSON.stringify(content) : '', statut
+        ...fields,id,date_modification:old?.date_modification,
+        contenu:Object.keys(content).length?JSON.stringify(content):''
       });
       return task(async () => {
-        await call('save',{payload});
-        summaries = null;
-        illustrationsCache = null;
+        const saved = await call('save',{payload});
+        if (summaries && saved?.id && saved.date_modification) {
+          const item = {...fields,id:saved.id,date_modification:saved.date_modification};
+          const existing = summaries.findIndex(entry => entry.id === saved.id);
+          summaries = existing < 0 ? [...summaries,item] :
+            summaries.map((entry,index) => index === existing ? item : entry);
+        } else {
+          summaries = null;
+        }
+        if (fields.illustration_id !== (old?.illustration_id || '')) {
+          illustrationsCache = null;
+          illustrationsRequest = null;
+        }
         await renderManage();
       }, 'Enregistrement…');
     }

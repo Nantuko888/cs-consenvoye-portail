@@ -123,7 +123,7 @@ html,body{height:auto;min-height:100%;overflow:auto;background:#061426}
 </main><div class="footer-lights"></div>
 </div>
 <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" aria-describedby="modalText" hidden><div class="modal-card"><h3 id="modalTitle">Bientôt disponible</h3><p id="modalText"></p><button id="closeModal" type="button">Fermer</button></div></div>
-<script src="formateur-api.js?v=2"></script>
+<script src="formateur-api.js?v=3"></script>
 <script>
 (function(){
  'use strict';
@@ -150,9 +150,8 @@ html,body{height:auto;min-height:100%;overflow:auto;background:#061426}
    return;
   }
   try{
-   if(typeof ffPortalAccount==='function'&&!ffPortalAccount()) return;
-   const known=window.parent.__revisionsFormateurSession?.(window);
-   const state=known?{session:known,needsGoogle:false}:await ffCheckFormateur();
+   if(!ffPortalAccount()) return;
+   const state=await (window.parent.__checkFormateurFromRevisions?.(window) || ffCheckFormateur());
    if(request===permissionRequest&&!domains.hidden){
     if(state.session) window.parent.__prepareFormateur?.(window,state.session);
     setTrainerControls({allowed:Boolean(state.session),renew:state.needsGoogle});
