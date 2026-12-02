@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#071629"><title>Fiches formateur — CS Consenvoye</title>
+<style>
+:root{font-family:Inter,system-ui,Arial,sans-serif;color:#f8fcff;color-scheme:dark;--red:#f43138;--cyan:#3bb8f7}*{box-sizing:border-box}body{margin:0;min-height:100dvh;background:radial-gradient(ellipse at 88% 12%,#12365f,transparent 40%),linear-gradient(135deg,#07162c,#061224 70%,#0c2242)}main,header{max-width:1100px;margin:auto;padding:18px}header{border-bottom:2px solid var(--red);display:flex;align-items:center;gap:12px}header img{width:64px;height:64px;object-fit:contain}h1,h2,h3,p{margin:0}h1{font-size:clamp(20px,5vw,32px)}small,.muted{color:#9eb7cf}h2{font-size:23px;margin:12px 0}button,input,select,textarea{font:inherit;border:1px solid #385674;border-radius:10px;color:inherit;background:#11253d;padding:11px;min-height:44px}button{cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--cyan)}button.primary{background:#bd202d;border-color:#ff6069}button[aria-pressed=true]{background:#19527b;border-color:#59c7ff}button:disabled{opacity:.45;cursor:default}.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.between{justify-content:space-between}.tools{display:grid;grid-template-columns:2fr 1fr;gap:8px;margin:12px 0}.tools input,.tools select{min-width:0;width:100%}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(155px,100%),1fr));gap:10px;margin-top:12px}.grid article,.panel,.list article{border:1px solid #34536f;border-radius:14px;background:#11243a;overflow:hidden}.grid article button{width:100%;text-align:left;border:0;border-radius:0;background:none;padding:0}.art{height:86px;display:grid;place-items:center;background:radial-gradient(ellipse at center,var(--tone),#081827 75%);font-size:43px}.label{padding:12px}.label strong{display:block;margin-bottom:4px}.list{display:grid;gap:7px;margin-top:12px}.list article button{width:100%;display:flex;align-items:center;gap:12px;text-align:left;background:transparent;border:0}.list .art{width:45px;height:40px;border-radius:8px;font-size:24px;flex:none}.list .label{padding:0;flex:1}.panel{padding:15px;margin:12px 0}.notice{border-left:3px solid #55bdf4;padding:8px 12px;background:#10263c;font-size:13px;margin:12px 0}.empty{text-align:center;padding:28px 12px;color:#9eb7cf}.hero{height:160px;border-radius:12px;font-size:72px}.section{margin:15px 0;white-space:pre-wrap;overflow-wrap:anywhere}label{display:grid;gap:6px;margin:12px 0}textarea{min-height:90px;resize:vertical;width:100%}input,select{width:100%}hr{border:0;border-top:1px solid #34536f} [hidden]{display:none!important}@media(max-width:480px){header,main{padding:12px}.tools{grid-template-columns:1fr}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+[hidden]{display:none!important}
+.status{margin:10px 0;color:#d9e8ff}.status:empty{display:none}
+.module-head{border-bottom:2px solid var(--red);margin:0 0 15px;padding-bottom:10px}
+.module-head h2{flex:1;margin:0}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(150px,100%),1fr));gap:10px;margin:12px 0}
+.cards.list{grid-template-columns:1fr}
+.fiche-card{display:flex;flex-direction:column;text-align:left;width:100%;padding:0;overflow:hidden;border-color:#7594b3}
+.fiche-card .art{width:100%;background:radial-gradient(ellipse at 70% 20%,#2b649c,transparent 58%),linear-gradient(134deg,#112e49,#061427);border-radius:0;min-height:84px;display:grid;place-items:center}
+.fiche-card .art svg{width:35px;height:35px;color:#c5e0ff}
+.fiche-card .label{width:100%;padding:8px 11px;background:linear-gradient(135deg,#9d111d,#5c1119);color:white;overflow-wrap:anywhere}
+.fiche-card .label small{display:block;color:#ffdddd}
+.list .fiche-card{flex-direction:row;align-items:stretch}
+.list .fiche-card .art{width:70px;min-height:58px;flex:none}
+.list .fiche-card .label{display:flex;flex-direction:column;justify-content:center}
+.paper{background:#f9fafc;color:#182438;border-radius:9px;padding:clamp(12px,4vw,36px);max-width:780px;margin:16px auto}
+.paper h2{border-bottom:2px solid #9d111d;padding-bottom:8px}
+.paper h3{color:#8f1018}
+.paper .section{white-space:pre-wrap;overflow-wrap:anywhere;margin:7px 0 17px}
+.paper:fullscreen{max-width:none;width:100%;height:100%;overflow:auto}
+form label > input,form label > textarea,form label > select{width:100%;display:block}
+form label{display:block;margin-bottom:10px}
+form textarea{min-height:86px}
+@media(max-width:540px){.tools{grid-template-columns:1fr 1fr}.tools input{grid-column:1/-1}}
+</style></head><body><header><img src="icon-192.png" alt=""><div><h1>CS Consenvoye</h1><small>Espace formation</small></div></header><main>
+<p id="status" class="status" role="status"></p>
+<div id="app"></div></main>
+<script src="formateur-api.js"></script>
+<script src="fiches-formateur.js"></script>
+</body></html>
