@@ -104,8 +104,8 @@ html,body{height:auto;min-height:100%;overflow:auto;background:#061426}
 #revisions-actions{display:contents}
 #revisions-actions.has-formateur{display:flex;justify-content:center;align-items:center;gap:8px;margin:6px auto 4px;flex-wrap:wrap}
 #revisions-actions.has-formateur .return{margin:0}
-#open-formateur{border:1px solid #547da3;border-radius:10px;padding:8px 11px;background:#102840;color:#fff;font:700 clamp(12px,1.8vw,15px) system-ui;cursor:pointer}
-#open-formateur:focus-visible{outline:2px solid #7cc5ff;outline-offset:2px}
+#open-formateur,#renew-formateur-google{border:1px solid #547da3;border-radius:10px;padding:8px 11px;background:#102840;color:#fff;font:700 clamp(12px,1.8vw,15px) system-ui;cursor:pointer}
+#open-formateur:focus-visible,#renew-formateur-google:focus-visible{outline:2px solid #7cc5ff;outline-offset:2px}
 </style>
 </head>
 <body>
@@ -114,7 +114,8 @@ html,body{height:auto;min-height:100%;overflow:auto;background:#061426}
 <div class="intro"><h2><svg id="firstAidHeading" class="cap-icon" viewBox="0 0 34 35" aria-hidden="true" hidden><path d="M12 10V7q0-3 3-3h4q3 0 3 3v3" fill="none" stroke="#e6eef5" stroke-width="2.3"/><rect x="3" y="9" width="28" height="21" rx="4" fill="#f5faff" stroke="#a7c2d8" stroke-width="1.2"/><path d="M15 13h4v5h5v4h-5v5h-4v-5h-5v-4h5z" fill="#e43a45"/></svg><svg class="cap-icon" viewBox="0 0 48 35" aria-hidden="true"><path d="m2 12 22-11 22 11-22 12z" fill="#f7faff"/><path d="M12 20v8c8 6 16 6 24 0v-8" fill="#f04443"/><path d="M46 12v16" stroke="#ffc04b" stroke-width="3"/><circle cx="46" cy="30" r="3" fill="#ffc04b"/></svg> <span id="headingText">MES RÉVISIONS</span></h2></div>
 <main class="main"><nav class="tiles approved-tiles" id="domains" aria-label="Domaines de révision"><button class="tile" type="button" data-module="secourisme"><span class="tile-icon" aria-hidden="true"><svg viewBox="0 0 34 35"><path d="M12 10V7q0-3 3-3h4q3 0 3 3v3" fill="none" stroke="#e6eef5" stroke-width="2.3"/><rect x="3" y="9" width="28" height="21" rx="4" fill="#f5faff" stroke="#a7c2d8" stroke-width="1.2"/><path d="M15 13h4v5h5v4h-5v5h-4v-5h-5v-4h5z" fill="#e43a45"/></svg></span><span class="tile-title">Secourisme</span></button><button class="tile" type="button" data-module="incendie"><span class="tile-icon" aria-hidden="true"><svg viewBox="0 0 34 35"><path d="M19 2c2 10 11 12 11 21a12 12 0 1 1-24 0c0-5 3-9 6-12 0 4 1 6 3 7-1-5 3-8 4-16Z" fill="#f35941"/><path d="M18 16c1 5 7 7 7 12a7 7 0 1 1-14 0c0-4 4-6 7-12Z" fill="#ffd071"/></svg></span><span class="tile-title">Incendie</span></button></nav><nav class="tiles approved-tiles" id="firstAid" aria-label="Révisions de secourisme" hidden><button class="tile" type="button" data-module="rtn" aria-label="Références Techniques Nationales"><span class="tile-icon" aria-hidden="true"><svg viewBox="0 0 34 35" role="img"><path d="M4 5c4-2 9-2 12 1v26c-3-3-8-3-12-1z" fill="#f7fafc" stroke="#fff" stroke-width="2"/><path d="M16 6c4-3 9-3 12-1v26c-4-2-9-2-12 1z" fill="#f7fafc" stroke="#fff" stroke-width="2"/><path d="M16 6v26" stroke="#fd633f" stroke-width="2.5"/><text x="16" y="20" text-anchor="middle" font-size="9" font-weight="900" fill="#172a47">RTN</text></svg></span><span class="tile-title">RTN</span></button><button class="tile" type="button" data-module="tableaux" aria-label="Tableaux à compléter"><span class="tile-icon" aria-hidden="true"><svg viewBox="0 0 34 35" role="img"><rect x="7" y="6" width="19" height="25" rx="2" fill="#fff3da" stroke="#ffac5e" stroke-width="2"/><rect x="12" y="3" width="9" height="5" rx="2" fill="#dce8f5"/><path d="m11 13 2 2 3-4m-5 10 2 2 3-4" stroke="#e14435" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M19 14h4m-4 8h4" stroke="#263c5e" stroke-width="2"/><path d="m26 29 4-12" stroke="#e5edf7" stroke-width="3" stroke-linecap="round"/></svg></span><span class="tile-title">Tableaux<br>à compléter</span></button><button class="tile" type="button" data-module="anatomie"><span class="tile-icon" aria-hidden="true"><svg viewBox="0 0 34 35"><ellipse cx="17" cy="5" rx="4.5" ry="3.8" fill="#edf8ff" stroke="#9ecce8"/><path d="M17 9v14m-6-8c2-2 10-2 12 0m-12 3c2 2 10 2 12 0m-11 2c3 3 7 3 10 0m-9 3q4 3 8 0m-9-11-4 7-2 5m16-12 4 7 2 5m-14 1-3 6-2 3m11-9 3 6 2 3" fill="none" stroke="#e8f5ff" stroke-width="1.75" stroke-linecap="round"/></svg></span><span class="tile-title">Anatomie</span></button></nav>
 <div id="revisions-actions"><button class="return" id="back" type="button"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 15 16 4l13 11v13H19v-9h-6v9H3z" fill="white"/></svg> <span id="backText">Retour au portail</span></button>
-<button type="button" id="open-formateur" hidden>Fiches formateur</button></div>
+<button type="button" id="open-formateur" hidden>Fiches formateur</button>
+<button type="button" id="renew-formateur-google" hidden>Vérifier mon compte Google</button></div>
 </main><div class="footer-lights"></div>
 </div>
 <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" aria-describedby="modalText" hidden><div class="modal-card"><h3 id="modalTitle">Bientôt disponible</h3><p id="modalText"></p><button id="closeModal" type="button">Fermer</button></div></div>
@@ -130,23 +131,46 @@ html,body{height:auto;min-height:100%;overflow:auto;background:#061426}
  const inPreview=document.documentElement.hasAttribute('data-preview');
  const back=document.getElementById('back');
  const trainer=document.getElementById('open-formateur');
+ const renewGoogle=document.getElementById('renew-formateur-google');
  const actions=document.getElementById('revisions-actions');
  let permissionRequest=0;
- function setTrainerVisible(visible){
-  trainer.hidden=!visible;
-  actions.classList.toggle('has-formateur',visible);
+ function setTrainerControls({allowed=false,renew=false}={}){
+  trainer.hidden=!allowed;
+  renewGoogle.hidden=!renew;
+  actions.classList.toggle('has-formateur',allowed||renew);
+ }
+ function needsGoogle(){
+  try{
+   const token=sessionStorage.getItem(FF_GOOGLE_CREDENTIAL_KEY);
+   const payload=token?.split('.')[1]?.replace(/-/g,'+').replace(/_/g,'/');
+   const expires=Number(JSON.parse(atob(payload)).exp)*1000;
+   return !Number.isFinite(expires)||expires<=Date.now()+30000;
+  }catch(_){return true;}
  }
  async function checkTrainer(){
   const request=++permissionRequest;
-  setTrainerVisible(false);
-  if(inPreview||window.parent===window)return;
+  setTrainerControls();
+  if(inPreview||window.parent===window||firstAid.hidden)return;
+  if(needsGoogle()){
+   setTrainerControls({renew:true});
+   return;
+  }
   try{
    const session=await ffFormateurSession();
-   if(request===permissionRequest&&!firstAid.hidden) setTrainerVisible(Boolean(session));
+   if(request===permissionRequest&&!firstAid.hidden) setTrainerControls({allowed:Boolean(session)});
   }catch(_){}
  }
  trainer.addEventListener('click',()=>{
   try{window.parent.__openFormateurFromRevisions(window);}catch(_){}
+ });
+ renewGoogle.addEventListener('click',async ()=>{
+  renewGoogle.disabled=true;
+  try{await window.parent.__renewAnatomieFormationAuth?.(window);}
+  catch(_){}
+  finally{
+   renewGoogle.disabled=false;
+   await checkTrainer();
+  }
  });
  window.addEventListener('storage',event=>{
   if((event.key===FF_GOOGLE_CREDENTIAL_KEY||event.key===null)&&!firstAid.hidden) checkTrainer();
@@ -158,7 +182,7 @@ html,body{height:auto;min-height:100%;overflow:auto;background:#061426}
   document.getElementById('backText').textContent=open?'Retour aux révisions':'Retour au portail';
   back.hidden=inPreview&&!open;
   if(open) checkTrainer();
-  else { permissionRequest++; setTrainerVisible(false); }
+  else { permissionRequest++; setTrainerControls(); }
  }
  showFirstAid(location.hash==='#secourisme');
  const messages={
