@@ -1628,7 +1628,7 @@ document.addEventListener("click", (e) => {
     function prepareRevisionsMenu(){
       if (!revisionsFrame.hasAttribute('src') ||
           !new URL(revisionsFrame.src).pathname.endsWith('/revisions.html')) {
-        revisionsFrame.src = 'revisions.html?v=interface-1';
+        revisionsFrame.src = 'revisions.html?v=interface-2';
       }
     }
     function setRevisionsPending(pending){
@@ -1651,7 +1651,7 @@ document.addEventListener("click", (e) => {
       revisionsScreen.style.display = 'none';
       revisionsScreen.setAttribute('aria-hidden', 'true');
       if (revisionsFrame.getAttribute('src') === 'fiches-formateur.html') {
-        revisionsFrame.src = 'revisions.html?v=interface-1#secourisme';
+        revisionsFrame.src = 'revisions.html?v=interface-2#secourisme';
       }
       // Conserver l'iframe et la session RTN. Ne jamais recharger le portail.
       try{history.replaceState({page:'portal'}, '', location.pathname + '?portal=1');}catch(_){}
@@ -1708,7 +1708,7 @@ document.addEventListener("click", (e) => {
     };
     window.__returnRtnToSecourisme = () => {
       if (!revisionsOpened) return;
-      const menuUrl = new URL('revisions.html?v=interface-1#secourisme',location.href);
+      const menuUrl = new URL('revisions.html?v=interface-2#secourisme',location.href);
       if (revisionsFrame.src !== menuUrl.href) revisionsFrame.src = menuUrl.href;
     };
     window.__openFormateurFromRevisions = frameWindow => {
@@ -1718,7 +1718,7 @@ document.addEventListener("click", (e) => {
     };
     window.__returnFormateurToSecourisme = frameWindow => {
       if (!revisionsOpened || frameWindow !== revisionsFrame.contentWindow) return false;
-      revisionsFrame.src = 'revisions.html?v=interface-1#secourisme';
+      revisionsFrame.src = 'revisions.html?v=interface-2#secourisme';
       return true;
     };
     function showAnatomie() {
