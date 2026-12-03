@@ -441,11 +441,77 @@ function parseContent(content) {
   return {[sections[0]]: content};
 }
 
+function appendSection(paper,text) {
+  function cells(line) {
+    const row=line.trim();
+    if (!row.startsWith('|') || !row.endsWith('|')) return [];
+    return row.slice(1,-1).split('|').map(value=>value.trim());
+  }
+
+  const lines=text.split('\n');
+  const paragraphs=[];
+  const flushText=()=>{
+    if (paragraphs.some(line=>line.trim())) {
+      paper.append(el('p',paragraphs.join('\n').trim(),'section'));
+    }
+    paragraphs.length=0;
+  };
+
+  let index=0;
+  while (index < lines.length) {
+    const headers=cells(lines[index]);
+    const separator=cells(lines[index+1] || '');
+    const firstRow=cells(lines[index+2] || '');
+    if (headers.length < 2 || !headers.every(Boolean) || separator.length !== headers.length ||
+        !separator.every(cell=>/^:?-{3,}:?$/.test(cell)) || firstRow.length !== headers.length) {
+      paragraphs.push(lines[index++]);
+      continue;
+    }
+    flushText();
+    const isPied=headers[0].toLowerCase()==='lettre' && headers.length===3;
+    const table=el('table',undefined,isPied?'fiche-table pied':'fiche-table');
+    const header=el('tr');
+    for (const title of headers) {
+      const cell=el('th',title);
+      cell.scope='col';
+      header.append(cell);
+    }
+    const thead=el('thead');
+    thead.append(header);
+    const tbody=el('tbody');
+    table.append(thead,tbody);
+    index+=2;
+    while (index < lines.length) {
+      const values=cells(lines[index]);
+      if (values.length !== headers.length) break;
+      const row=el('tr');
+      values.forEach((value,i)=>{
+        const cell=el(isPied && i===0?'th':'td',value);
+        if (isPied && i===0) cell.scope='row';
+        row.append(cell);
+      });
+      tbody.append(row);
+      index++;
+    }
+    paper.append(table);
+  }
+  flushText();
+}
+
+function appendReadingContent(paper,item,data) {
+  paper.append(el('h2',item.titre),el('p',[item.famille,item.sous_famille].filter(Boolean).join(' · ')));
+  for (const name of new Set([...sections,...Object.keys(data)])) {
+    if (typeof data[name] !== 'string' || !data[name].trim()) continue;
+    paper.append(el('h3',name));
+    appendSection(paper,data[name]);
+  }
+}
+
 function edit(id = '', illustrationId = '', back = manage) {
   return task(async () => {
     const old = id ? await call('edit',{id}) : null;
     let illustrations = illustrationsCache || [];
-    heading(old ? 'Modifier la fiche' : 'Créer une fiche', back);
+    heading(old ? 'Modifier la fiche' : 'Créer une fiche', back, button('Aperçu de la fiche',openPreview));
     const form = el('form');
     const title = el('input');
     const sub = el('input');
@@ -511,6 +577,25 @@ function edit(id = '', illustrationId = '', back = manage) {
       form.append(field(name,area));
     }
 
+    function openPreview() {
+      const preview=el('dialog',undefined,'fiche-preview');
+      preview.setAttribute('aria-label','Aperçu de la fiche');
+      const close=button('← Retour à la modification',()=>preview.close());
+      const paper=el('article',undefined,'paper');
+      if (illustration.value) paper.append(banner(illustration.value));
+      const data={...previous};
+      for (const [name,area] of areas) data[name]=area.value;
+      appendReadingContent(paper,{
+        titre:title.value.trim() || 'Aperçu de la fiche',
+        famille:family.value,
+        sous_famille:sub.value.trim()
+      },data);
+      preview.append(row(close),paper);
+      preview.addEventListener('close',()=>preview.remove(),{once:true});
+      root.append(preview);
+      preview.showModal();
+    }
+
     function save(statut) {
       if (!form.reportValidity()) return;
       const content = {...previous};
@@ -570,11 +655,7 @@ async function detail(summary,back) {
   try {
     const item = await loadReading(summary);
     if (!paper.isConnected) return;
-    paper.append(el('h2',item.titre),el('p',[item.famille,item.sous_famille].filter(Boolean).join(' · ')));
-    const data = parseContent(item.contenu);
-    for (const name of new Set([...sections,...Object.keys(data)])) {
-      if (typeof data[name] === 'string' && data[name]) paper.append(el('h3',name),el('p',data[name],'section'));
-    }
+    appendReadingContent(paper,item,parseContent(item.contenu));
     if (document.fullscreenEnabled && paper.requestFullscreen) {
       const full = button('Consulter en plein écran', () => paper.requestFullscreen().catch(() => {
         statusLine.textContent = 'Le plein écran est indisponible sur cet appareil.';
