@@ -12,6 +12,7 @@ const families = [
   'Malaises et pathologies', 'Traumatismes', 'Brûlures', 'Atteintes circonstancielles',
   'Obstétrique et pédiatrie', 'Souffrance psychique'
 ];
+const familyIds = ['circulatoires','respiratoires','neurologiques','malaises','traumatismes','brulures','circonstancielles','pediatrie','psychique'];
 const home = 'revisions.html?v=interface-6';
 let session = '';
 let summaries = null;
@@ -19,6 +20,7 @@ let illustrationsCache = null;
 let illustrationsRequest = null;
 let mode = 'grid';
 let busy = false;
+const reading = new Map();
 try {
   if (localStorage.getItem('cs_fiches_formateur_vue') === 'list') mode = 'list';
 } catch (_) {}
@@ -176,12 +178,12 @@ function returnToMenu() {
   location.replace(home);
 }
 
-async function task(action, loading = 'Chargement…') {
+async function task(action, loading) {
   if (busy) return;
   busy = true;
   root.inert = true;
   statusLine.textContent = '';
-  const indicator = setTimeout(() => { statusLine.textContent = loading; }, 350);
+  const indicator = loading ? setTimeout(() => { statusLine.textContent = loading; }, 350) : null;
   try {
     await action();
     statusLine.textContent = '';
@@ -226,6 +228,7 @@ function clearVisit() {
   summaries = null;
   illustrationsCache = null;
   illustrationsRequest = null;
+  reading.clear();
   previewCache.clear();
   previewQueue.clear();
   try { window.parent.__forgetFormateurVisit?.(window); } catch (_) {}
@@ -251,54 +254,104 @@ function loadIllustrations() {
 }
 
 function library() {
-  return task(renderLibrary);
+  renderLibrary();
 }
 
-async function renderLibrary() {
-  const items = (await loadSummaries()).filter(item => item.statut === 'publié');
-  heading('Fiches formateur', returnToMenu, button('Gestion', manage, 'primary'));
+function familyBannerId(family) {
+  const id = familyIds[families.indexOf(family)];
+  return id ? 'famille-' + id : '';
+}
+
+function loadReading(item) {
+  if (!reading.has(item.id)) {
+    const request = call('detail',{id:item.id}).catch(error => {
+      if (reading.get(item.id) === request) reading.delete(item.id);
+      throw error;
+    });
+    reading.set(item.id,request);
+  }
+  return reading.get(item.id);
+}
+
+function renderLibrary(family = '', subgroup = '') {
+  const items = summaries || [];
+  const familyNames = [...new Set([...families, ...items.map(item => item.famille).filter(Boolean)])];
+  const back = subgroup ? () => renderLibrary(family) : family ? library : returnToMenu;
+  heading(subgroup || family || 'Fiches formateur', back, button('Gestion', manage, 'primary'));
+  statusLine.textContent = '';
+  if (family && !subgroup && familyBannerId(family)) root.append(banner(familyBannerId(family),true));
+
   const search = el('input');
   search.type = 'search';
   search.placeholder = 'Rechercher une fiche…';
-  search.setAttribute('aria-label', 'Rechercher une fiche');
-  const family = select('Famille', [['','Toutes les familles'], ...[...new Set(items.map(item => item.famille))].sort().map(f => [f,f])]);
-  const sub = select('Sous-famille', [['','Toutes les sous-familles']]);
-  const filters = el('div', undefined, 'tools');
-  filters.append(search, family, sub);
+  search.setAttribute('aria-label','Rechercher une fiche');
   const grid = el('div');
-  const views = ['grid','list'].map((view, index) => {
+  const views = ['grid','list'].map((view,index) => {
     const control = button(index ? 'Liste' : 'Mosaïque', () => {
       mode = view;
-      try { localStorage.setItem('cs_fiches_formateur_vue', view); } catch (_) {}
+      try { localStorage.setItem('cs_fiches_formateur_vue',view); } catch (_) {}
       display();
     });
-    return [view, control];
+    return [view,control];
   });
   const switcher = row(...views.map(([,control]) => control));
-  root.append(filters, switcher, grid);
+  switcher.style.marginTop = '8px';
+  root.append(search,switcher,grid);
+
+  function openSubject(item) {
+    const goBack = () => renderLibrary(family,subgroup);
+    if (item.statut === 'publié') {
+      detail(item,goBack);
+      return;
+    }
+    heading(item.titre,goBack,button('Gestion',manage,'primary'));
+    if (item.illustration_id) root.append(banner(item.illustration_id));
+    root.append(el('p','Fiche en cours de validation.'));
+  }
 
   function display() {
-    previewObserver?.disconnect();
+    for (const art of grid.querySelectorAll('.art')) previewObserver?.unobserve(art);
     grid.className = 'cards' + (mode === 'list' ? ' list' : '');
-    for (const [view, control] of views) control.setAttribute('aria-pressed', String(mode === view));
+    for (const [view,control] of views) control.setAttribute('aria-pressed',String(mode===view));
     const query = normalize(search.value.trim());
-    const matches = items.filter(item => (!family.value || item.famille === family.value) &&
-      (!sub.value || item.sous_famille === sub.value) &&
+    if (!family && !query) {
+      grid.replaceChildren(...familyNames.map(name => card(
+        {titre:name,illustration_id:familyBannerId(name)}, () => renderLibrary(name), 'Voir les sujets'
+      )));
+      return;
+    }
+    const matches = items.filter(item => (!family || item.famille === family) &&
+      (!subgroup || item.sous_famille === subgroup) && item.statut !== 'désactivé' &&
       normalize([item.titre,item.famille,item.sous_famille].join(' ')).includes(query));
-    grid.replaceChildren(...matches.map(item => card(item, () => detail(item.id))));
-    if (!matches.length) grid.append(el('p', items.length ? 'Aucune fiche correspondante.' : 'Aucune fiche publiée.'));
+    const topics = new Map();
+    const groups = new Set();
+    for (const item of matches) {
+      if (family && !subgroup && !query && item.sous_famille) {
+        groups.add(item.sous_famille);
+      } else {
+        const key = item.illustration_id || normalize(item.famille + '/' + item.titre);
+        if (!topics.has(key) || item.statut === 'publié') topics.set(key,item);
+      }
+    }
+    const controls = [...groups].map(name => card(
+      {titre:name,illustration_id:familyBannerId(family)}, () => renderLibrary(family,name), 'Voir les sujets'
+    ));
+    const ordered = [...topics.values()].sort((a,b) =>
+      (a.illustration_id || a.titre).localeCompare(b.illustration_id || b.titre,'fr'));
+    for (const item of ordered) controls.push(card(
+      item, () => openSubject(item), item.statut === 'publié' ? 'Ouvrir la fiche' : 'En cours de validation'
+    ));
+    grid.replaceChildren(...controls);
+    if (!controls.length) grid.append(el('p',query ? 'Aucune fiche correspondante.' : 'Aucun sujet disponible.'));
   }
 
-  function updateSubfamilies() {
-    const values = [...new Set(items.filter(item => !family.value || item.famille === family.value).map(item => item.sous_famille))].filter(Boolean).sort();
-    sub.replaceChildren(...select('Sous-famille',[['','Toutes les sous-familles'], ...values.map(value => [value,value])]).children);
-    sub.disabled = !values.length;
-    display();
+  search.addEventListener('input',display);
+  display();
+  if (family) {
+    items.filter(item => item.famille === family && item.statut === 'publié' &&
+      (!subgroup || item.sous_famille === subgroup))
+      .slice(0,2).forEach(item => loadReading(item).catch(() => {}));
   }
-  search.addEventListener('input', display);
-  family.addEventListener('change', updateSubfamilies);
-  sub.addEventListener('change', display);
-  updateSubfamilies();
 }
 
 function manage() {
@@ -324,7 +377,6 @@ function assets() {
       root.append(el('p','Aucune illustration disponible.'));
       return;
     }
-    const ids = ['circulatoires','respiratoires','neurologiques','malaises','traumatismes','brulures','circonstancielles','pediatrie','psychique'];
     const familyFilter=select('Famille',[['','Toutes les familles'],...families.map(f=>[f,f])]);
     const cover=el('div');
     const grid=el('div',undefined,'cards');
@@ -332,8 +384,8 @@ function assets() {
     function display() {
       previewObserver?.disconnect();
       cover.replaceChildren();
-      const index=families.indexOf(familyFilter.value);
-      if (index >= 0) cover.append(banner('famille-'+ids[index],true));
+      const id = familyBannerId(familyFilter.value);
+      if (id) cover.append(banner(id,true));
       const matches=items.filter(item=>!familyFilter.value||item.famille===familyFilter.value);
       grid.replaceChildren(...matches.map(item=>card({...item,illustration_id:item.id},
         ()=>edit('',item.id), item.disponible?'Disponible':'Liée à une fiche')));
@@ -443,6 +495,7 @@ function edit(id = '', illustrationId = '') {
       });
       return task(async () => {
         const saved = await call('save',{payload});
+        reading.delete(saved?.id || id);
         if (summaries && saved?.id && saved.date_modification) {
           const item = {...fields,id:saved.id,date_modification:saved.date_modification};
           const existing = summaries.findIndex(entry => entry.id === saved.id);
@@ -471,12 +524,15 @@ function edit(id = '', illustrationId = '') {
   });
 }
 
-function detail(id) {
-  return task(async () => {
-    const item = await call('detail',{id});
-    heading(item.titre,library);
-    const paper = el('article',undefined,'paper');
-    if (item.illustration_id) paper.append(banner(item.illustration_id));
+async function detail(summary,back) {
+  heading(summary.titre,back);
+  statusLine.textContent = '';
+  const paper = el('article',undefined,'paper');
+  if (summary.illustration_id) paper.append(banner(summary.illustration_id));
+  root.append(paper);
+  try {
+    const item = await loadReading(summary);
+    if (!paper.isConnected) return;
     paper.append(el('h2',item.titre),el('p',[item.famille,item.sous_famille].filter(Boolean).join(' · ')));
     const data = parseContent(item.contenu);
     for (const name of new Set([...sections,...Object.keys(data)])) {
@@ -492,8 +548,14 @@ function detail(id) {
       paper.prepend(exit);
       root.append(full);
     }
-    root.append(paper);
-  });
+  } catch (error) {
+    if (!paper.isConnected) return;
+    if (/Connexion Formateur requise|session expirée|Accès Formateur refusé/i.test(error.message)) {
+      clearVisit();
+      heading('Fiches formateur',returnToMenu);
+    }
+    statusLine.textContent = error.message || 'Impossible d’ouvrir cette fiche.';
+  }
 }
 
 heading('Fiches formateur', returnToMenu);
@@ -508,7 +570,8 @@ task(async () => {
     if (session !== current) throw new Error('Accès Formateur refusé.');
     if (Array.isArray(items)) summaries = items;
   }
-  await renderLibrary();
+  await loadSummaries();
+  renderLibrary();
 });
 
 window.addEventListener('storage', event => {
