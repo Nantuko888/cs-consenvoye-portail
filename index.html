@@ -1659,7 +1659,7 @@ document.addEventListener("click", (e) => {
       setRevisionsPending(false);
       revisionsScreen.style.display = 'none';
       revisionsScreen.setAttribute('aria-hidden', 'true');
-      if (revisionsFrame.getAttribute('src') === 'fiches-formateur.html?v=10') {
+      if (revisionsFrame.getAttribute('src') === 'fiches-formateur.html?v=11') {
         revisionsFrame.src = 'revisions.html?v=interface-6';
       }
       // Conserver l'iframe et la session RTN. Ne jamais recharger le portail.
@@ -1786,7 +1786,7 @@ document.addEventListener("click", (e) => {
     window.__openFormateurFromRevisions = frameWindow => {
       if (!revisionsOpened || frameWindow !== revisionsFrame.contentWindow ||
           !portalValidatedEmail) return;
-      revisionsFrame.src = 'fiches-formateur.html?v=10';
+      revisionsFrame.src = 'fiches-formateur.html?v=11';
     };
     window.__returnFormateurToRevisions = (frameWindow, session, summaries) => {
       if (!revisionsOpened || frameWindow !== revisionsFrame.contentWindow) return false;

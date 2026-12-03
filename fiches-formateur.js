@@ -5,8 +5,9 @@ const statusLine = document.getElementById('status');
 const sections = [
   'Objectifs et introduction', 'Définitions et classification', 'Mécanismes',
   'Signes et gravité', 'Conduite à tenir', 'Questions participatives',
-  'Mise en pratique et évaluation', 'Références RTN'
+  'Mise en pratique et évaluation'
 ];
+const referencesSection = 'Références RTN';
 const families = [
   'Détresses circulatoires', 'Détresses respiratoires', 'Détresses neurologiques',
   'Malaises et pathologies', 'Traumatismes', 'Brûlures', 'Atteintes circonstancielles',
@@ -501,7 +502,7 @@ function appendSection(paper,text) {
 function appendReadingContent(paper,item,data) {
   paper.append(el('h2',item.titre),el('p',[item.famille,item.sous_famille].filter(Boolean).join(' · ')));
   for (const name of new Set([...sections,...Object.keys(data)])) {
-    if (typeof data[name] !== 'string' || !data[name].trim()) continue;
+    if (name === referencesSection || typeof data[name] !== 'string' || !data[name].trim()) continue;
     paper.append(el('h3',name));
     appendSection(paper,data[name]);
   }
@@ -603,7 +604,9 @@ function edit(id = '', illustrationId = '', back = manage) {
         if (area.value.trim()) content[name] = area.value.trim();
         else delete content[name];
       }
-      if (statut === 'publié' && !Object.keys(content).length) {
+      const hasVisibleContent = Object.entries(content).some(([name,text]) =>
+        name !== referencesSection && typeof text === 'string' && text.trim());
+      if (statut === 'publié' && !hasVisibleContent) {
         statusLine.textContent = 'Renseigne au moins une section avant de publier.';
         return;
       }
