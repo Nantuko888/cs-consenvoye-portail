@@ -47,6 +47,7 @@ function heading(title, back, action) {
   const header = row(button('← Retour', back), el('h2', title));
   header.classList.add('module-head');
   if (action) header.append(action);
+  previewObserver?.disconnect();
   root.replaceChildren(header);
   window.scrollTo(0, 0);
 }
@@ -73,10 +74,86 @@ function normalize(value) {
   return String(value || '').normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
 }
 
-function art() {
+const previewCache = new Map();
+const previewQueue = new Map();
+let previewScheduled = false;
+
+function showPreview(target, id, encoded) {
+  if (!target.isConnected || target.dataset.previewId !== id ||
+      typeof encoded !== 'string' || !/^[a-zA-Z0-9+/=]+$/.test(encoded)) return;
+  const img = target.tagName === 'IMG' ? target : el('img');
+  img.alt = '';
+  img.decoding = 'async';
+  img.src = 'data:image/webp;base64,' + encoded;
+  if (target !== img) {
+    target.append(img);
+    target.classList.add('has-image');
+  }
+}
+
+function queuePreview(node) {
+  const id = node.dataset.previewId;
+  if (previewCache.has(id)) {
+    showPreview(node,id,previewCache.get(id));
+    return;
+  }
+  if (!previewQueue.has(id)) previewQueue.set(id,new Set());
+  previewQueue.get(id).add(node);
+  if (!previewScheduled) {
+    previewScheduled = true;
+    setTimeout(flushPreviews,0);
+  }
+}
+
+async function flushPreviews() {
+  while (previewQueue.size && session) {
+    const groups = [...previewQueue.entries()].slice(0,8);
+    for (const [id] of groups) previewQueue.delete(id);
+    const results = await call('apercus',{ids:JSON.stringify(groups.map(([id])=>id))}).catch(()=>null);
+    if (!results || !session) continue;
+    for (const [id, nodes] of groups) {
+      const encoded = Object.hasOwn(results,id) ? results[id] : null;
+      previewCache.set(id,encoded);
+      for (const node of nodes) showPreview(node,id,encoded);
+      for (const node of previewQueue.get(id) || []) showPreview(node,id,encoded);
+      previewQueue.delete(id);
+    }
+  }
+  previewScheduled = false;
+}
+
+const previewObserver = typeof IntersectionObserver === 'function' ? new IntersectionObserver(entries=>{
+  for (const entry of entries) {
+    if (!entry.isIntersecting) continue;
+    previewObserver.unobserve(entry.target);
+    queuePreview(entry.target);
+  }
+},{rootMargin:'90px'}) : null;
+
+function registerPreview(node,id) {
+  if (!id) return;
+  node.dataset.previewId = id;
+  if (previewCache.has(id)) {
+    queueMicrotask(()=>showPreview(node,id,previewCache.get(id)));
+  } else if (previewObserver) {
+    previewObserver.observe(node);
+  } else {
+    queuePreview(node);
+  }
+}
+
+function banner(id,isFamily=false) {
+  const node=el('img',undefined,isFamily?'fiche-bandeau famille-bandeau':'fiche-bandeau');
+  node.alt = '';
+  registerPreview(node,id);
+  return node;
+}
+
+function art(illustrationId) {
   const node = el('span', undefined, 'art');
   node.setAttribute('aria-hidden', 'true');
   node.innerHTML = '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3h11l5 5v21H8zM19 3v6h5M12 14h8m-8 5h8m-8 5h6"/></svg>';
+  registerPreview(node,illustrationId);
   return node;
 }
 
@@ -84,7 +161,7 @@ function card(item, action, secondary) {
   const node = button('', action, 'fiche-card');
   const label = el('span', undefined, 'label');
   label.append(el('strong', item.titre), el('small', secondary || item.famille));
-  node.append(art(), label);
+  node.append(art(item.illustration_id), label);
   return node;
 }
 
@@ -149,6 +226,8 @@ function clearVisit() {
   summaries = null;
   illustrationsCache = null;
   illustrationsRequest = null;
+  previewCache.clear();
+  previewQueue.clear();
   try { window.parent.__forgetFormateurVisit?.(window); } catch (_) {}
 }
 
@@ -199,6 +278,7 @@ async function renderLibrary() {
   root.append(filters, switcher, grid);
 
   function display() {
+    previewObserver?.disconnect();
     grid.className = 'cards' + (mode === 'list' ? ' list' : '');
     for (const [view, control] of views) control.setAttribute('aria-pressed', String(mode === view));
     const query = normalize(search.value.trim());
@@ -240,10 +320,26 @@ function assets() {
   return task(async () => {
     const items = await loadIllustrations();
     heading('Bibliothèque d’illustrations', manage);
-    if (!items.length) root.append(el('p', 'Aucune illustration disponible.'));
-    const grid = el('div', undefined, 'cards');
-    grid.append(...items.map(item => card(item, () => edit('',item.id), item.disponible ? 'Disponible' : 'Liée à une fiche')));
-    root.append(grid);
+    if (!items.length) {
+      root.append(el('p','Aucune illustration disponible.'));
+      return;
+    }
+    const ids = ['circulatoires','respiratoires','neurologiques','malaises','traumatismes','brulures','circonstancielles','pediatrie','psychique'];
+    const familyFilter=select('Famille',[['','Toutes les familles'],...families.map(f=>[f,f])]);
+    const cover=el('div');
+    const grid=el('div',undefined,'cards');
+    root.append(familyFilter,cover,grid);
+    function display() {
+      previewObserver?.disconnect();
+      cover.replaceChildren();
+      const index=families.indexOf(familyFilter.value);
+      if (index >= 0) cover.append(banner('famille-'+ids[index],true));
+      const matches=items.filter(item=>!familyFilter.value||item.famille===familyFilter.value);
+      grid.replaceChildren(...matches.map(item=>card({...item,illustration_id:item.id},
+        ()=>edit('',item.id), item.disponible?'Disponible':'Liée à une fiche')));
+    }
+    familyFilter.addEventListener('change',display);
+    display();
   });
 }
 
@@ -309,7 +405,14 @@ function edit(id = '', illustrationId = '') {
         statusLine.textContent = error.message || 'Illustrations temporairement indisponibles.';
       });
     }
-    form.append(field('Illustration',illustration),field('Titre',title),field('Famille',family),field('Sous-famille',sub));
+    const cover=el('div');
+    function showSelectedBanner() {
+      const id=illustration.value;
+      cover.replaceChildren(...(id?[banner(id)]:[]));
+    }
+    illustration.addEventListener('change',showSelectedBanner);
+    form.append(field('Illustration',illustration),cover,field('Titre',title),field('Famille',family),field('Sous-famille',sub));
+    showSelectedBanner();
     const previous = parseContent(old?.contenu);
     const areas = new Map();
     for (const name of sections) {
@@ -373,6 +476,7 @@ function detail(id) {
     const item = await call('detail',{id});
     heading(item.titre,library);
     const paper = el('article',undefined,'paper');
+    if (item.illustration_id) paper.append(banner(item.illustration_id));
     paper.append(el('h2',item.titre),el('p',[item.famille,item.sous_famille].filter(Boolean).join(' · ')));
     const data = parseContent(item.contenu);
     for (const name of new Set([...sections,...Object.keys(data)])) {

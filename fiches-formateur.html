@@ -12,11 +12,16 @@
 .fiche-card{display:flex;flex-direction:column;text-align:left;width:100%;padding:0;overflow:hidden;border-color:#7594b3}
 .fiche-card .art{width:100%;background:radial-gradient(ellipse at 70% 20%,#2b649c,transparent 58%),linear-gradient(134deg,#112e49,#061427);border-radius:0;min-height:84px;display:grid;place-items:center}
 .fiche-card .art svg{width:35px;height:35px;color:#c5e0ff}
-.fiche-card .label{width:100%;padding:8px 11px;background:linear-gradient(135deg,#9d111d,#5c1119);color:white;overflow-wrap:anywhere}
+.fiche-card .label{flex:1;width:100%;padding:8px 11px;background:linear-gradient(135deg,#9d111d,#5c1119);color:white;overflow-wrap:anywhere}
 .fiche-card .label small{display:block;color:#ffdddd}
 .list .fiche-card{flex-direction:row;align-items:stretch}
-.list .fiche-card .art{width:70px;min-height:58px;flex:none}
+.list .fiche-card .art{width:clamp(112px,28vw,230px);min-height:58px;flex:none}
 .list .fiche-card .label{display:flex;flex-direction:column;justify-content:center}
+.fiche-card .art{position:relative;overflow:hidden}
+.fiche-card .art img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.fiche-card .art.has-image svg{visibility:hidden}
+.fiche-bandeau{display:block;width:100%;aspect-ratio:827/216;object-fit:contain;background:#071a2b;border-radius:10px;margin:10px 0}
+.famille-bandeau{aspect-ratio:1440/214}
 .paper{background:#f9fafc;color:#182438;border-radius:9px;padding:clamp(12px,4vw,36px);max-width:780px;margin:16px auto}
 .paper h2{border-bottom:2px solid #9d111d;padding-bottom:8px}
 .paper h3{color:#8f1018}
@@ -30,5 +35,5 @@ form textarea{min-height:86px}
 <p id="status" class="status" role="status"></p>
 <div id="app"></div></main>
 <script src="formateur-api.js?v=3"></script>
-<script src="fiches-formateur.js?v=4"></script>
+<script src="fiches-formateur.js?v=5"></script>
 </body></html>
