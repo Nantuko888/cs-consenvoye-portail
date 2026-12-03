@@ -46,8 +46,32 @@ function row(...nodes) {
   return node;
 }
 
+const visitId = String(Date.now());
+let backAction = returnToMenu;
+let depth = 0;
+let restoringScreen = false;
+let currentTitle = '';
+
+history.replaceState({...history.state, ficheVisit:visitId, ficheDepth:0}, '');
+window.addEventListener('popstate', event => {
+  const state = event.state;
+  if (state?.ficheVisit !== visitId || state.ficheDepth >= depth) return;
+  depth = state.ficheDepth;
+  restoringScreen = true;
+  backAction();
+});
+
+function openScreen(back) {
+  history.pushState({ficheVisit:visitId, ficheDepth:++depth}, '');
+  backAction = back;
+}
+
 function heading(title, back, action) {
-  const header = row(button('← Retour', back), el('h2', title));
+  if (!restoringScreen && currentTitle && title !== currentTitle) openScreen(back);
+  backAction = back;
+  restoringScreen = false;
+  currentTitle = title;
+  const header = row(button('← Retour', () => depth ? history.back() : back()), el('h2', title));
   header.classList.add('module-head');
   if (action) header.append(action);
   previewObserver?.disconnect();
@@ -333,12 +357,7 @@ function renderLibrary(family = '', subgroup = '') {
   root.append(search,switcher,grid);
 
   function openSubject(item) {
-    const goBack = () => renderLibrary(family,subgroup);
-    if (item.statut === 'publié') {
-      detail(item,goBack);
-      return;
-    }
-    edit(item.id,'',goBack);
+    detail(item, () => renderLibrary(family,subgroup));
   }
 
   function display() {
@@ -371,7 +390,7 @@ function renderLibrary(family = '', subgroup = '') {
     const ordered = [...topics.values()].sort((a,b) =>
       (a.illustration_id || a.titre).localeCompare(b.illustration_id || b.titre,'fr'));
     for (const item of ordered) controls.push(card(
-      item, () => openSubject(item), item.statut === 'publié' ? 'Ouvrir la fiche' : 'Ouvrir le brouillon'
+      item, () => openSubject(item), 'Ouvrir la fiche'
     ));
     grid.replaceChildren(...controls);
     if (!controls.length) grid.append(el('p',query ? 'Aucune fiche correspondante.' : 'Aucun sujet disponible.'));
@@ -442,6 +461,84 @@ function parseContent(content) {
   return {[sections[0]]: content};
 }
 
+function formattedText(node, text) {
+  const pattern = /\[(surligne|souligne)\]([\s\S]*?)\[\/\1\]/g;
+  let end = 0;
+  for (const match of text.matchAll(pattern)) {
+    node.append(text.slice(end, match.index));
+    const emphasis = el(match[1] === 'surligne' ? 'mark' : 'u');
+    emphasis.textContent = match[2];
+    node.append(emphasis);
+    end = match.index + match[0].length;
+  }
+  node.append(text.slice(end));
+  return node;
+}
+
+function dialogScreen(dialog, title, restoreContent = () => {}) {
+  const pageBack = backAction;
+  const pageScroll = window.scrollY;
+  const focused = document.activeElement;
+  dialog.setAttribute('aria-label',title);
+  root.append(dialog);
+  dialog.showModal();
+  openScreen(() => {
+    dialog.close();
+    restoreContent();
+    dialog.remove();
+    backAction = pageBack;
+    restoringScreen = false;
+    window.scrollTo(0,pageScroll);
+    if (focused instanceof HTMLElement) focused.focus({preventScroll:true});
+  });
+  dialog.addEventListener('cancel', event => {
+    event.preventDefault();
+    history.back();
+  });
+}
+
+function enlargeSection(name, original) {
+  const dialog = el('dialog',undefined,'fiche-editor');
+  const area = el('textarea');
+  area.value = original.value;
+  area.setAttribute('aria-label',name);
+  const preview = el('article',undefined,'paper editor-preview');
+  function updatePreview() {
+    preview.replaceChildren();
+    appendSection(preview,area.value);
+  }
+  function format(tag) {
+    const {selectionStart:start,selectionEnd:end} = area;
+    if (start === end) return;
+    const opening = '[' + tag + ']';
+    const closing = '[/' + tag + ']';
+    const selected = area.value.slice(start,end);
+    if (area.value.slice(start-opening.length,start) === opening &&
+        area.value.slice(end,end+closing.length) === closing) {
+      area.setRangeText(selected,start-opening.length,end+closing.length,'select');
+    } else {
+      area.setRangeText(opening + selected + closing,start,end);
+      area.setSelectionRange(start+opening.length,end+opening.length);
+    }
+    area.focus();
+    updatePreview();
+  }
+  const toolbar = row(
+    button('Surligner',() => format('surligne')),
+    button('Souligner',() => format('souligne')),
+    button('Appliquer et revenir',() => {
+      original.value = area.value;
+      history.back();
+    },'primary'),
+    button('Annuler',() => history.back())
+  );
+  area.addEventListener('input',updatePreview);
+  dialog.append(el('h2',name),toolbar,area,el('h3','Aperçu de la mise en forme'),preview);
+  updatePreview();
+  dialogScreen(dialog,name);
+  area.focus();
+}
+
 function appendSection(paper,text) {
   function cells(line) {
     const row=line.trim();
@@ -453,7 +550,7 @@ function appendSection(paper,text) {
   const paragraphs=[];
   const flushText=()=>{
     if (paragraphs.some(line=>line.trim())) {
-      paper.append(el('p',paragraphs.join('\n').trim(),'section'));
+      paper.append(formattedText(el('p',undefined,'section'),paragraphs.join('\n').trim()));
     }
     paragraphs.length=0;
   };
@@ -487,7 +584,7 @@ function appendSection(paper,text) {
       if (values.length !== headers.length) break;
       const row=el('tr');
       values.forEach((value,i)=>{
-        const cell=el(isPied && i===0?'th':'td',value);
+        const cell=formattedText(el(isPied && i===0?'th':'td'),value);
         if (isPied && i===0) cell.scope='row';
         row.append(cell);
       });
@@ -570,18 +667,24 @@ function edit(id = '', illustrationId = '', back = manage) {
     form.append(field('Illustration',illustration),cover,field('Titre',title),field('Famille',family),field('Sous-famille',sub));
     showSelectedBanner();
     const previous = parseContent(old?.contenu);
+    delete previous[referencesSection];
     const areas = new Map();
     for (const name of sections) {
       const area = el('textarea');
       area.value = typeof previous[name] === 'string' ? previous[name] : '';
       areas.set(name,area);
-      form.append(field(name,area));
+      area.id = 'section-' + areas.size;
+      const label = el('label',name);
+      label.htmlFor = area.id;
+      const controls = row(label,button('Agrandir',() => enlargeSection(name,area)));
+      controls.lastChild.setAttribute('aria-label','Agrandir — ' + name);
+      form.append(controls,area);
     }
 
     function openPreview() {
       const preview=el('dialog',undefined,'fiche-preview');
       preview.setAttribute('aria-label','Aperçu de la fiche');
-      const close=button('← Retour à la modification',()=>preview.close());
+      const close=button('← Retour à la modification',()=>history.back());
       const paper=el('article',undefined,'paper');
       if (illustration.value) paper.append(banner(illustration.value));
       const data={...previous};
@@ -592,9 +695,7 @@ function edit(id = '', illustrationId = '', back = manage) {
         sous_famille:sub.value.trim()
       },data);
       preview.append(row(close),paper);
-      preview.addEventListener('close',()=>preview.remove(),{once:true});
-      root.append(preview);
-      preview.showModal();
+      dialogScreen(preview,'Aperçu de la fiche');
     }
 
     function save(statut) {
@@ -633,7 +734,7 @@ function edit(id = '', illustrationId = '', back = manage) {
           illustrationsCache = null;
           illustrationsRequest = null;
         }
-        await renderManage();
+        history.back();
       }, 'Enregistrement…');
     }
 
@@ -656,19 +757,23 @@ async function detail(summary,back) {
   if (summary.illustration_id) paper.append(banner(summary.illustration_id));
   root.append(paper);
   try {
-    const item = await loadReading(summary);
+    const item = summary.statut === 'publié' ? await loadReading(summary) :
+      await call('edit',{id:summary.id});
     if (!paper.isConnected) return;
     appendReadingContent(paper,item,parseContent(item.contenu));
-    if (document.fullscreenEnabled && paper.requestFullscreen) {
-      const full = button('Consulter en plein écran', () => paper.requestFullscreen().catch(() => {
-        statusLine.textContent = 'Le plein écran est indisponible sur cet appareil.';
-      }));
-      const exit = button('Quitter le plein écran', () => document.exitFullscreen());
-      exit.hidden = true;
-      paper.addEventListener('fullscreenchange', () => { exit.hidden = document.fullscreenElement !== paper; });
-      paper.prepend(exit);
-      root.append(full);
-    }
+    const full = button('Consulter en plein écran', () => {
+      const dialog = el('dialog',undefined,'fiche-reader');
+      const exit = button('Quitter le plein écran', () => history.back());
+      const tools = row(exit);
+      tools.classList.add('fiche-reader-tools');
+      const scroll = paper.getBoundingClientRect().top;
+      const placeholder = document.createComment('Fiche');
+      paper.before(placeholder);
+      dialog.append(tools,paper);
+      dialogScreen(dialog,item.titre,() => placeholder.replaceWith(paper));
+      dialog.scrollTop = Math.max(0,-scroll);
+    });
+    root.querySelector('.module-head').append(full);
   } catch (error) {
     if (!paper.isConnected) return;
     if (/Connexion Formateur requise|session expirée|Accès Formateur refusé/i.test(error.message)) {

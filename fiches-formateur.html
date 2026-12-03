@@ -44,7 +44,15 @@
 .fiche-preview .row{position:sticky;top:0;background:#f9fafc;padding:8px 0;z-index:1}
 .fiche-preview .paper{margin:0;padding:8px 0}
 .fiche-preview button{color:#f8fcff}
-.paper:fullscreen{max-width:none;width:100%;height:100%;overflow:auto}
+.fiche-reader,.fiche-editor{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;padding:16px;background:#f9fafc;color:#182438;overflow:auto}
+.fiche-reader .paper{margin:0 auto}
+.fiche-reader-tools{position:sticky;top:0;z-index:1;background:#f9fafc;padding:6px 0}
+.fiche-reader button,.fiche-editor button{color:#fff}
+.fiche-editor{background:#07162c;color:#f8fcff}
+.fiche-editor textarea{min-height:45dvh;margin:12px 0}
+.fiche-editor .paper{max-width:none}
+.paper mark{background:#ffe268;color:#182438}
+body:has(dialog[open]){overflow:hidden}
 form label > input,form label > textarea,form label > select{width:100%;display:block}
 form label{display:block;margin-bottom:10px}
 form textarea{min-height:86px}
@@ -53,5 +61,5 @@ form textarea{min-height:86px}
 <p id="status" class="status" role="status"></p>
 <div id="app"></div></main>
 <script src="formateur-api.js?v=3"></script>
-<script src="fiches-formateur.js?v=10"></script>
+<script src="fiches-formateur.js?v=11"></script>
 </body></html>
