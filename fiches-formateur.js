@@ -418,7 +418,15 @@ function manage() {
 async function renderManage() {
   const items = await loadSummaries();
   heading('Gestion des fiches', library);
-  root.append(row(button('Créer une fiche', () => edit(), 'primary'), button('Bibliothèque d’illustrations', assets)));
+  const createImport = filePicker('Importer une fiche', file => task(async () => {
+    const data = await readFicheFile(file, true);
+    renderEdit(null, '', '', manage, data);
+  }));
+  const template = el('a', 'Modèle JSON');
+  template.href = 'modele-fiche-formateur.json';
+  template.download = 'modele-fiche-formateur.json';
+  root.append(row(button('Créer une fiche', () => edit(), 'primary'), createImport,
+    button('Bibliothèque d’illustrations', assets), template));
   if (!items.length) root.append(el('p','Aucune fiche enregistrée.'));
   const grid = el('div', undefined, 'cards list');
   grid.append(...items.map(item => card(item, () => edit(item.id), item.statut)));
@@ -605,149 +613,278 @@ function appendReadingContent(paper,item,data) {
   }
 }
 
+function filePicker(label, onFile) {
+  const input = el('input');
+  input.type = 'file';
+  input.accept = '.json,application/json';
+  input.hidden = true;
+  input.addEventListener('change', () => {
+    const file = input.files[0];
+    input.value = '';
+    if (file) onFile(file);
+  });
+  const control = el('span');
+  control.append(button(label, () => input.click()), input);
+  return control;
+}
+
+async function readFicheFile(file, complete) {
+  if (file.size > 256000) throw Error('Le fichier JSON dépasse 256 ko.');
+  let data;
+  try {
+    data = JSON.parse((await file.text()).replace(/^\uFEFF/, ''));
+  } catch (_) {
+    throw Error('Fichier illisible. Choisis une fiche au format JSON.');
+  }
+  const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+  if (!isObject(data) || (Object.hasOwn(data, 'version') && data.version !== 1)) {
+    throw Error('Format de fiche invalide. Utilise le modèle JSON version 1.');
+  }
+
+  const allowedFields = ['version', 'titre', 'famille', 'sous_famille', 'contenu'];
+  for (const key of Object.keys(data)) {
+    if (!allowedFields.includes(key)) throw Error('Champ inconnu dans le fichier « ' + key + ' ».');
+  }
+  for (const [key, max] of [['titre', 160], ['famille', 120], ['sous_famille', 120]]) {
+    if (!Object.hasOwn(data, key)) continue;
+    if (typeof data[key] !== 'string' || data[key].length > max || (!data[key].trim() && key !== 'sous_famille')) {
+      throw Error('Valeur invalide pour le champ « ' + key + ' ».');
+    }
+    data[key] = data[key].trim();
+  }
+  if (Object.hasOwn(data, 'contenu')) {
+    if (!isObject(data.contenu)) throw Error('Le champ « contenu » doit contenir les sections de la fiche.');
+    for (const [name, value] of Object.entries(data.contenu)) {
+      if (!sections.includes(name)) throw Error('Section inconnue « ' + name + ' ».');
+      if (typeof value !== 'string') throw Error('La section « ' + name + ' » doit être du texte.');
+    }
+    if (JSON.stringify(data.contenu).length > 49000) throw Error('Le contenu de la fiche est trop long.');
+  }
+  if (complete && (!data.titre || !data.famille || !Object.values(data.contenu || {}).some(text => text.trim()))) {
+    throw Error('Une fiche complète doit contenir un titre, une famille et au moins une section rédigée.');
+  }
+  if (!complete && !['titre', 'famille', 'sous_famille'].some(key => Object.hasOwn(data, key)) &&
+      !Object.keys(data.contenu || {}).length) {
+    throw Error('Le fichier ne contient aucun champ à modifier.');
+  }
+  return data;
+}
+
 function edit(id = '', illustrationId = '', back = manage) {
   return task(async () => {
-    const old = id ? await call('edit',{id}) : null;
-    let illustrations = illustrationsCache || [];
-    heading(old ? 'Modifier la fiche' : 'Créer une fiche', back, button('Aperçu de la fiche',openPreview));
-    const form = el('form');
-    const title = el('input');
-    const sub = el('input');
-    title.required = true;
-    title.maxLength = 160;
-    title.value = old?.titre || '';
-    sub.maxLength = 120;
-    sub.value = old?.sous_famille || '';
-    const family = select('Famille', [], '');
-    family.required = true;
-    const illustration = select('Illustration', [], '');
-    function fillChoices(currentFamily = family.value, currentIllustration = illustration.value) {
-      const options = [...new Set([...families, ...illustrations.map(item => item.famille), old?.famille, currentFamily].filter(Boolean))];
-      family.replaceChildren(...select('Famille', [['','Choisir une famille'], ...options.map(value => [value,value])],currentFamily).children);
-      family.value = currentFamily;
-      const illustrationOptions = [['','Sans illustration'],...illustrations.map(item => [item.id,item.titre])];
-      if (currentIllustration && !illustrations.some(item => item.id === currentIllustration)) {
-        illustrationOptions.push([currentIllustration,'Illustration associée']);
-      }
-      illustration.replaceChildren(...select('Illustration',illustrationOptions,currentIllustration).children);
-      illustration.value = currentIllustration;
-    }
-    function useIllustration() {
-      const item = illustrations.find(entry => entry.id === illustration.value);
-      if (!item) return;
-      title.value = item.titre;
-      family.value = item.famille;
-      sub.value = item.sous_famille;
-    }
-    fillChoices(old?.famille || '',old?.illustration_id || illustrationId);
-    illustration.addEventListener('change',useIllustration);
-    if (illustrationId && illustrationsCache) useIllustration();
-    if (!illustrationsCache) {
-      illustration.disabled = true;
-      loadIllustrations().then(items => {
-        if (!form.isConnected) return;
-        illustrations = items;
-        fillChoices();
-        illustration.disabled = false;
-      }).catch(error => {
-        if (!form.isConnected) return;
-        if (/Connexion Formateur requise|session expirée|Accès Formateur refusé/i.test(error.message)) {
-          clearVisit();
-          heading('Fiches formateur',returnToMenu);
-        }
-        statusLine.textContent = error.message || 'Illustrations temporairement indisponibles.';
-      });
-    }
-    const cover=el('div');
-    function showSelectedBanner() {
-      const id=illustration.value;
-      cover.replaceChildren(...(id?[banner(id)]:[]));
-    }
-    illustration.addEventListener('change',showSelectedBanner);
-    form.append(field('Illustration',illustration),cover,field('Titre',title),field('Famille',family),field('Sous-famille',sub));
-    showSelectedBanner();
-    const previous = parseContent(old?.contenu);
-    delete previous[referencesSection];
-    const areas = new Map();
-    for (const name of sections) {
-      const area = el('textarea');
-      area.value = typeof previous[name] === 'string' ? previous[name] : '';
-      areas.set(name,area);
-      area.id = 'section-' + areas.size;
-      const label = el('label',name);
-      label.htmlFor = area.id;
-      const controls = row(label,button('Agrandir',() => enlargeSection(name,area)));
-      controls.lastChild.setAttribute('aria-label','Agrandir — ' + name);
-      form.append(controls,area);
-    }
-
-    function openPreview() {
-      const preview=el('dialog',undefined,'fiche-preview');
-      preview.setAttribute('aria-label','Aperçu de la fiche');
-      const close=button('← Retour à la modification',()=>history.back());
-      const paper=el('article',undefined,'paper');
-      if (illustration.value) paper.append(banner(illustration.value));
-      const data={...previous};
-      for (const [name,area] of areas) data[name]=area.value;
-      appendReadingContent(paper,{
-        titre:title.value.trim() || 'Aperçu de la fiche',
-        famille:family.value,
-        sous_famille:sub.value.trim()
-      },data);
-      preview.append(row(close),paper);
-      dialogScreen(preview,'Aperçu de la fiche');
-    }
-
-    function save(statut) {
-      if (!form.reportValidity()) return;
-      const content = {...previous};
-      for (const [name, area] of areas) {
-        if (area.value.trim()) content[name] = area.value.trim();
-        else delete content[name];
-      }
-      const hasVisibleContent = Object.entries(content).some(([name,text]) =>
-        name !== referencesSection && typeof text === 'string' && text.trim());
-      if (statut === 'publié' && !hasVisibleContent) {
-        statusLine.textContent = 'Renseigne au moins une section avant de publier.';
-        return;
-      }
-      const fields = {
-        titre:title.value.trim(),famille:family.value,sous_famille:sub.value.trim(),
-        illustration_id:illustration.value,statut
-      };
-      const payload = JSON.stringify({
-        ...fields,id,date_modification:old?.date_modification,
-        contenu:Object.keys(content).length?JSON.stringify(content):''
-      });
-      return task(async () => {
-        const saved = await call('save',{payload});
-        reading.delete(saved?.id || id);
-        if (summaries && saved?.id && saved.date_modification) {
-          const item = {...fields,id:saved.id,date_modification:saved.date_modification};
-          const existing = summaries.findIndex(entry => entry.id === saved.id);
-          summaries = existing < 0 ? [...summaries,item] :
-            summaries.map((entry,index) => index === existing ? item : entry);
-        } else {
-          summaries = null;
-        }
-        if (fields.illustration_id !== (old?.illustration_id || '')) {
-          illustrationsCache = null;
-          illustrationsRequest = null;
-        }
-        history.back();
-      }, 'Enregistrement…');
-    }
-
-    form.addEventListener('submit',event => event.preventDefault());
-    const actions = row();
-    if (!old || old.statut === 'brouillon') actions.append(button('Enregistrer le brouillon', () => save('brouillon')));
-    if (old?.statut === 'publié') actions.append(button('Désactiver',() => save('désactivé')));
-    if (old?.statut === 'désactivé') actions.append(button('Enregistrer sans réactiver',() => save('désactivé')));
-    const publishLabel = old?.statut === 'désactivé' ? 'Réactiver' : old?.statut === 'publié' ? 'Enregistrer la fiche' : 'Publier';
-    actions.append(button(publishLabel,() => save('publié'),'primary'));
-    form.append(actions);
-    root.append(form);
+    const old = id ? await call('edit', {id}) : null;
+    renderEdit(old, id, illustrationId, back);
   });
+}
+
+function renderEdit(old, id, illustrationId, back, imported = null) {
+  let illustrations = illustrationsCache || [];
+  heading(old ? 'Modifier la fiche' : 'Créer une fiche', back, button('Aperçu de la fiche',openPreview));
+  const form = el('form');
+  const title = el('input');
+  const sub = el('input');
+  title.required = true;
+  title.maxLength = 160;
+  title.value = old?.titre || '';
+  sub.maxLength = 120;
+  sub.value = old?.sous_famille || '';
+  const family = select('Famille', [], '');
+  family.required = true;
+  const illustration = select('Illustration', [], '');
+  function fillChoices(currentFamily = family.value, currentIllustration = illustration.value) {
+    const options = [...new Set([...families, ...illustrations.map(item => item.famille), old?.famille, currentFamily].filter(Boolean))];
+    family.replaceChildren(...select('Famille', [['','Choisir une famille'], ...options.map(value => [value,value])],currentFamily).children);
+    family.value = currentFamily;
+    const illustrationOptions = [['','Sans illustration'],...illustrations.map(item => [item.id,item.titre])];
+    if (currentIllustration && !illustrations.some(item => item.id === currentIllustration)) {
+      illustrationOptions.push([currentIllustration,'Illustration associée']);
+    }
+    illustration.replaceChildren(...select('Illustration',illustrationOptions,currentIllustration).children);
+    illustration.value = currentIllustration;
+  }
+  function useIllustration() {
+    const item = illustrations.find(entry => entry.id === illustration.value);
+    if (!item) return;
+    title.value = item.titre;
+    family.value = item.famille;
+    sub.value = item.sous_famille;
+  }
+  fillChoices(old?.famille || '',old?.illustration_id || illustrationId);
+  illustration.addEventListener('change',useIllustration);
+  if (illustrationId && illustrationsCache) useIllustration();
+  if (!illustrationsCache) {
+    illustration.disabled = true;
+    loadIllustrations().then(items => {
+      if (!form.isConnected) return;
+      illustrations = items;
+      fillChoices();
+      illustration.disabled = false;
+    }).catch(error => {
+      if (!form.isConnected) return;
+      if (/Connexion Formateur requise|session expirée|Accès Formateur refusé/i.test(error.message)) {
+        clearVisit();
+        heading('Fiches formateur',returnToMenu);
+      }
+      statusLine.textContent = error.message || 'Illustrations temporairement indisponibles.';
+    });
+  }
+  const cover=el('div');
+  function showSelectedBanner() {
+    const id=illustration.value;
+    cover.replaceChildren(...(id?[banner(id)]:[]));
+  }
+  illustration.addEventListener('change',showSelectedBanner);
+  form.append(field('Illustration',illustration),cover,field('Titre',title),field('Famille',family),field('Sous-famille',sub));
+  showSelectedBanner();
+  const previous = parseContent(old?.contenu);
+  delete previous[referencesSection];
+  const areas = new Map();
+  for (const name of sections) {
+    const area = el('textarea');
+    area.value = typeof previous[name] === 'string' ? previous[name] : '';
+    areas.set(name,area);
+    area.id = 'section-' + areas.size;
+    const label = el('label',name);
+    label.htmlFor = area.id;
+    const controls = row(label,button('Agrandir',() => enlargeSection(name,area)));
+    controls.lastChild.setAttribute('aria-label','Agrandir — ' + name);
+    form.append(controls,area);
+  }
+
+  const importFeedback = el('p');
+  importFeedback.setAttribute('role', 'status');
+  function applyImport(data, replace) {
+    if (replace) {
+      for (const name of Object.keys(previous)) delete previous[name];
+      for (const area of areas.values()) area.value = '';
+      sub.value = '';
+    }
+    if (Object.hasOwn(data, 'titre')) title.value = data.titre;
+    if (Object.hasOwn(data, 'sous_famille')) sub.value = data.sous_famille;
+    if (Object.hasOwn(data, 'famille')) fillChoices(data.famille);
+    for (const [name, value] of Object.entries(data.contenu || {})) areas.get(name).value = value;
+    importFeedback.textContent = 'Champs importés. Vérifie la fiche avant de l’enregistrer.';
+  }
+  if (old) {
+    const imports = row();
+    imports.append(
+      filePicker('Importer des champs', file => task(async () => {
+        const data = await readFicheFile(file, false);
+        if (form.isConnected) applyImport(data, false);
+      })),
+      filePicker('Remplacer par un fichier', file => task(async () => {
+        const data = await readFicheFile(file, true);
+        if (!form.isConnected) return;
+        applyImport(data, true);
+        openPreview();
+      }))
+    );
+    form.prepend(imports, importFeedback);
+  }
+  if (imported) {
+    form.prepend(importFeedback);
+    applyImport(imported, true);
+  }
+
+  function openPreview() {
+    const preview=el('dialog',undefined,'fiche-preview');
+    preview.setAttribute('aria-label','Aperçu de la fiche');
+    const close=button('← Retour à la modification',()=>history.back());
+    const paper=el('article',undefined,'paper');
+    if (illustration.value) paper.append(banner(illustration.value));
+    const data={...previous};
+    for (const [name,area] of areas) data[name]=area.value;
+    appendReadingContent(paper,{
+      titre:title.value.trim() || 'Aperçu de la fiche',
+      famille:family.value,
+      sous_famille:sub.value.trim()
+    },data);
+    preview.append(row(close),paper);
+    dialogScreen(preview,'Aperçu de la fiche');
+  }
+
+  function save(statut) {
+    if (!form.reportValidity()) return;
+    const content = {...previous};
+    for (const [name, area] of areas) {
+      if (area.value.trim()) content[name] = area.value.trim();
+      else delete content[name];
+    }
+    const hasVisibleContent = Object.entries(content).some(([name,text]) =>
+      name !== referencesSection && typeof text === 'string' && text.trim());
+    if (statut === 'publié' && !hasVisibleContent) {
+      statusLine.textContent = 'Renseigne au moins une section avant de publier.';
+      return;
+    }
+    const fields = {
+      titre:title.value.trim(),famille:family.value,sous_famille:sub.value.trim(),
+      illustration_id:illustration.value,statut
+    };
+    const serializedContent = Object.keys(content).length ? JSON.stringify(content) : '';
+    if (serializedContent.length > 49000) {
+      statusLine.textContent = 'Le contenu de la fiche est trop long.';
+      return;
+    }
+    const payload = JSON.stringify({
+      ...fields,id,date_modification:old?.date_modification,contenu:serializedContent
+    });
+    return task(async () => {
+      const saved = await call('save',{payload});
+      reading.delete(saved?.id || id);
+      if (summaries && saved?.id && saved.date_modification) {
+        const item = {...fields,id:saved.id,date_modification:saved.date_modification};
+        const existing = summaries.findIndex(entry => entry.id === saved.id);
+        summaries = existing < 0 ? [...summaries,item] :
+          summaries.map((entry,index) => index === existing ? item : entry);
+      } else {
+        summaries = null;
+      }
+      if (fields.illustration_id !== (old?.illustration_id || '')) {
+        illustrationsCache = null;
+        illustrationsRequest = null;
+      }
+      history.back();
+    }, 'Enregistrement…');
+  }
+
+  function confirmDelete() {
+    const confirmation = el('dialog', undefined, 'fiche-delete');
+    let confirmed = false;
+    const cancel = button('Annuler', () => history.back());
+    cancel.autofocus = true;
+    const confirm = button('Supprimer définitivement', () => {
+      confirmed = true;
+      history.back();
+    }, 'primary');
+    confirmation.append(
+      el('h3', 'Supprimer « ' + old.titre + ' » ?'),
+      el('p', 'La fiche sera supprimée définitivement.'),
+      row(cancel, confirm)
+    );
+    dialogScreen(confirmation, 'Confirmer la suppression', () => {
+      if (!confirmed) return;
+      queueMicrotask(() => task(async () => {
+        await call('delete', {id, date_modification: old.date_modification});
+        reading.delete(id);
+        if (summaries) summaries = summaries.filter(item => item.id !== id);
+        illustrationsCache = null;
+        illustrationsRequest = null;
+        history.back();
+      }, 'Suppression…'));
+    });
+    cancel.focus();
+  }
+
+  form.addEventListener('submit',event => event.preventDefault());
+  const actions = row();
+  if (!old || old.statut === 'brouillon') actions.append(button('Enregistrer le brouillon', () => save('brouillon')));
+  if (old?.statut === 'publié') actions.append(button('Désactiver',() => save('désactivé')));
+  if (old?.statut === 'désactivé') actions.append(button('Enregistrer sans réactiver',() => save('désactivé')));
+  const publishLabel = old?.statut === 'désactivé' ? 'Réactiver' : old?.statut === 'publié' ? 'Enregistrer la fiche' : 'Publier';
+  actions.append(button(publishLabel,() => save('publié'),'primary'));
+  if (old?.suppression_disponible === true) actions.append(button('Supprimer', confirmDelete, 'danger'));
+  form.append(actions);
+  root.append(form);
 }
 
 async function detail(summary,back) {
