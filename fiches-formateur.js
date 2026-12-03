@@ -78,11 +78,17 @@ function normalize(value) {
 
 const previewCache = new Map();
 const previewQueue = new Map();
+const previewPending = new Map();
 let previewScheduled = false;
+let previewRequests = 0;
 
 function showPreview(target, id, encoded) {
-  if (!target.isConnected || target.dataset.previewId !== id ||
-      typeof encoded !== 'string' || !/^[a-zA-Z0-9+/=]+$/.test(encoded)) return;
+  if (!target.isConnected || target.dataset.previewId !== id) return;
+  if (typeof encoded !== 'string' || !/^[a-zA-Z0-9+/=]+$/.test(encoded)) {
+    target.classList.add('preview-unavailable');
+    return;
+  }
+  target.classList.remove('preview-unavailable');
   const img = target.tagName === 'IMG' ? target : el('img');
   img.alt = '';
   img.decoding = 'async';
@@ -94,9 +100,14 @@ function showPreview(target, id, encoded) {
 }
 
 function queuePreview(node) {
+  if (!node.isConnected) return;
   const id = node.dataset.previewId;
   if (previewCache.has(id)) {
     showPreview(node,id,previewCache.get(id));
+    return;
+  }
+  if (previewPending.has(id)) {
+    previewPending.get(id).add(node);
     return;
   }
   if (!previewQueue.has(id)) previewQueue.set(id,new Set());
@@ -107,21 +118,40 @@ function queuePreview(node) {
   }
 }
 
-async function flushPreviews() {
-  while (previewQueue.size && session) {
-    const groups = [...previewQueue.entries()].slice(0,8);
-    for (const [id] of groups) previewQueue.delete(id);
-    const results = await call('apercus',{ids:JSON.stringify(groups.map(([id])=>id))}).catch(()=>null);
-    if (!results || !session) continue;
-    for (const [id, nodes] of groups) {
+function flushPreviews() {
+  previewScheduled = false;
+  if (!session || previewRequests >= 2) return;
+  const groups = [];
+  for (const [id,nodes] of previewQueue) {
+    previewQueue.delete(id);
+    const connected = new Set([...nodes].filter(node => node.isConnected && node.dataset.previewId === id));
+    if (!connected.size) continue;
+    groups.push([id,connected]);
+    previewPending.set(id,connected);
+    if (groups.length === 8) break;
+  }
+  if (!groups.length) return;
+  previewRequests++;
+  call('apercus',{ids:JSON.stringify(groups.map(([id])=>id))}).then(results => {
+    if (!results || !session) return;
+    for (const [id,nodes] of groups) {
+      if (previewPending.get(id) !== nodes) continue;
       const encoded = Object.hasOwn(results,id) ? results[id] : null;
       previewCache.set(id,encoded);
       for (const node of nodes) showPreview(node,id,encoded);
-      for (const node of previewQueue.get(id) || []) showPreview(node,id,encoded);
-      previewQueue.delete(id);
     }
-  }
-  previewScheduled = false;
+  }).catch(() => {
+    for (const [id,nodes] of groups) {
+      if (previewPending.get(id) !== nodes) continue;
+      for (const node of nodes) showPreview(node,id,null);
+    }
+  }).finally(() => {
+    for (const [id,nodes] of groups) {
+      if (previewPending.get(id) === nodes) previewPending.delete(id);
+    }
+    previewRequests--;
+    flushPreviews();
+  });
 }
 
 const previewObserver = typeof IntersectionObserver === 'function' ? new IntersectionObserver(entries=>{
@@ -231,6 +261,7 @@ function clearVisit() {
   reading.clear();
   previewCache.clear();
   previewQueue.clear();
+  previewPending.clear();
   try { window.parent.__forgetFormateurVisit?.(window); } catch (_) {}
 }
 
@@ -306,7 +337,8 @@ function renderLibrary(family = '', subgroup = '') {
     }
     heading(item.titre,goBack,button('Gestion',manage,'primary'));
     if (item.illustration_id) root.append(banner(item.illustration_id));
-    root.append(el('p','Fiche en cours de validation.'));
+    root.append(row(el('p','Fiche rédigée, en attente de validation.'),
+      button('Ouvrir le brouillon', () => edit(item.id,'',goBack), 'primary')));
   }
 
   function display() {
@@ -404,11 +436,11 @@ function parseContent(content) {
   return {[sections[0]]: content};
 }
 
-function edit(id = '', illustrationId = '') {
+function edit(id = '', illustrationId = '', back = manage) {
   return task(async () => {
     const old = id ? await call('edit',{id}) : null;
     let illustrations = illustrationsCache || [];
-    heading(old ? 'Modifier la fiche' : 'Créer une fiche', manage);
+    heading(old ? 'Modifier la fiche' : 'Créer une fiche', back);
     const form = el('form');
     const title = el('input');
     const sub = el('input');
