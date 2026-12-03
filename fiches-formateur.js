@@ -83,7 +83,7 @@ let previewScheduled = false;
 let previewRequests = 0;
 
 function showPreview(target, id, encoded) {
-  if (!target.isConnected || target.dataset.previewId !== id) return;
+  if (!target.isConnected || target.dataset.previewId !== id || target.classList.contains('has-image')) return;
   if (typeof encoded !== 'string' || !/^[a-zA-Z0-9+/=]+$/.test(encoded)) {
     target.classList.add('preview-unavailable');
     return;
@@ -310,7 +310,9 @@ function renderLibrary(family = '', subgroup = '') {
   const back = subgroup ? () => renderLibrary(family) : family ? library : returnToMenu;
   heading(subgroup || family || 'Fiches formateur', back, button('Gestion', manage, 'primary'));
   statusLine.textContent = '';
-  if (family && !subgroup && familyBannerId(family)) root.append(banner(familyBannerId(family),true));
+  const familyCover = family && !subgroup && familyBannerId(family)
+    ? banner(familyBannerId(family),true) : null;
+  if (familyCover) root.append(familyCover);
 
   const search = el('input');
   search.type = 'search';
@@ -335,10 +337,7 @@ function renderLibrary(family = '', subgroup = '') {
       detail(item,goBack);
       return;
     }
-    heading(item.titre,goBack,button('Gestion',manage,'primary'));
-    if (item.illustration_id) root.append(banner(item.illustration_id));
-    root.append(row(el('p','Fiche rédigée, en attente de validation.'),
-      button('Ouvrir le brouillon', () => edit(item.id,'',goBack), 'primary')));
+    edit(item.id,'',goBack);
   }
 
   function display() {
@@ -371,7 +370,7 @@ function renderLibrary(family = '', subgroup = '') {
     const ordered = [...topics.values()].sort((a,b) =>
       (a.illustration_id || a.titre).localeCompare(b.illustration_id || b.titre,'fr'));
     for (const item of ordered) controls.push(card(
-      item, () => openSubject(item), item.statut === 'publié' ? 'Ouvrir la fiche' : 'En cours de validation'
+      item, () => openSubject(item), item.statut === 'publié' ? 'Ouvrir la fiche' : 'Ouvrir le brouillon'
     ));
     grid.replaceChildren(...controls);
     if (!controls.length) grid.append(el('p',query ? 'Aucune fiche correspondante.' : 'Aucun sujet disponible.'));
@@ -380,6 +379,12 @@ function renderLibrary(family = '', subgroup = '') {
   search.addEventListener('input',display);
   display();
   if (family) {
+    const firstPreviews = [...grid.querySelectorAll('.art[data-preview-id]')].slice(0,4);
+    if (familyCover) firstPreviews.unshift(familyCover);
+    for (const preview of firstPreviews) {
+      previewObserver?.unobserve(preview);
+      queuePreview(preview);
+    }
     items.filter(item => item.famille === family && item.statut === 'publié' &&
       (!subgroup || item.sous_famille === subgroup))
       .slice(0,2).forEach(item => loadReading(item).catch(() => {}));
