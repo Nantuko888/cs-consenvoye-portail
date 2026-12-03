@@ -7,7 +7,9 @@
 .status{position:fixed;z-index:10;inset:auto 12px max(12px,env(safe-area-inset-bottom));width:fit-content;max-width:calc(100% - 24px);margin:0 auto;padding:9px 13px;border:1px solid #547da3;border-radius:10px;background:#102840;color:#d9e8ff}.status:empty{display:none}
 .module-head{border-bottom:2px solid var(--red);margin:0 0 15px;padding-bottom:10px}
 .module-head h2{flex:1;margin:0}
-.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(150px,100%),1fr));gap:10px;margin:12px 0}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+@media(min-width:900px){.cards{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:350px){.cards{grid-template-columns:1fr}}
 .cards.list{grid-template-columns:1fr}
 .fiche-card{display:flex;flex-direction:column;text-align:left;width:100%;padding:0;overflow:hidden;border-color:#7594b3}
 .fiche-card .art{width:100%;background:radial-gradient(ellipse at 70% 20%,#2b649c,transparent 58%),linear-gradient(134deg,#112e49,#061427);border-radius:0;min-height:84px;display:grid;place-items:center}
@@ -18,6 +20,10 @@
 .list .fiche-card .art{width:clamp(112px,28vw,230px);min-height:58px;flex:none}
 .list .fiche-card .label{display:flex;flex-direction:column;justify-content:center}
 .fiche-card .art{position:relative;overflow:hidden}
+.fiche-card .art[data-preview-id]{height:auto;min-height:0;aspect-ratio:827/216}
+.fiche-card .art[data-preview-id^="famille-"]{aspect-ratio:1440/214}
+.list .fiche-card .art[data-preview-id]{width:clamp(128px,38vw,320px);min-height:54px}
+.fiche-card .art[data-preview-id]:not(.preview-unavailable) svg{visibility:hidden}
 .fiche-card .art img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .fiche-card .art.has-image svg{visibility:hidden}
 .fiche-bandeau{display:block;width:100%;aspect-ratio:827/216;object-fit:contain;background:#071a2b;border-radius:10px;margin:10px 0}
@@ -35,5 +41,5 @@ form textarea{min-height:86px}
 <p id="status" class="status" role="status"></p>
 <div id="app"></div></main>
 <script src="formateur-api.js?v=3"></script>
-<script src="fiches-formateur.js?v=6"></script>
+<script src="fiches-formateur.js?v=7"></script>
 </body></html>
