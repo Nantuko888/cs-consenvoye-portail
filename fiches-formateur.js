@@ -239,6 +239,12 @@ const chapterTopics = {
   '13': {topics:formationTopics, image:'formations-sujets.webp', columns:1, rows:1},
 };
 const home = 'revisions.html?v=interface-6';
+// Valeurs publiques d’un même projet Google Cloud, après activation des API Drive et Picker.
+// Restreindre la clé au domaine du portail et à l’API Google Picker.
+const ficheDrive = {clientId:'', apiKey:'', projectNumber:''};
+const ficheDriveScope = 'https://www.googleapis.com/auth/drive.file';
+const ficheFileLimit = 256000;
+let ficheDriveLibraries;
 let session = '';
 let summaries = null;
 let illustrationsCache = null;
@@ -670,11 +676,17 @@ function renderLibrary(chapter = null, family = '', subgroup = '') {
         const returnToChapter = () => renderLibrary(chapter, family, subgroup);
         heading(title, returnToChapter, button('Gestion', () => manage(open), 'primary'));
         const panel = el('div', undefined, 'panel');
-        panel.append(filePicker('Importer dans cette fiche', file => task(async () => {
+        const importFile = file => task(async () => {
           const data = await readFicheFile(file, true);
+          if (!panel.isConnected) return;
           const imported = importForSubject(data, title, aliases, targetFamily, chapterTitle, subgroup);
           renderEdit(null, '', '', open, imported, true);
-        })));
+        });
+        const controls = row(filePicker('Importer dans cette fiche', importFile));
+        if (ficheDrive.clientId && ficheDrive.apiKey && ficheDrive.projectNumber) {
+          controls.append(driveFichePicker(importFile));
+        }
+        panel.append(controls);
         root.append(panel);
       }
       const illustration = item?.illustration_id ? null : chapterArt([presetKey,title], false, index);
@@ -972,8 +984,113 @@ function filePicker(label, onFile) {
   return control;
 }
 
+function loadFicheDriveLibraries() {
+  if (ficheDriveLibraries) return ficheDriveLibraries;
+  function loadScript(src) {
+    return new Promise((resolve, reject) => {
+      const script = el('script');
+      const fail = () => {
+        clearTimeout(timeout);
+        script.remove();
+        reject(Error('Google Drive est indisponible. Réessaie.'));
+      };
+      const timeout = setTimeout(fail, 15000);
+      script.src = src;
+      script.async = true;
+      script.onload = () => { clearTimeout(timeout); resolve(); };
+      script.onerror = fail;
+      document.head.append(script);
+    });
+  }
+  ficheDriveLibraries = Promise.all([
+    window.google?.accounts?.oauth2 || loadScript('https://accounts.google.com/gsi/client'),
+    (window.gapi ? Promise.resolve() : loadScript('https://apis.google.com/js/api.js')).then(() => {
+      if (window.google?.picker) return;
+      return new Promise((resolve, reject) => {
+        const fail = () => reject(Error('Le sélecteur Google Drive est indisponible. Réessaie.'));
+        window.gapi.load('picker', {callback:resolve, onerror:fail, timeout:15000, ontimeout:fail});
+      });
+    })
+  ]).catch(error => { ficheDriveLibraries = null; throw error; });
+  return ficheDriveLibraries;
+}
+
+function driveFichePicker(onFile) {
+  const control = button('Choisir dans Google Drive', () => {
+    if (!window.google?.picker || !window.google?.accounts?.oauth2) {
+      prepare(true);
+      return;
+    }
+    let selected;
+    task(async () => {
+      const token = await new Promise((resolve, reject) => {
+        const oauth = window.google.accounts.oauth2;
+        oauth.initTokenClient({
+          client_id: ficheDrive.clientId,
+          scope: ficheDriveScope,
+          include_granted_scopes: false,
+          callback: result => {
+            if (result.error === 'access_denied') { resolve(null); return; }
+            if (!result.access_token || !oauth.hasGrantedAllScopes(result, ficheDriveScope)) {
+              reject(Error('L’autorisation Google Drive n’a pas été accordée.'));
+              return;
+            }
+            resolve(result.access_token);
+          },
+          error_callback: error => {
+            if (error.type === 'popup_closed') { resolve(null); return; }
+            reject(Error('Impossible d’ouvrir la connexion Google Drive. Vérifie que le navigateur autorise les fenêtres pop-up du portail.'));
+          }
+        }).requestAccessToken({prompt:''});
+      });
+      if (!token || !control.isConnected) return;
+      selected = await pickFicheFromDrive(token);
+    }).then(() => {
+      if (selected && control.isConnected) onFile(selected);
+    });
+  });
+  function prepare(showResult) {
+    control.disabled = true;
+    loadFicheDriveLibraries().then(() => {
+      if (showResult && control.isConnected) statusLine.textContent = 'Google Drive est prêt. Clique à nouveau pour ouvrir le sélecteur.';
+    }).catch(error => {
+      if (showResult && control.isConnected) statusLine.textContent = error.message;
+    }).finally(() => { control.disabled = false; });
+  }
+  prepare(false);
+  return control;
+}
+
+async function pickFicheFromDrive(token) {
+  const picker = window.google.picker;
+  const file = await new Promise((resolve, reject) => {
+    const view = new picker.DocsView().setIncludeFolders(true).setMode(picker.DocsViewMode.LIST);
+    new picker.PickerBuilder().addView(view).setOAuthToken(token)
+      .setDeveloperKey(ficheDrive.apiKey).setAppId(ficheDrive.projectNumber)
+      .setOrigin(location.origin).setLocale('fr').setTitle('Choisir le fichier JSON de la fiche')
+      .setCallback(result => {
+        const action = result[picker.Response.ACTION];
+        if (action === picker.Action.CANCEL) resolve(null);
+        if (action === picker.Action.PICKED) resolve(result[picker.Response.DOCUMENTS]?.[0]);
+        if (action === picker.Action.ERROR) reject(Error('Le sélecteur Google Drive est indisponible.'));
+      }).build().setVisible(true);
+  });
+  if (!file) return null;
+  const name = file[picker.Document.NAME];
+  if (!/\.json$/i.test(name || '')) throw Error('Choisis un fichier au format JSON.');
+  if (file[picker.Document.SIZE_BYTES] > ficheFileLimit) throw Error('Le fichier JSON dépasse 256 ko.');
+  const id = file[picker.Document.ID];
+  if (!id) throw Error('Impossible d’identifier le fichier dans Google Drive.');
+  const url = 'https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(id) + '?alt=media&supportsAllDrives=true';
+  const headers = {Authorization:'Bearer ' + token};
+  if (file.resourceKey) headers['X-Goog-Drive-Resource-Keys'] = id + '/' + file.resourceKey;
+  const response = await fetch(url, {headers, signal:AbortSignal.timeout(20000)});
+  if (!response.ok) throw Error('Impossible de lire ce fichier dans Google Drive. Vérifie les droits du compte sélectionné.');
+  return response.blob();
+}
+
 async function readFicheFile(file, complete) {
-  if (file.size > 256000) throw Error('Le fichier JSON dépasse 256 ko.');
+  if (file.size > ficheFileLimit) throw Error('Le fichier JSON dépasse 256 ko.');
   let data;
   try {
     data = JSON.parse((await file.text()).replace(/^\uFEFF/, ''));
