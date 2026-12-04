@@ -188,6 +188,10 @@ const environmentalTopics = [
   ['Victimes d’avalanche', 'Victime d’avalanche', 'Avalanche'],
   ['Accidents liés à la foudre', 'Accident lié à la foudre', 'Foudroiement'],
 ];
+const crisisTopics = [
+  ['Les personnes en situation de crise', 'Personnes en situation de crise', 'Personne en situation de crise'],
+  ['Prise en charge d’une personne en situation de crise', 'Prise en charge des personnes en situation de crise', 'Conduite à tenir face à une personne en situation de crise'],
+];
 const chapterTopics = {
   '01': {topics:attitudeTopics, image:'attitude-sujets.webp', columns:4, rows:3},
   '02': {topics:protectionTopics, image:'protection-sujets.webp', columns:2, rows:2},
@@ -199,6 +203,7 @@ const chapterTopics = {
   '06': {topics:malaiseTopics, image:'malaises-sujets.webp', columns:4, rows:3},
   '07-traumatismes': {topics:traumaTopics, image:'traumatismes-sujets.webp', columns:5, rows:5},
   '08-circonstancielles': {topics:environmentalTopics, image:'circonstancielles-sujets.webp', columns:5, rows:4},
+  '09-psychique': {topics:crisisTopics, image:'souffrance-psychique-sujets.webp', columns:2, rows:2},
 };
 const home = 'revisions.html?v=interface-6';
 let session = '';
