@@ -192,6 +192,22 @@ const crisisTopics = [
   ['Les personnes en situation de crise', 'Personnes en situation de crise', 'Personne en situation de crise'],
   ['Prise en charge d’une personne en situation de crise', 'Prise en charge des personnes en situation de crise', 'Conduite à tenir face à une personne en situation de crise'],
 ];
+const carryTopics = [
+  ['Relevage et brancardage', 'Généralités sur le relevage et le brancardage'],
+  ['Aide à la marche', 'Aider une victime à marcher'],
+  ['Déplacement d’une victime à l’aide d’une chaise de transport', 'Déplacement avec une chaise de transport', 'Chaise de transport'],
+  ['Déplacement d’une victime non valide', 'Déplacement d’une victime non-valide'],
+  ['Préparation d’un dispositif de portage', 'Préparation du dispositif de portage'],
+  ['Transfert d’une victime à l’aide d’une alèse portoir', 'Transfert avec une alèse portoir', 'Alèse portoir'],
+  ['Relevage à l’aide d’un brancard cuillère', 'Relevage au brancard cuillère', 'Brancard cuillère'],
+  ['Relevage à quatre secouristes', 'Relevage à 4 secouristes'],
+  ['Relevage à trois secouristes', 'Relevage à 3 secouristes'],
+  ['Relevage d’une victime en position particulière', 'Relevage en position particulière'],
+  ['Arrimage de la victime', 'Arrimage d’une victime'],
+  ['Brancardage à quatre secouristes', 'Brancardage à 4 secouristes'],
+  ['Brancardage à trois secouristes', 'Brancardage à 3 secouristes'],
+  ['Installation d’une victime dans un vecteur de transport', 'Installation dans un vecteur de transport', 'Installation dans le véhicule'],
+];
 const chapterTopics = {
   '01': {topics:attitudeTopics, image:'attitude-sujets.webp', columns:4, rows:3},
   '02': {topics:protectionTopics, image:'protection-sujets.webp', columns:2, rows:2},
@@ -204,6 +220,7 @@ const chapterTopics = {
   '07-traumatismes': {topics:traumaTopics, image:'traumatismes-sujets.webp', columns:5, rows:5},
   '08-circonstancielles': {topics:environmentalTopics, image:'circonstancielles-sujets.webp', columns:5, rows:4},
   '09-psychique': {topics:crisisTopics, image:'souffrance-psychique-sujets.webp', columns:2, rows:2},
+  '10': {topics:carryTopics, image:'relevage-sujets.webp', columns:4, rows:4},
 };
 const home = 'revisions.html?v=interface-6';
 let session = '';
