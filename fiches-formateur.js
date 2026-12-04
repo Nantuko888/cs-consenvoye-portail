@@ -62,10 +62,36 @@ const hygieneTopics = [
   ['Précautions particulières contre le risque infectieux', 'Précautions particulières'],
   ['Équipement en moyens de protection contre les agents infectieux', 'Moyens de protection contre les agents infectieux', 'Équipements de protection contre les agents infectieux'],
 ];
+const bilanTopics = [
+  ['Généralités sur les bilans', 'Le bilan', 'Bilan secouriste'],
+  ['Premier regard', 'Le premier regard', '1er regard'],
+  ['Deuxième regard', 'Le deuxième regard', '2e regard', '2ème regard'],
+  ['Troisième regard', 'Le troisième regard', '3e regard', '3ème regard'],
+  ['Quatrième regard', 'Le quatrième regard', '4e regard', '4ème regard'],
+  ['Surveillance de la victime', 'La surveillance de la victime'],
+  ['Transmission du bilan', 'La transmission du bilan'],
+  ['Retournement à deux secouristes', 'Retournement à 2 secouristes'],
+  ['Retournement à un secouriste', 'Retournement à 1 secouriste'],
+  ['Retrait d’un casque de protection', 'Retrait du casque', 'Retrait du casque de protection'],
+  ['Libération des voies aériennes chez une victime non traumatisée', 'Libération des voies aériennes chez le non-traumatisé'],
+  ['Libération des voies aériennes chez une victime traumatisée', 'Libération des voies aériennes chez le traumatisé'],
+  ['Libération des voies aériennes chez une victime assise', 'Libération des voies aériennes en position assise'],
+  ['Évaluation de la fonction respiratoire', 'Bilan respiratoire'],
+  ['Mesure de la saturation pulsée en oxygène', 'Mesure de la saturation en oxygène', 'Oxymétrie de pouls', 'SpO2'],
+  ['Évaluation de la fonction circulatoire', 'Bilan circulatoire'],
+  ['Mesure de la pression artérielle', 'Mesure de la tension artérielle', 'Pression artérielle'],
+  ['Réaliser un électrocardiogramme', 'Réalisation d’un électrocardiogramme', 'Électrocardiogramme', 'ECG'],
+  ['Évaluation de la fonction neurologique', 'Bilan neurologique'],
+  ['Mesure de la glycémie capillaire', 'Glycémie capillaire'],
+  ['Mesure de la température', 'Prise de température'],
+  ['Recherche de lésions', 'Recherche des lésions'],
+  ['Mesure de la douleur', 'Évaluation de la douleur'],
+];
 const chapterTopics = {
   '01': {topics:attitudeTopics, image:'attitude-sujets.webp', columns:4, rows:3},
   '02': {topics:protectionTopics, image:'protection-sujets.webp', columns:2, rows:2},
   '03': {topics:hygieneTopics, image:'hygiene-sujets.webp', columns:4, rows:3},
+  '04': {topics:bilanTopics, image:'bilans-sujets.webp', columns:5, rows:5},
 };
 const home = 'revisions.html?v=interface-6';
 let session = '';
