@@ -48,9 +48,24 @@ const protectionTopics = [
   ['Dégagement d’urgence', 'Le dégagement d’urgence', 'Dégagement d\'urgence'],
   ['Sécurité sur intervention particulière', 'La sécurité sur intervention particulière'],
 ];
+const hygieneTopics = [
+  ['Accident d’exposition à un risque viral', 'Accident d’exposition au sang', 'AES'],
+  ['Risque infectieux', 'Le risque infectieux'],
+  ['Précautions standards contre le risque infectieux', 'Précautions standard contre le risque infectieux', 'Précautions standards'],
+  ['Utilisation des emballages à élimination de déchets', 'Élimination des déchets', 'Gestion des déchets'],
+  ['Lavage des mains', 'Le lavage des mains'],
+  ['Friction des mains', 'Friction hydroalcoolique des mains', 'Friction hydroalcoolique'],
+  ['Retrait des gants à usage unique', 'Retrait des gants'],
+  ['Utilisation des détergents et désinfectants', 'Détergents et désinfectants'],
+  ['Nettoyage et désinfection du matériel', 'Désinfection du matériel'],
+  ['Nettoyage et désinfection d’un véhicule ou d’un local', 'Nettoyage et désinfection des véhicules et locaux', 'Désinfection du véhicule ou du local'],
+  ['Précautions particulières contre le risque infectieux', 'Précautions particulières'],
+  ['Équipement en moyens de protection contre les agents infectieux', 'Moyens de protection contre les agents infectieux', 'Équipements de protection contre les agents infectieux'],
+];
 const chapterTopics = {
   '01': {topics:attitudeTopics, image:'attitude-sujets.webp', columns:4, rows:3},
   '02': {topics:protectionTopics, image:'protection-sujets.webp', columns:2, rows:2},
+  '03': {topics:hygieneTopics, image:'hygiene-sujets.webp', columns:4, rows:3},
 };
 const home = 'revisions.html?v=interface-6';
 let session = '';
