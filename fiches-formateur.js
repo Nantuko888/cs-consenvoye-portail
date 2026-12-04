@@ -208,6 +208,10 @@ const carryTopics = [
   ['Brancardage à trois secouristes', 'Brancardage à 3 secouristes'],
   ['Installation d’une victime dans un vecteur de transport', 'Installation dans un vecteur de transport', 'Installation dans le véhicule'],
 ];
+const specialSituationTopics = [
+  ['Situation à nombreuses victimes', 'Situation avec de nombreuses victimes', 'Nombreuses victimes', 'NOVI'],
+  ['Repérage en cas de nombreuses victimes', 'Repérage des victimes', 'Repérage en situation à nombreuses victimes'],
+];
 const chapterTopics = {
   '01': {topics:attitudeTopics, image:'attitude-sujets.webp', columns:4, rows:3},
   '02': {topics:protectionTopics, image:'protection-sujets.webp', columns:2, rows:2},
@@ -221,6 +225,8 @@ const chapterTopics = {
   '08-circonstancielles': {topics:environmentalTopics, image:'circonstancielles-sujets.webp', columns:5, rows:4},
   '09-psychique': {topics:crisisTopics, image:'souffrance-psychique-sujets.webp', columns:2, rows:2},
   '10': {topics:carryTopics, image:'relevage-sujets.webp', columns:4, rows:4},
+  '11': {topics:specialSituationTopics, image:'situations-particulieres-sujets.webp', columns:2, rows:2},
+  '11-pediatrie': {topics:childbirthTopics, image:'circonstancielles-sujets.webp', columns:5, rows:4, offset:3},
 };
 const home = 'revisions.html?v=interface-6';
 let session = '';
@@ -428,10 +434,11 @@ function chapterArt(chapter, cover = false, topicIndex = null) {
     if (!cover) image.loading = 'lazy';
   } else {
     const sheet = chapterTopics[id];
+    const tile = topicIndex + (sheet.offset || 0);
     image.style.backgroundImage = 'url("formateur-chapitres/' + sheet.image + '")';
     image.style.backgroundSize = sheet.columns * 100 + '% ' + sheet.rows * 100 + '%';
-    image.style.backgroundPosition = (topicIndex % sheet.columns) * 100 / (sheet.columns - 1) + '% ' +
-      Math.floor(topicIndex / sheet.columns) * 100 / (sheet.rows - 1) + '%';
+    image.style.backgroundPosition = (tile % sheet.columns) * 100 / (sheet.columns - 1) + '% ' +
+      Math.floor(tile / sheet.columns) * 100 / (sheet.rows - 1) + '%';
   }
   node.append(el('span', title, 'chapter-art-title'));
   node.insertAdjacentHTML('beforeend', '<svg class="chapter-pulse" viewBox="0 0 220 14" preserveAspectRatio="none"><path d="M0 9H28l5-3 5 5 6-9 5 12 4-5h167" fill="none" stroke="#e8474a" stroke-width="1.2"/></svg>');
@@ -628,12 +635,15 @@ function renderLibrary(chapter = null, family = '', subgroup = '') {
       normalize(item.famille) === normalize(family) ||
       (normalize(item.famille) === normalize(chapterTitle) &&
       (!item.sous_famille || normalize(item.sous_famille) === normalize(family)))) : chapterItems;
+    const sharedChildbirth = presetKey === '08-circonstancielles'
+      ? items.filter(item => normalize(item.famille) === 'obstetrique et pediatrie')
+      : presetKey === '11-pediatrie'
+        ? items.filter(item => chapterForFamily(item.famille)[0] === '08') : [];
     for (const [index, [title, ...aliases]] of topics.entries()) {
       const names = [title, ...aliases].map(normalize);
-      const related = presetKey === '08-circonstancielles' &&
+      const related = sharedChildbirth.length &&
         childbirthTopics.some(([childbirthTitle]) => childbirthTitle === title)
-        ? [...candidates, ...items.filter(item => normalize(item.famille) === 'obstetrique et pediatrie')]
-        : candidates;
+        ? [...candidates, ...sharedChildbirth] : candidates;
       const matching = related.filter(item => item.statut !== 'désactivé' &&
         names.includes(normalize(item.titre).trim()));
       for (const item of matching) remainingItems.delete(item);
@@ -667,18 +677,23 @@ function renderLibrary(chapter = null, family = '', subgroup = '') {
       )));
       return;
     }
-    if (chapter && !family && !query && groupedFamilies) {
-      grid.replaceChildren(...familyNames.map(name => card(
+    const presetKey = family ? chapter?.[0] + '-' + familyIds[families.indexOf(family)] : chapter?.[0];
+    const presets = chapterTopics[presetKey];
+    const showGroups = chapter && !family && !query && groupedFamilies;
+    const familyCards = showGroups ? familyNames
+      .filter(name => !presets || normalize(name) !== normalize(chapterTitle))
+      .map(name => card(
         {titre:name,illustration_id:familyBannerId(name)}, () => renderLibrary(chapter, name), 'Voir les sujets'
-      )));
+      )) : [];
+    if (showGroups && !presets) {
+      grid.replaceChildren(...familyCards);
       return;
     }
     const remainingItems = new Set(chapterItems);
-    const presetKey = family ? chapter?.[0] + '-' + familyIds[families.indexOf(family)] : chapter?.[0];
-    const presets = chapterTopics[presetKey];
     const presetCards = presets && !subgroup
       ? presetTopicCards(presetKey, presets.topics, query, remainingItems) : [];
     const matches = [...remainingItems].filter(item => (!family || item.famille === family) &&
+      (!showGroups || normalize(item.famille) === normalize(chapterTitle)) &&
       (!subgroup || item.sous_famille === subgroup) && item.statut !== 'désactivé' &&
       normalize([item.titre,item.famille,item.sous_famille].join(' ')).includes(query));
     const topics = new Map();
@@ -691,7 +706,7 @@ function renderLibrary(chapter = null, family = '', subgroup = '') {
         if (!topics.has(key) || item.statut === 'publié') topics.set(key,item);
       }
     }
-    const controls = [...presetCards];
+    const controls = [...presetCards, ...familyCards];
     for (const name of groups) controls.push(card(
       {titre:name,illustration_id:familyBannerId(family)}, () => renderLibrary(chapter, family, name),
       'Voir les sujets', familyBannerId(family) ? null : chapterArt([chapter[0],name])
