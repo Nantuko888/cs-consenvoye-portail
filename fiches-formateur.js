@@ -29,6 +29,19 @@ const chapters = [
   ['12', 'Divers'],
   ['13', 'Formations'],
 ];
+const attitudeTopics = [
+  ['Citoyen de sécurité civile', 'Le citoyen de sécurité civile'],
+  ['Enjeux et principes du secours', 'Enjeux et principes'],
+  ['Attitude du secouriste', 'Attitude et comportement du secouriste'],
+  ['Premier contact avec la victime', 'L’abord relationnel en pratique', 'Abord relationnel en pratique'],
+  ['Relation avec l’enfant', 'Intervenir auprès d’un enfant'],
+  ['Préservation du potentiel mental', 'Préservation du potentiel mental du secouriste'],
+  ['Repérage de l’impact psychologique', 'Évaluation de l’impact psychologique'],
+  ['Stabilisation de la victime en détresse psychologique', 'Stabiliser l’état psycho-physiologique d’une victime'],
+  ['Écoute active', 'L’écoute active'],
+  ['Respiration contrôlée', 'La respiration contrôlée'],
+  ['Gestion de l’attention', 'La focalisation et la défocalisation attentionnelle', 'Focalisation/défocalisation attentionnelle'],
+];
 const home = 'revisions.html?v=interface-6';
 let session = '';
 let summaries = null;
@@ -421,6 +434,29 @@ function renderLibrary(chapter = null, family = '', subgroup = '') {
     detail(item, () => renderLibrary(chapter, family, subgroup));
   }
 
+  function attitudeCards(query, remainingItems) {
+    const cards = [];
+    for (const [title, ...aliases] of attitudeTopics) {
+      const names = [title, ...aliases].map(normalize);
+      const matching = chapterItems.filter(item => item.statut !== 'désactivé' &&
+        names.includes(normalize(item.titre).trim()));
+      for (const item of matching) remainingItems.delete(item);
+      if (!names.some(name => name.includes(query)) &&
+          !normalize(chapterTitle).includes(query)) continue;
+      const item = matching.find(item => item.statut === 'publié') || matching[0];
+      function open() {
+        if (item) return openSubject(item);
+        const returnToChapter = () => renderLibrary(chapter);
+        heading(title, returnToChapter, button('Gestion', () => manage(open), 'primary'));
+        const panel = el('div', undefined, 'panel');
+        panel.append(el('p', 'Fiche à importer depuis la gestion du chapitre.'));
+        root.append(panel);
+      }
+      cards.push(card({...item,titre:title}, open, item ? 'Ouvrir la fiche' : 'Fiche à importer'));
+    }
+    return cards;
+  }
+
   function display() {
     for (const art of grid.querySelectorAll('.art')) previewObserver?.unobserve(art);
     grid.className = 'cards' + (mode === 'list' ? ' list' : '');
@@ -438,7 +474,10 @@ function renderLibrary(chapter = null, family = '', subgroup = '') {
       )));
       return;
     }
-    const matches = chapterItems.filter(item => (!family || item.famille === family) &&
+    const remainingItems = new Set(chapterItems);
+    const presetCards = chapter?.[0] === '01' && !family && !subgroup
+      ? attitudeCards(query, remainingItems) : [];
+    const matches = [...remainingItems].filter(item => (!family || item.famille === family) &&
       (!subgroup || item.sous_famille === subgroup) && item.statut !== 'désactivé' &&
       normalize([item.titre,item.famille,item.sous_famille].join(' ')).includes(query));
     const topics = new Map();
@@ -451,7 +490,8 @@ function renderLibrary(chapter = null, family = '', subgroup = '') {
         if (!topics.has(key) || item.statut === 'publié') topics.set(key,item);
       }
     }
-    const controls = [...groups].map(name => card(
+    const controls = [...presetCards];
+    for (const name of groups) controls.push(card(
       {titre:name,illustration_id:familyBannerId(family)}, () => renderLibrary(chapter, family, name), 'Voir les sujets'
     ));
     const ordered = [...topics.values()].sort((a,b) =>
