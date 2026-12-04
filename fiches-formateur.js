@@ -36,7 +36,10 @@ function el(tag, text, className) {
 function button(label, action, className) {
   const node = el('button', label, className);
   node.type = 'button';
-  node.addEventListener('click', action);
+  node.addEventListener('click', event => {
+    if (event.isTrusted && typeof navigator.vibrate === 'function') navigator.vibrate(15);
+    action.call(node, event);
+  });
   return node;
 }
 
