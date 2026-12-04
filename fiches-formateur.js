@@ -136,6 +136,33 @@ const malaiseTopics = [
   ['Hypoglycémie', 'Malaise hypoglycémique', 'Malaise hypoglycémique chez le diabétique'],
   ['Réaction allergique grave', 'Anaphylaxie', 'Réaction anaphylactique'],
 ];
+const traumaTopics = [
+  ['Plaie', 'Plaies'],
+  ['Pansement', 'Pose d’un pansement'],
+  ['Maintien d’un pansement', 'Fixation d’un pansement'],
+  ['Emballage au moyen d’un pansement stérile', 'Emballage avec un pansement stérile'],
+  ['Amputation ou arrachement complet d’une partie du corps', 'Amputation et arrachement complet d’une partie du corps', 'Amputation traumatique'],
+  ['Conditionner une partie du corps amputée ou arrachée', 'Conditionnement d’une partie du corps amputée ou arrachée'],
+  ['Traumatisme de l’abdomen', 'Traumatisme abdominal'],
+  ['Traumatisme du thorax', 'Traumatisme thoracique'],
+  ['Traumatisme de la face et de la face antérieure du cou', 'Traumatisme de la face et du cou'],
+  ['Traumatisme des membres', 'Traumatismes des membres'],
+  ['Application de froid', 'Application du froid'],
+  ['Immobilisation d’un membre supérieur au moyen d’écharpes', 'Immobilisation d’un membre supérieur avec des écharpes'],
+  ['Réalignement de membre', 'Réalignement d’un membre'],
+  ['Immobilisation d’un membre au moyen d’une attelle à dépression', 'Attelle à dépression'],
+  ['Immobilisation d’un membre au moyen d’une attelle modulable', 'Attelle modulable'],
+  ['Immobilisation d’un membre inférieur au moyen d’une attelle à traction', 'Attelle à traction'],
+  ['Traumatisme du dos et du cou', 'Traumatisme du rachis'],
+  ['Maintien de la tête en position neutre', 'Maintien tête en position neutre'],
+  ['Pose d’un collier cervical', 'Collier cervical'],
+  ['Pose de l’attelle cervico-thoracique', 'Attelle cervico-thoracique'],
+  ['Immobilisation générale sur un plan dur', 'Immobilisation sur un plan dur', 'Plan dur'],
+  ['Immobilisation générale sur un matelas à dépression', 'Immobilisation sur un matelas à dépression', 'Matelas à dépression'],
+  ['Traumatisme du crâne', 'Traumatisme crânien'],
+  ['Traumatisme du bassin', 'Traumatisme pelvien'],
+  ['Contention pelvienne', 'Ceinture pelvienne'],
+];
 const chapterTopics = {
   '01': {topics:attitudeTopics, image:'attitude-sujets.webp', columns:4, rows:3},
   '02': {topics:protectionTopics, image:'protection-sujets.webp', columns:2, rows:2},
@@ -145,6 +172,7 @@ const chapterTopics = {
   '05-respiratoires': {topics:respirationTopics, image:'urgences-respiratoires.webp', columns:4, rows:3},
   '05-neurologiques': {topics:neurologyTopics, image:'urgences-neurologiques.webp', columns:3, rows:2},
   '06': {topics:malaiseTopics, image:'malaises-sujets.webp', columns:4, rows:3},
+  '07-traumatismes': {topics:traumaTopics, image:'traumatismes-sujets.webp', columns:5, rows:5},
 };
 const home = 'revisions.html?v=interface-6';
 let session = '';
