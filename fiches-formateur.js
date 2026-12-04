@@ -42,6 +42,16 @@ const attitudeTopics = [
   ['Respiration contrôlée', 'La respiration contrôlée'],
   ['Gestion de l’attention', 'La focalisation et la défocalisation attentionnelle', 'Focalisation/défocalisation attentionnelle'],
 ];
+const protectionTopics = [
+  ['Équipement de protection individuelle', 'Les équipements de protection individuelle', 'Équipements de protection individuelle', 'EPI'],
+  ['Sécurité sur intervention', 'La sécurité sur intervention'],
+  ['Dégagement d’urgence', 'Le dégagement d’urgence', 'Dégagement d\'urgence'],
+  ['Sécurité sur intervention particulière', 'La sécurité sur intervention particulière'],
+];
+const chapterTopics = {
+  '01': {topics:attitudeTopics, image:'attitude-sujets.webp', columns:4, rows:3},
+  '02': {topics:protectionTopics, image:'protection-sujets.webp', columns:2, rows:2},
+};
 const home = 'revisions.html?v=interface-6';
 let session = '';
 let summaries = null;
@@ -241,14 +251,17 @@ function chapterArt(chapter, cover = false, topicIndex = null) {
   const [id, title] = chapter;
   const node = el('span', undefined, cover ? 'chapter-art chapter-cover' : 'chapter-art chapter-tile');
   node.setAttribute('aria-hidden', 'true');
-  const image = topicIndex === null ? el('img') : el('span', undefined, 'attitude-topic-image');
+  const image = topicIndex === null ? el('img') : el('span', undefined, 'chapter-topic-image');
   if (topicIndex === null) {
     image.src = 'formateur-chapitres/' + id + '.webp';
     image.alt = '';
     if (!cover) image.loading = 'lazy';
   } else {
-    image.style.backgroundPosition = (topicIndex % 4) * 100 / 3 + '% ' +
-      Math.floor(topicIndex / 4) * 50 + '%';
+    const sheet = chapterTopics[id];
+    image.style.backgroundImage = 'url("formateur-chapitres/' + sheet.image + '")';
+    image.style.backgroundSize = sheet.columns * 100 + '% ' + sheet.rows * 100 + '%';
+    image.style.backgroundPosition = (topicIndex % sheet.columns) * 100 / (sheet.columns - 1) + '% ' +
+      Math.floor(topicIndex / sheet.columns) * 100 / (sheet.rows - 1) + '%';
   }
   node.append(el('span', title, 'chapter-art-title'));
   node.insertAdjacentHTML('beforeend', '<svg class="chapter-pulse" viewBox="0 0 220 14" preserveAspectRatio="none"><path d="M0 9H28l5-3 5 5 6-9 5 12 4-5h167" fill="none" stroke="#e8474a" stroke-width="1.2"/></svg>');
@@ -439,9 +452,9 @@ function renderLibrary(chapter = null, family = '', subgroup = '') {
     detail(item, () => renderLibrary(chapter, family, subgroup));
   }
 
-  function attitudeCards(query, remainingItems) {
+  function presetTopicCards(topics, query, remainingItems) {
     const cards = [];
-    for (const [index, [title, ...aliases]] of attitudeTopics.entries()) {
+    for (const [index, [title, ...aliases]] of topics.entries()) {
       const names = [title, ...aliases].map(normalize);
       const matching = chapterItems.filter(item => item.statut !== 'désactivé' &&
         names.includes(normalize(item.titre).trim()));
@@ -482,8 +495,9 @@ function renderLibrary(chapter = null, family = '', subgroup = '') {
       return;
     }
     const remainingItems = new Set(chapterItems);
-    const presetCards = chapter?.[0] === '01' && !family && !subgroup
-      ? attitudeCards(query, remainingItems) : [];
+    const presets = chapterTopics[chapter?.[0]];
+    const presetCards = presets && !family && !subgroup
+      ? presetTopicCards(presets.topics, query, remainingItems) : [];
     const matches = [...remainingItems].filter(item => (!family || item.famille === family) &&
       (!subgroup || item.sous_famille === subgroup) && item.statut !== 'désactivé' &&
       normalize([item.titre,item.famille,item.sous_famille].join(' ')).includes(query));
