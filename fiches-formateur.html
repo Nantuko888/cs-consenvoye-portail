@@ -11,11 +11,22 @@
 @media(min-width:900px){.cards{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:350px){.cards{grid-template-columns:1fr}}
 .cards.list{grid-template-columns:1fr}
+.chapter-art{position:relative;display:flex;align-items:center;isolation:isolate;overflow:hidden;width:100%;min-height:84px;aspect-ratio:3.85;background:radial-gradient(ellipse at 77% 55%,#14324a,transparent 55%),#071928}
+.chapter-art img{position:absolute;height:145%;width:63%;object-fit:contain;right:3%;top:-22%;z-index:-1;mask-image:radial-gradient(ellipse,#000 38%,transparent 73%)}
+.chapter-art::before{content:'';position:absolute;left:8%;top:23%;height:42%;width:4px;background:#ff3540;transform:skew(-14deg);box-shadow:0 0 8px #f435416e}
+.chapter-pulse{position:absolute;left:8%;bottom:16%;width:37%;height:13%}
+.chapter-cover{border:1px solid #455e78;border-radius:12px;margin:0 0 11px;aspect-ratio:6.72;min-height:96px}
+.chapter-cover img{width:50%;height:220%;top:-60%;right:0}
+.chapter-cover::before{left:3.75%;width:5px}
+.chapter-cover .chapter-pulse{left:6.8%;width:50%}
+.chapter-art-title{width:65%;padding:0 3% 12px 7%;font-size:clamp(1.05rem,3.8vw,2.4rem);font-weight:760;font-style:italic;line-height:1.04;overflow-wrap:anywhere;text-shadow:0 2px 5px #000b}
+.list .chapter-art{flex:none;width:clamp(112px,28vw,230px);min-height:58px}
 .fiche-card{display:flex;flex-direction:column;text-align:left;width:100%;padding:0;overflow:hidden;border-color:#7594b3}
 .fiche-card .art{width:100%;background:radial-gradient(ellipse at 70% 20%,#2b649c,transparent 58%),linear-gradient(134deg,#112e49,#061427);border-radius:0;min-height:84px;display:grid;place-items:center}
 .fiche-card .art svg{width:35px;height:35px;color:#c5e0ff}
 .fiche-card .label{flex:1;width:100%;padding:8px 11px;background:linear-gradient(135deg,#9d111d,#5c1119);color:white;overflow-wrap:anywhere}
 .fiche-card .label small{display:block;color:#ffdddd}
+.fiche-card:has(.chapter-art) .label{min-height:53px;display:flex;align-items:center}
 .list .fiche-card{flex-direction:row;align-items:stretch}
 .list .fiche-card .art{width:clamp(112px,28vw,230px);min-height:58px;flex:none}
 .list .fiche-card .label{display:flex;flex-direction:column;justify-content:center}
@@ -64,5 +75,5 @@ form textarea{min-height:86px}
 <p id="status" class="status" role="status"></p>
 <div id="app"></div></main>
 <script src="formateur-api.js?v=3"></script>
-<script src="fiches-formateur.js?v=13"></script>
+<script src="fiches-formateur.js?v=14"></script>
 </body></html>

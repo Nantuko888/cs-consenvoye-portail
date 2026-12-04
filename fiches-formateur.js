@@ -14,6 +14,21 @@ const families = [
   'Obstétrique et pédiatrie', 'Souffrance psychique'
 ];
 const familyIds = ['circulatoires','respiratoires','neurologiques','malaises','traumatismes','brulures','circonstancielles','pediatrie','psychique'];
+const chapters = [
+  ['01', 'Attitude et comportement'],
+  ['02', 'Protection et sécurité'],
+  ['03', 'Hygiène et asepsie'],
+  ['04', 'Bilans'],
+  ['05', 'Urgences vitales', 'Détresses circulatoires', 'Détresses respiratoires', 'Détresses neurologiques'],
+  ['06', 'Malaises et pathologies'],
+  ['07', 'Traumatismes', 'Brûlures'],
+  ['08', 'Atteintes circonstancielles et environnementales', 'Atteintes circonstancielles'],
+  ['09', 'Souffrance psychique et comportements inhabituels', 'Souffrance psychique'],
+  ['10', 'Relevage et brancardage'],
+  ['11', 'Situations particulières', 'Obstétrique et pédiatrie'],
+  ['12', 'Divers'],
+  ['13', 'Formations'],
+];
 const home = 'revisions.html?v=interface-6';
 let session = '';
 let summaries = null;
@@ -53,7 +68,7 @@ const visitId = String(Date.now());
 let backAction = returnToMenu;
 let depth = 0;
 let restoringScreen = false;
-let currentTitle = '';
+let currentScreen = '';
 
 history.replaceState({...history.state, ficheVisit:visitId, ficheDepth:0}, '');
 window.addEventListener('popstate', event => {
@@ -69,11 +84,11 @@ function openScreen(back) {
   backAction = back;
 }
 
-function heading(title, back, action) {
-  if (!restoringScreen && currentTitle && title !== currentTitle) openScreen(back);
+function heading(title, back, action, screen = title) {
+  if (!restoringScreen && currentScreen && screen !== currentScreen) openScreen(back);
   backAction = back;
   restoringScreen = false;
-  currentTitle = title;
+  currentScreen = screen;
   const header = row(button('← Retour', () => depth ? history.back() : back()), el('h2', title));
   header.classList.add('module-head');
   if (action) header.append(action);
@@ -209,6 +224,29 @@ function banner(id,isFamily=false) {
   return node;
 }
 
+function chapterArt(chapter, cover = false) {
+  const [id, title] = chapter;
+  const node = el('span', undefined, cover ? 'chapter-art chapter-cover' : 'chapter-art');
+  node.setAttribute('aria-hidden', 'true');
+  const image = el('img');
+  image.src = 'formateur-chapitres/' + id + '.webp';
+  image.alt = '';
+  if (!cover) image.loading = 'lazy';
+  if (cover) node.append(el('span', title, 'chapter-art-title'));
+  node.insertAdjacentHTML('beforeend', '<svg class="chapter-pulse" viewBox="0 0 220 14" preserveAspectRatio="none"><path d="M0 9H28l5-3 5 5 6-9 5 12 4-5h167" fill="none" stroke="#e8474a" stroke-width="1.2"/></svg>');
+  node.append(image);
+  return node;
+}
+
+function hypoglycemiaImage(item) {
+  if (normalize(item.titre) !== 'hypoglycemie' ||
+      normalize(item.famille) !== 'malaises et pathologies') return null;
+  const image = el('img');
+  image.src = 'formateur-chapitres/hypoglycemie.webp';
+  image.alt = '';
+  return image;
+}
+
 function art(illustrationId) {
   const node = el('span', undefined, 'art');
   node.setAttribute('aria-hidden', 'true');
@@ -217,11 +255,17 @@ function art(illustrationId) {
   return node;
 }
 
-function card(item, action, secondary) {
+function card(item, action, secondary, illustration = null) {
   const node = button('', action, 'fiche-card');
   const label = el('span', undefined, 'label');
-  label.append(el('strong', item.titre), el('small', secondary || item.famille));
-  node.append(art(item.illustration_id), label);
+  label.append(el('strong', item.titre));
+  if (secondary) label.append(el('small', secondary));
+  const image = item.illustration_id ? null : hypoglycemiaImage(item);
+  if (image && !illustration) {
+    illustration = el('span', undefined, 'art has-image');
+    illustration.append(image);
+  }
+  node.append(illustration || art(item.illustration_id), label);
   return node;
 }
 
@@ -321,6 +365,12 @@ function familyBannerId(family) {
   return id ? 'famille-' + id : '';
 }
 
+function chapterForFamily(family) {
+  const name = normalize(family || '');
+  return chapters.find(([, ...names]) => names.some(title => normalize(title) === name)) ||
+    chapters[11];
+}
+
 function loadReading(item) {
   if (!reading.has(item.id)) {
     const request = call('detail',{id:item.id}).catch(error => {
@@ -332,15 +382,23 @@ function loadReading(item) {
   return reading.get(item.id);
 }
 
-function renderLibrary(family = '', subgroup = '') {
+function renderLibrary(chapter = null, family = '', subgroup = '') {
   const items = summaries || [];
-  const familyNames = [...new Set([...families, ...items.map(item => item.famille).filter(Boolean)])];
-  const back = subgroup ? () => renderLibrary(family) : family ? library : returnToMenu;
-  heading(subgroup || family || 'Fiches formateur', back, button('Gestion', manage, 'primary'));
+  const chapterItems = chapter ? items.filter(item => chapterForFamily(item.famille) === chapter) : items;
+  const familyNames = chapter ? [...new Set([...families, ...chapterItems
+    .filter(item => item.statut !== 'désactivé').map(item => item.famille)]
+    .filter(name => name && chapterForFamily(name) === chapter))] : [];
+  const chapterTitle = chapter?.[1];
+  const groupedFamilies = familyNames.some(name => normalize(name) !== normalize(chapterTitle));
+  const back = subgroup ? () => renderLibrary(chapter, family) :
+    family ? () => renderLibrary(chapter) : chapter ? library : returnToMenu;
+  heading(subgroup || family || chapterTitle || 'Les 13 chapitres', back,
+    button('Gestion', () => manage(() => renderLibrary(chapter, family, subgroup)), 'primary'),
+    JSON.stringify([chapter?.[0], family, subgroup]));
   statusLine.textContent = '';
-  const familyCover = family && !subgroup && familyBannerId(family)
-    ? banner(familyBannerId(family),true) : null;
+  const familyCover = family && familyBannerId(family) ? banner(familyBannerId(family),true) : null;
   if (familyCover) root.append(familyCover);
+  else if (chapter) root.append(chapterArt(chapter, true));
 
   const search = el('input');
   search.type = 'search';
@@ -360,7 +418,7 @@ function renderLibrary(family = '', subgroup = '') {
   root.append(search,switcher,grid);
 
   function openSubject(item) {
-    detail(item, () => renderLibrary(family,subgroup));
+    detail(item, () => renderLibrary(chapter, family, subgroup));
   }
 
   function display() {
@@ -368,19 +426,25 @@ function renderLibrary(family = '', subgroup = '') {
     grid.className = 'cards' + (mode === 'list' ? ' list' : '');
     for (const [view,control] of views) control.setAttribute('aria-pressed',String(mode===view));
     const query = normalize(search.value.trim());
-    if (!family && !query) {
-      grid.replaceChildren(...familyNames.map(name => card(
-        {titre:name,illustration_id:familyBannerId(name)}, () => renderLibrary(name), 'Voir les sujets'
+    if (!chapter && !query) {
+      grid.replaceChildren(...chapters.map(entry => card(
+        {titre:entry[1]}, () => renderLibrary(entry), '', chapterArt(entry)
       )));
       return;
     }
-    const matches = items.filter(item => (!family || item.famille === family) &&
+    if (chapter && !family && !query && groupedFamilies) {
+      grid.replaceChildren(...familyNames.map(name => card(
+        {titre:name,illustration_id:familyBannerId(name)}, () => renderLibrary(chapter, name), 'Voir les sujets'
+      )));
+      return;
+    }
+    const matches = chapterItems.filter(item => (!family || item.famille === family) &&
       (!subgroup || item.sous_famille === subgroup) && item.statut !== 'désactivé' &&
       normalize([item.titre,item.famille,item.sous_famille].join(' ')).includes(query));
     const topics = new Map();
     const groups = new Set();
     for (const item of matches) {
-      if (family && !subgroup && !query && item.sous_famille) {
+      if (chapter && !subgroup && !query && item.sous_famille) {
         groups.add(item.sous_famille);
       } else {
         const key = item.illustration_id || normalize(item.famille + '/' + item.titre);
@@ -388,7 +452,7 @@ function renderLibrary(family = '', subgroup = '') {
       }
     }
     const controls = [...groups].map(name => card(
-      {titre:name,illustration_id:familyBannerId(family)}, () => renderLibrary(family,name), 'Voir les sujets'
+      {titre:name,illustration_id:familyBannerId(family)}, () => renderLibrary(chapter, family, name), 'Voir les sujets'
     ));
     const ordered = [...topics.values()].sort((a,b) =>
       (a.illustration_id || a.titre).localeCompare(b.illustration_id || b.titre,'fr'));
@@ -401,26 +465,26 @@ function renderLibrary(family = '', subgroup = '') {
 
   search.addEventListener('input',display);
   display();
-  if (family) {
+  if (chapter) {
     const firstPreviews = [...grid.querySelectorAll('.art[data-preview-id]')].slice(0,4);
     if (familyCover) firstPreviews.unshift(familyCover);
     for (const preview of firstPreviews) {
       previewObserver?.unobserve(preview);
       queuePreview(preview);
     }
-    items.filter(item => item.famille === family && item.statut === 'publié' &&
+    chapterItems.filter(item => (!family || item.famille === family) && item.statut === 'publié' &&
       (!subgroup || item.sous_famille === subgroup))
       .slice(0,2).forEach(item => loadReading(item).catch(() => {}));
   }
 }
 
-function manage() {
-  return task(renderManage);
+function manage(back = library) {
+  return task(() => renderManage(back));
 }
 
-async function renderManage() {
+async function renderManage(back) {
   const items = await loadSummaries();
-  heading('Gestion des fiches', library);
+  heading('Gestion des fiches', back);
   const createImport = filePicker('Importer une fiche', file => task(async () => {
     const data = await readFicheFile(file, true);
     renderEdit(null, '', '', manage, data);
@@ -695,7 +759,8 @@ function renderEdit(old, id, illustrationId, back, imported = null) {
   family.required = true;
   const illustration = select('Illustration', [], '');
   function fillChoices(currentFamily = family.value, currentIllustration = illustration.value) {
-    const options = [...new Set([...families, ...illustrations.map(item => item.famille), old?.famille, currentFamily].filter(Boolean))];
+    const options = [...new Set([...chapters.map(([, title]) => title), ...families,
+      ...illustrations.map(item => item.famille), old?.famille, currentFamily].filter(Boolean))];
     family.replaceChildren(...select('Famille', [['','Choisir une famille'], ...options.map(value => [value,value])],currentFamily).children);
     family.value = currentFamily;
     const illustrationOptions = [['','Sans illustration'],...illustrations.map(item => [item.id,item.titre])];
@@ -895,6 +960,13 @@ async function detail(summary,back) {
   statusLine.textContent = '';
   const paper = el('article',undefined,'paper');
   if (summary.illustration_id) paper.append(banner(summary.illustration_id));
+  else {
+    const image = hypoglycemiaImage(summary);
+    if (image) {
+      image.className = 'fiche-bandeau';
+      paper.append(image);
+    }
+  }
   root.append(paper);
   try {
     const item = summary.statut === 'publié' ? await loadReading(summary) :
