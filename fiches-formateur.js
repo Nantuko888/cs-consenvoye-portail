@@ -662,11 +662,19 @@ function renderLibrary(chapter = null, family = '', subgroup = '') {
           !normalize(chapterTitle).includes(query)) continue;
       const item = matching.find(item => item.statut === 'publié') || matching[0];
       function open() {
-        if (item) return openSubject(item);
-        const returnToChapter = () => renderLibrary(chapter, family);
+        const targetFamily = family || chapterTitle;
+        const saved = item || summaries?.find(entry => entry.statut !== 'désactivé' &&
+          normalize(entry.famille) === normalize(targetFamily) &&
+          normalize(entry.titre) === normalize(title));
+        if (saved) return openSubject(saved);
+        const returnToChapter = () => renderLibrary(chapter, family, subgroup);
         heading(title, returnToChapter, button('Gestion', () => manage(open), 'primary'));
         const panel = el('div', undefined, 'panel');
-        panel.append(el('p', 'Fiche à importer depuis la gestion du chapitre.'));
+        panel.append(filePicker('Importer dans cette fiche', file => task(async () => {
+          const data = await readFicheFile(file, true);
+          const imported = importForSubject(data, title, aliases, targetFamily, chapterTitle, subgroup);
+          renderEdit(null, '', '', open, imported, true);
+        })));
         root.append(panel);
       }
       const illustration = item?.illustration_id ? null : chapterArt([presetKey,title], false, index);
@@ -1006,6 +1014,17 @@ async function readFicheFile(file, complete) {
   return data;
 }
 
+function importForSubject(data, title, aliases, family, chapterTitle, subgroup) {
+  const match = value => normalize(value).replace(/[‘’]/g, "'");
+  if (![title, ...aliases].map(match).includes(match(data.titre))) {
+    throw Error('Ce fichier correspond à « ' + data.titre + ' ». Choisis le fichier de « ' + title + ' ».');
+  }
+  if (![family, chapterTitle].map(match).includes(match(data.famille))) {
+    throw Error('Le fichier « ' + data.titre + ' » appartient à la famille « ' + data.famille + ' ».');
+  }
+  return {...data, titre:title, famille:family, sous_famille:subgroup};
+}
+
 function edit(id = '', illustrationId = '', back = manage) {
   return task(async () => {
     const old = id ? await call('edit', {id}) : null;
@@ -1013,9 +1032,10 @@ function edit(id = '', illustrationId = '', back = manage) {
   });
 }
 
-function renderEdit(old, id, illustrationId, back, imported = null) {
+function renderEdit(old, id, illustrationId, back, imported = null, fromSubject = false) {
   let illustrations = illustrationsCache || [];
-  heading(old ? 'Modifier la fiche' : 'Créer une fiche', back, button('Aperçu de la fiche',openPreview));
+  heading(old ? 'Modifier la fiche' : fromSubject ? 'Importer · ' + imported.titre : 'Créer une fiche',
+    back, button('Aperçu de la fiche',openPreview));
   const form = el('form');
   const title = el('input');
   const sub = el('input');
@@ -1040,6 +1060,7 @@ function renderEdit(old, id, illustrationId, back, imported = null) {
     illustration.value = currentIllustration;
   }
   function useIllustration() {
+    if (fromSubject) return;
     const item = illustrations.find(entry => entry.id === illustration.value);
     if (!item) return;
     title.value = item.titre;
@@ -1121,6 +1142,11 @@ function renderEdit(old, id, illustrationId, back, imported = null) {
   if (imported) {
     form.prepend(importFeedback);
     applyImport(imported, true);
+    if (fromSubject) {
+      title.readOnly = true;
+      family.disabled = true;
+      sub.readOnly = true;
+    }
   }
 
   function openPreview() {
