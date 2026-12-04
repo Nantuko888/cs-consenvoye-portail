@@ -226,13 +226,13 @@ function banner(id,isFamily=false) {
 
 function chapterArt(chapter, cover = false) {
   const [id, title] = chapter;
-  const node = el('span', undefined, cover ? 'chapter-art chapter-cover' : 'chapter-art');
+  const node = el('span', undefined, cover ? 'chapter-art chapter-cover' : 'chapter-art chapter-tile');
   node.setAttribute('aria-hidden', 'true');
   const image = el('img');
   image.src = 'formateur-chapitres/' + id + '.webp';
   image.alt = '';
   if (!cover) image.loading = 'lazy';
-  if (cover) node.append(el('span', title, 'chapter-art-title'));
+  node.append(el('span', title, 'chapter-art-title'));
   node.insertAdjacentHTML('beforeend', '<svg class="chapter-pulse" viewBox="0 0 220 14" preserveAspectRatio="none"><path d="M0 9H28l5-3 5 5 6-9 5 12 4-5h167" fill="none" stroke="#e8474a" stroke-width="1.2"/></svg>');
   node.append(image);
   return node;
