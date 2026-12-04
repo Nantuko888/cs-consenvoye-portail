@@ -87,11 +87,51 @@ const bilanTopics = [
   ['Recherche de lésions', 'Recherche des lésions'],
   ['Mesure de la douleur', 'Évaluation de la douleur'],
 ];
+const circulationTopics = [
+  ['Hémorragies externes', 'Hémorragie externe'],
+  ['Hémorragies extériorisées', 'Hémorragie extériorisée'],
+  ['Compression manuelle', 'Compression directe'],
+  ['Pansement compressif'],
+  ['Garrot', 'Pose d’un garrot'],
+  ['Gaze imbibée de substance hémostatique', 'Gaze hémostatique'],
+  ['Techniques de réchauffement d’une victime', 'Réchauffement d’une victime'],
+  ['Arrêt cardiaque', 'Arrêt cardio-respiratoire', 'ACR'],
+  ['Arrêt cardiaque en équipe'],
+  ['Arrêt cardiaque en sauveteur isolé', 'Arrêt cardiaque seul'],
+  ['Compressions thoraciques', 'Massage cardiaque'],
+  ['Utilisation d’un défibrillateur automatisé externe', 'Défibrillateur automatisé externe', 'DAE'],
+  ['Détresse circulatoire'],
+];
+const respirationTopics = [
+  ['La bouteille d’oxygène', 'Bouteille d’oxygène'],
+  ['Administration d’oxygène par inhalation', 'Oxygénothérapie par inhalation'],
+  ['Obstruction des voies aériennes', 'Obstruction des voies aériennes par un corps étranger', 'Étouffement'],
+  ['Désobstruction par des claques dans le dos', 'Claques dans le dos'],
+  ['Désobstruction par des compressions abdominales', 'Compressions abdominales'],
+  ['Désobstruction par des compressions thoraciques'],
+  ['Ventilation artificielle par un insufflateur manuel', 'Ventilation au BAVU', 'BAVU'],
+  ['Ventilation artificielle par une méthode orale', 'Ventilation par une méthode orale'],
+  ['Administration d’oxygène par insufflation', 'Oxygénothérapie par insufflation'],
+  ['Mise en place d’une canule oropharyngée', 'Canule oropharyngée'],
+  ['Aspiration de mucosité', 'Aspiration de mucosités', 'Aspiration des mucosités'],
+  ['Détresse respiratoire'],
+];
+const neurologyTopics = [
+  ['Perte de connaissance', 'Inconscience'],
+  ['Perte de connaissance en équipe', 'Inconscience en équipe'],
+  ['Perte de connaissance en sauveteur isolé', 'Inconscience en sauveteur isolé'],
+  ['Position latérale de sécurité à deux secouristes', 'PLS à 2 secouristes', 'PLS à deux secouristes'],
+  ['Position latérale de sécurité à un secouriste', 'PLS à 1 secouriste', 'PLS à un secouriste'],
+  ['Détresse neurologique'],
+];
 const chapterTopics = {
   '01': {topics:attitudeTopics, image:'attitude-sujets.webp', columns:4, rows:3},
   '02': {topics:protectionTopics, image:'protection-sujets.webp', columns:2, rows:2},
   '03': {topics:hygieneTopics, image:'hygiene-sujets.webp', columns:4, rows:3},
   '04': {topics:bilanTopics, image:'bilans-sujets.webp', columns:5, rows:5},
+  '05-circulatoires': {topics:circulationTopics, image:'urgences-circulatoires.webp', columns:4, rows:4},
+  '05-respiratoires': {topics:respirationTopics, image:'urgences-respiratoires.webp', columns:4, rows:3},
+  '05-neurologiques': {topics:neurologyTopics, image:'urgences-neurologiques.webp', columns:3, rows:2},
 };
 const home = 'revisions.html?v=interface-6';
 let session = '';
@@ -493,11 +533,15 @@ function renderLibrary(chapter = null, family = '', subgroup = '') {
     detail(item, () => renderLibrary(chapter, family, subgroup));
   }
 
-  function presetTopicCards(topics, query, remainingItems) {
+  function presetTopicCards(presetKey, topics, query, remainingItems) {
     const cards = [];
+    const candidates = family ? chapterItems.filter(item =>
+      normalize(item.famille) === normalize(family) ||
+      (normalize(item.famille) === normalize(chapterTitle) &&
+      (!item.sous_famille || normalize(item.sous_famille) === normalize(family)))) : chapterItems;
     for (const [index, [title, ...aliases]] of topics.entries()) {
       const names = [title, ...aliases].map(normalize);
-      const matching = chapterItems.filter(item => item.statut !== 'désactivé' &&
+      const matching = candidates.filter(item => item.statut !== 'désactivé' &&
         names.includes(normalize(item.titre).trim()));
       for (const item of matching) remainingItems.delete(item);
       if (!names.some(name => name.includes(query)) &&
@@ -505,13 +549,13 @@ function renderLibrary(chapter = null, family = '', subgroup = '') {
       const item = matching.find(item => item.statut === 'publié') || matching[0];
       function open() {
         if (item) return openSubject(item);
-        const returnToChapter = () => renderLibrary(chapter);
+        const returnToChapter = () => renderLibrary(chapter, family);
         heading(title, returnToChapter, button('Gestion', () => manage(open), 'primary'));
         const panel = el('div', undefined, 'panel');
         panel.append(el('p', 'Fiche à importer depuis la gestion du chapitre.'));
         root.append(panel);
       }
-      const illustration = item?.illustration_id ? null : chapterArt([chapter[0],title], false, index);
+      const illustration = item?.illustration_id ? null : chapterArt([presetKey,title], false, index);
       cards.push(card({...item,titre:title}, open, item ? 'Ouvrir la fiche' : 'Fiche à importer',
         illustration));
     }
@@ -536,9 +580,10 @@ function renderLibrary(chapter = null, family = '', subgroup = '') {
       return;
     }
     const remainingItems = new Set(chapterItems);
-    const presets = chapterTopics[chapter?.[0]];
-    const presetCards = presets && !family && !subgroup
-      ? presetTopicCards(presets.topics, query, remainingItems) : [];
+    const presetKey = family ? chapter?.[0] + '-' + familyIds[families.indexOf(family)] : chapter?.[0];
+    const presets = chapterTopics[presetKey];
+    const presetCards = presets && !subgroup
+      ? presetTopicCards(presetKey, presets.topics, query, remainingItems) : [];
     const matches = [...remainingItems].filter(item => (!family || item.famille === family) &&
       (!subgroup || item.sous_famille === subgroup) && item.statut !== 'désactivé' &&
       normalize([item.titre,item.famille,item.sous_famille].join(' ')).includes(query));
