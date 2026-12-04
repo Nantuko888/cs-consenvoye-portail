@@ -237,14 +237,19 @@ function banner(id,isFamily=false) {
   return node;
 }
 
-function chapterArt(chapter, cover = false) {
+function chapterArt(chapter, cover = false, topicIndex = null) {
   const [id, title] = chapter;
   const node = el('span', undefined, cover ? 'chapter-art chapter-cover' : 'chapter-art chapter-tile');
   node.setAttribute('aria-hidden', 'true');
-  const image = el('img');
-  image.src = 'formateur-chapitres/' + id + '.webp';
-  image.alt = '';
-  if (!cover) image.loading = 'lazy';
+  const image = topicIndex === null ? el('img') : el('span', undefined, 'attitude-topic-image');
+  if (topicIndex === null) {
+    image.src = 'formateur-chapitres/' + id + '.webp';
+    image.alt = '';
+    if (!cover) image.loading = 'lazy';
+  } else {
+    image.style.backgroundPosition = (topicIndex % 4) * 100 / 3 + '% ' +
+      Math.floor(topicIndex / 4) * 50 + '%';
+  }
   node.append(el('span', title, 'chapter-art-title'));
   node.insertAdjacentHTML('beforeend', '<svg class="chapter-pulse" viewBox="0 0 220 14" preserveAspectRatio="none"><path d="M0 9H28l5-3 5 5 6-9 5 12 4-5h167" fill="none" stroke="#e8474a" stroke-width="1.2"/></svg>');
   node.append(image);
@@ -274,7 +279,7 @@ function card(item, action, secondary, illustration = null) {
   label.append(el('strong', item.titre));
   if (secondary) label.append(el('small', secondary));
   const image = item.illustration_id ? null : hypoglycemiaImage(item);
-  if (image && !illustration) {
+  if (image) {
     illustration = el('span', undefined, 'art has-image');
     illustration.append(image);
   }
@@ -436,7 +441,7 @@ function renderLibrary(chapter = null, family = '', subgroup = '') {
 
   function attitudeCards(query, remainingItems) {
     const cards = [];
-    for (const [title, ...aliases] of attitudeTopics) {
+    for (const [index, [title, ...aliases]] of attitudeTopics.entries()) {
       const names = [title, ...aliases].map(normalize);
       const matching = chapterItems.filter(item => item.statut !== 'désactivé' &&
         names.includes(normalize(item.titre).trim()));
@@ -452,7 +457,9 @@ function renderLibrary(chapter = null, family = '', subgroup = '') {
         panel.append(el('p', 'Fiche à importer depuis la gestion du chapitre.'));
         root.append(panel);
       }
-      cards.push(card({...item,titre:title}, open, item ? 'Ouvrir la fiche' : 'Fiche à importer'));
+      const illustration = item?.illustration_id ? null : chapterArt([chapter[0],title], false, index);
+      cards.push(card({...item,titre:title}, open, item ? 'Ouvrir la fiche' : 'Fiche à importer',
+        illustration));
     }
     return cards;
   }
@@ -492,12 +499,14 @@ function renderLibrary(chapter = null, family = '', subgroup = '') {
     }
     const controls = [...presetCards];
     for (const name of groups) controls.push(card(
-      {titre:name,illustration_id:familyBannerId(family)}, () => renderLibrary(chapter, family, name), 'Voir les sujets'
+      {titre:name,illustration_id:familyBannerId(family)}, () => renderLibrary(chapter, family, name),
+      'Voir les sujets', familyBannerId(family) ? null : chapterArt([chapter[0],name])
     ));
     const ordered = [...topics.values()].sort((a,b) =>
       (a.illustration_id || a.titre).localeCompare(b.illustration_id || b.titre,'fr'));
     for (const item of ordered) controls.push(card(
-      item, () => openSubject(item), 'Ouvrir la fiche'
+      item, () => openSubject(item), 'Ouvrir la fiche',
+      item.illustration_id ? null : chapterArt([(chapter || chapterForFamily(item.famille))[0],item.titre])
     ));
     grid.replaceChildren(...controls);
     if (!controls.length) grid.append(el('p',query ? 'Aucune fiche correspondante.' : 'Aucun sujet disponible.'));
