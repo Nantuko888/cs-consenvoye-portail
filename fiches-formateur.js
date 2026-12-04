@@ -217,6 +217,9 @@ const miscellaneousTopics = [
   ['Alerte', 'L’alerte', 'Alerter les secours', 'Alerte des secours'],
   ['Alerte et protection des populations', 'Alerte aux populations', 'Protection des populations'],
 ];
+const formationTopics = [
+  ['Obligations pour les formations', 'Obligations de formation', 'Obligations des formations'],
+];
 const chapterTopics = {
   '01': {topics:attitudeTopics, image:'attitude-sujets.webp', columns:4, rows:3},
   '02': {topics:protectionTopics, image:'protection-sujets.webp', columns:2, rows:2},
@@ -233,6 +236,7 @@ const chapterTopics = {
   '11': {topics:specialSituationTopics, image:'situations-particulieres-sujets.webp', columns:2, rows:2},
   '11-pediatrie': {topics:childbirthTopics, image:'circonstancielles-sujets.webp', columns:5, rows:4, offset:3},
   '12': {topics:miscellaneousTopics, image:'divers-sujets.webp', columns:2, rows:2},
+  '13': {topics:formationTopics, image:'formations-sujets.webp', columns:1, rows:1},
 };
 const home = 'revisions.html?v=interface-6';
 let session = '';
@@ -443,8 +447,9 @@ function chapterArt(chapter, cover = false, topicIndex = null) {
     const tile = topicIndex + (sheet.offset || 0);
     image.style.backgroundImage = 'url("formateur-chapitres/' + sheet.image + '")';
     image.style.backgroundSize = sheet.columns * 100 + '% ' + sheet.rows * 100 + '%';
-    image.style.backgroundPosition = (tile % sheet.columns) * 100 / (sheet.columns - 1) + '% ' +
-      Math.floor(tile / sheet.columns) * 100 / (sheet.rows - 1) + '%';
+    const horizontal = (tile % sheet.columns) * 100 / Math.max(1, sheet.columns - 1);
+    const vertical = Math.floor(tile / sheet.columns) * 100 / Math.max(1, sheet.rows - 1);
+    image.style.backgroundPosition = horizontal + '% ' + vertical + '%';
   }
   node.append(el('span', title, 'chapter-art-title'));
   node.insertAdjacentHTML('beforeend', '<svg class="chapter-pulse" viewBox="0 0 220 14" preserveAspectRatio="none"><path d="M0 9H28l5-3 5 5 6-9 5 12 4-5h167" fill="none" stroke="#e8474a" stroke-width="1.2"/></svg>');
