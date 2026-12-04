@@ -212,6 +212,11 @@ const specialSituationTopics = [
   ['Situation à nombreuses victimes', 'Situation avec de nombreuses victimes', 'Nombreuses victimes', 'NOVI'],
   ['Repérage en cas de nombreuses victimes', 'Repérage des victimes', 'Repérage en situation à nombreuses victimes'],
 ];
+const miscellaneousTopics = [
+  ['Informations générales', 'Information générale'],
+  ['Alerte', 'L’alerte', 'Alerter les secours', 'Alerte des secours'],
+  ['Alerte et protection des populations', 'Alerte aux populations', 'Protection des populations'],
+];
 const chapterTopics = {
   '01': {topics:attitudeTopics, image:'attitude-sujets.webp', columns:4, rows:3},
   '02': {topics:protectionTopics, image:'protection-sujets.webp', columns:2, rows:2},
@@ -227,6 +232,7 @@ const chapterTopics = {
   '10': {topics:carryTopics, image:'relevage-sujets.webp', columns:4, rows:4},
   '11': {topics:specialSituationTopics, image:'situations-particulieres-sujets.webp', columns:2, rows:2},
   '11-pediatrie': {topics:childbirthTopics, image:'circonstancielles-sujets.webp', columns:5, rows:4, offset:3},
+  '12': {topics:miscellaneousTopics, image:'divers-sujets.webp', columns:2, rows:2},
 };
 const home = 'revisions.html?v=interface-6';
 let session = '';
