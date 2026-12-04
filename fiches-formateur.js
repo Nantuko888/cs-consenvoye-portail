@@ -124,6 +124,18 @@ const neurologyTopics = [
   ['Position latérale de sécurité à un secouriste', 'PLS à 1 secouriste', 'PLS à un secouriste'],
   ['Détresse neurologique'],
 ];
+const malaiseTopics = [
+  ['Malaise et aggravation de maladie', 'Malaise ou aggravation d’une maladie', 'Malaise et aggravation d’une maladie'],
+  ['Positions d’attente et de transport', 'Positions d’attente', 'Positions d’attente et transport'],
+  ['Aide à la prise de médicaments', 'Aide à la prise d’un médicament'],
+  ['Manœuvres physiques', 'Manoeuvres physiques'],
+  ['Douleur thoracique (non traumatique)', 'Douleur thoracique non traumatique', 'Douleur thoracique'],
+  ['Accident vasculaire cérébral', 'AVC', 'Accident vasculaire cérébral (AVC)'],
+  ['Crise convulsive généralisée', 'Crise convulsive', 'Convulsions'],
+  ['Crise d’asthme', 'Asthme'],
+  ['Hypoglycémie', 'Malaise hypoglycémique', 'Malaise hypoglycémique chez le diabétique'],
+  ['Réaction allergique grave', 'Anaphylaxie', 'Réaction anaphylactique'],
+];
 const chapterTopics = {
   '01': {topics:attitudeTopics, image:'attitude-sujets.webp', columns:4, rows:3},
   '02': {topics:protectionTopics, image:'protection-sujets.webp', columns:2, rows:2},
@@ -132,6 +144,7 @@ const chapterTopics = {
   '05-circulatoires': {topics:circulationTopics, image:'urgences-circulatoires.webp', columns:4, rows:4},
   '05-respiratoires': {topics:respirationTopics, image:'urgences-respiratoires.webp', columns:4, rows:3},
   '05-neurologiques': {topics:neurologyTopics, image:'urgences-neurologiques.webp', columns:3, rows:2},
+  '06': {topics:malaiseTopics, image:'malaises-sujets.webp', columns:4, rows:3},
 };
 const home = 'revisions.html?v=interface-6';
 let session = '';
@@ -556,7 +569,8 @@ function renderLibrary(chapter = null, family = '', subgroup = '') {
         root.append(panel);
       }
       const illustration = item?.illustration_id ? null : chapterArt([presetKey,title], false, index);
-      cards.push(card({...item,titre:title}, open, item ? 'Ouvrir la fiche' : 'Fiche à importer',
+      const cardItem = {...item,titre:title,famille:item?.famille || chapterTitle};
+      cards.push(card(cardItem, open, item ? 'Ouvrir la fiche' : 'Fiche à importer',
         illustration));
     }
     return cards;
