@@ -163,6 +163,31 @@ const traumaTopics = [
   ['Traumatisme du bassin', 'Traumatisme pelvien'],
   ['Contention pelvienne', 'Ceinture pelvienne'],
 ];
+const childbirthTopics = [
+  ['Accouchement inopiné', 'Accouchement imprévu'],
+  ['Prise en charge du nouveau-né à la naissance', 'Prise en charge du nouveau-né'],
+  ['Soin au cordon ombilical', 'Soins au cordon ombilical', 'Cordon ombilical'],
+  ['Massage utérin'],
+];
+const environmentalTopics = [
+  ['Accident électrique', 'Accidents électriques', 'Électrisation'],
+  ['Noyade'],
+  ['Accidents liés à la plongée', 'Accident de plongée'],
+  ...childbirthTopics,
+  ['Affections liées à la chaleur', 'Atteintes liées à la chaleur', 'Coup de chaleur'],
+  ['Techniques de refroidissement d’une victime', 'Refroidissement d’une victime'],
+  ['Hypothermie'],
+  ['Gelures', 'Gelure'],
+  ['Intoxications', 'Intoxication'],
+  ['Intoxication en environnement toxique', 'Intoxications en environnement toxique'],
+  ['Piqûres et morsures', 'Piqûres ou morsures'],
+  ['Syndrome de suspension'],
+  ['Pendaison, strangulation', 'Pendaison et strangulation'],
+  ['Victimes d’explosion', 'Victime d’explosion', 'Explosion'],
+  ['Compression de membre', 'Compression d’un membre'],
+  ['Victimes d’avalanche', 'Victime d’avalanche', 'Avalanche'],
+  ['Accidents liés à la foudre', 'Accident lié à la foudre', 'Foudroiement'],
+];
 const chapterTopics = {
   '01': {topics:attitudeTopics, image:'attitude-sujets.webp', columns:4, rows:3},
   '02': {topics:protectionTopics, image:'protection-sujets.webp', columns:2, rows:2},
@@ -173,6 +198,7 @@ const chapterTopics = {
   '05-neurologiques': {topics:neurologyTopics, image:'urgences-neurologiques.webp', columns:3, rows:2},
   '06': {topics:malaiseTopics, image:'malaises-sujets.webp', columns:4, rows:3},
   '07-traumatismes': {topics:traumaTopics, image:'traumatismes-sujets.webp', columns:5, rows:5},
+  '08-circonstancielles': {topics:environmentalTopics, image:'circonstancielles-sujets.webp', columns:5, rows:4},
 };
 const home = 'revisions.html?v=interface-6';
 let session = '';
@@ -582,7 +608,11 @@ function renderLibrary(chapter = null, family = '', subgroup = '') {
       (!item.sous_famille || normalize(item.sous_famille) === normalize(family)))) : chapterItems;
     for (const [index, [title, ...aliases]] of topics.entries()) {
       const names = [title, ...aliases].map(normalize);
-      const matching = candidates.filter(item => item.statut !== 'désactivé' &&
+      const related = presetKey === '08-circonstancielles' &&
+        childbirthTopics.some(([childbirthTitle]) => childbirthTitle === title)
+        ? [...candidates, ...items.filter(item => normalize(item.famille) === 'obstetrique et pediatrie')]
+        : candidates;
+      const matching = related.filter(item => item.statut !== 'désactivé' &&
         names.includes(normalize(item.titre).trim()));
       for (const item of matching) remainingItems.delete(item);
       if (!names.some(name => name.includes(query)) &&
