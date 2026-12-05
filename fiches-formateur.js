@@ -636,8 +636,8 @@ function renderLibrary(chapter = null, family = '', subgroup = '') {
   switcher.style.marginTop = '8px';
   root.append(search,switcher,grid);
 
-  function openSubject(item) {
-    detail(item, () => renderLibrary(chapter, family, subgroup));
+  function openSubject(item, topic = null) {
+    detail(item, () => renderLibrary(chapter, family, subgroup), topic);
   }
 
   function presetTopicCards(presetKey, topics, query, remainingItems) {
@@ -666,7 +666,7 @@ function renderLibrary(chapter = null, family = '', subgroup = '') {
         const saved = item || summaries?.find(entry => entry.statut !== 'désactivé' &&
           normalize(entry.famille) === normalize(targetFamily) &&
           normalize(entry.titre) === normalize(title));
-        if (saved) return openSubject(saved);
+        if (saved) return openSubject(saved, {key: presetKey, index});
         const returnToChapter = () => renderLibrary(chapter, family, subgroup);
         heading(title, returnToChapter, button('Gestion', () => manage(open), 'primary'));
         const panel = el('div', undefined, 'panel');
@@ -1250,19 +1250,26 @@ function renderEdit(old, id, illustrationId, back, imported = null, fromSubject 
   root.append(form);
 }
 
-async function detail(summary,back) {
+async function detail(summary, back, topic = null) {
   heading(summary.titre,back);
   statusLine.textContent = '';
   const paper = el('article',undefined,'paper');
-  if (summary.illustration_id) paper.append(banner(summary.illustration_id));
-  else {
-    const image = hypoglycemiaImage(summary);
-    if (image) {
-      image.className = 'fiche-bandeau';
-      paper.append(image);
-    }
-  }
+  const fallback = hypoglycemiaImage(summary) ||
+    chapterArt([topic?.key || chapterForFamily(summary.famille)[0], summary.titre], true, topic?.index ?? null);
+  fallback.classList.add('fiche-bandeau');
+  paper.append(fallback);
   root.append(paper);
+  if (summary.illustration_id) {
+    const image = banner(summary.illustration_id);
+    image.hidden = true;
+    image.addEventListener('load', () => {
+      fallback.remove();
+      image.hidden = false;
+    }, {once: true});
+    paper.prepend(image);
+    previewObserver?.unobserve(image);
+    queuePreview(image);
+  }
   try {
     const item = summary.statut === 'publié' ? await loadReading(summary) :
       await call('edit',{id:summary.id});
