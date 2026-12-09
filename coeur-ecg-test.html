@@ -14,7 +14,7 @@
 <path id="ra" fill="#462a50" stroke="#ec9ca9" stroke-width="3"/><path id="la" fill="#5a2c46" stroke="#ec9ca9" stroke-width="3"/><path id="rv" fill="#422e50" stroke="#ec9ca9" stroke-width="3"/><path id="lv" fill="#582b43" stroke="#ec9ca9" stroke-width="3"/>
 <g opacity=".95"><rect id="bloodra" x="85" width="170" fill="url(#blue)" clip-path="url(#cr)"/><rect id="bloodla" x="260" width="150" fill="url(#red)" clip-path="url(#cl)"/><rect id="bloodrv" x="90" width="180" fill="url(#blue)" clip-path="url(#cv)"/><rect id="bloodlv" x="245" width="170" fill="url(#red)" clip-path="url(#cw)"/></g>
 <path d="M225 193 C215 150 232 106 263 84 Q300 59 342 67 L344 91 Q305 87 281 108 C252 131 253 158 258 181Z" fill="#20384e" stroke="#a2d8ea" stroke-width="2"/><g clip-path="url(#cpulm)"><path id="liquidPA" fill="url(#liquidB)"/></g>
-<g fill="#eac9d6" stroke="#f8d9de" stroke-width="1.5" stroke-linejoin="round"><path id="tri"/><path id="mit"/><path id="pul"/><path id="aor"/></g>
+<g id="transfer"></g><g fill="#eac9d6" stroke="#f8d9de" stroke-width="1.5" stroke-linejoin="round"><path id="tri"/><path id="mit"/><path id="pul"/><path id="aor"/></g>
 <g fill="none" stroke="#a89566" stroke-width="1.8" opacity=".6"><path id="atrPath" d="M139 119 Q184 86 219 125 Q237 144 239 170 M139 119 Q224 75 318 119"/><path id="hisPath" d="M239 170 Q250 185 260 219 L267 307"/><path id="purPath" d="M267 307 Q219 334 173 250 M267 307 Q327 350 354 226 M267 307 Q302 300 318 258"/></g>
 <g id="electric" fill="none" stroke="#ffdf4f" stroke-linecap="round" stroke-width="4" filter="url(#glow)"><path id="ea"/><path id="eh"/><path id="ep"/></g><circle id="sa" cx="139" cy="119" r="6" fill="#a89566"/><circle id="av" cx="239" cy="170" r="5" fill="#a89566"/><g id="bloodRoutes" fill="none" stroke="none" pointer-events="none">
 <path id="routeCavaSup" d="M137 65 L137 113 Q137 145 160 160"/>
@@ -38,20 +38,26 @@ d('tri',fill?'M126 202 Q144 191 157 226 Q140 217 126 202Z M218 194 Q202 194 193 
 d('mit',fill?'M279 193 Q296 186 307 224 Q288 211 279 193Z M363 194 Q345 187 334 225 Q351 211 363 194Z':'M279 193 Q321 183 363 194 Q324 208 279 193Z');
 d('pul',eject?'M225 169 L226 151 L233 170 M250 169 L249 151 L242 170':'M225 169 Q237 182 250 169 Q237 174 225 169Z');
 d('aor',eject?'M261 164 L260 145 L269 165 M284 164 L285 145 L276 165':'M261 164 Q272 177 284 164 Q272 169 261 164Z');
-let af=rate?Math.max(.38,.72+.26*(t)-.43*a):.65,vf=rate?(t<b[2]? .73+.27*clamp(t/Math.max(.001,b[2])) :t<b[5]?1-.57*clamp((t-b[2])/Math.max(.001,b[5]-b[2])):.43+.30*clamp((t-b[5])/Math.max(.001,1-b[5]))):.8;
+// Connected liquid regions. The blood front is a broad curved surface, not a moving stroke.
+const startE=b[2]+.025,endE=b[5]-.02, e=rate?clamp((t-startE)/Math.max(.001,endE-startE)):0;
+const atrial=rate?clamp((t-b[1]*.6)/Math.max(.001,b[2]-b[1]*.6)):0;
+const relax=rate?clamp((t-b[5]) / Math.max(.001,1-b[5])):0;
+const af=rate?(t<b[2]? .92-.48*atrial:.44+.48*clamp((t-b[2])/(1-b[2]))):.75;
+const vf=rate?(t<b[2]? .83+.17*atrial:t<startE?1:t<endE?1-.56*e:.44+.39*relax):.75;
 for(const [id,y,h,f] of [['bloodra',105,105,af],['bloodla',105,100,af],['bloodrv',198,140,vf],['bloodlv',193,150,vf]]){$(id).setAttribute('y',y+h*(1-f));$(id).setAttribute('height',h*f+12);}
-$('sa').setAttribute('fill',rate&&i===0?'#fff56a':'#b49c52');$('av').setAttribute('fill',rate&&i===1?'#fff56a':'#b49c52');for(let [id,path,progress] of [['ea','atrPath',rate?clamp(t/b[1]):0],['eh','hisPath',rate?clamp((t-b[2])/(b[3]-b[2]) *2):0],['ep','purPath',rate?clamp((t-(b[2]+b[3])/2)/((b[3]-b[2])/2)):0]]){let p=$(path),el=$(id),len=p.getTotalLength();el.setAttribute('d',p.getAttribute('d'));el.setAttribute('stroke-dasharray',`${len*progress} ${len}`);el.style.opacity=rate&&i<=2?1:0;}// The moving liquid is clipped to the actual filled vessel silhouettes.
-const ven=rate?clamp(t*1.35):.6;
-const eStart=b[2]+.025,eEnd=b[5]-.02;
-const ep=rate?clamp((t-eStart)/Math.max(.001,eEnd-eStart)):0;
-// Incoming columns occupy the complete lumen; outgoing fronts travel upwards during ejection.
-const sy=65+115*(.35+.65*ven), iy=344-138*(.35+.65*ven);
-d('liquidSup',`M90 45H180V${sy} Q135 ${sy+7} 90 ${sy}Z`);
-d('liquidInf',`M90 ${iy} Q135 ${iy-7} 180 ${iy}V365H90Z`);
-$('liquidPV').setAttribute('x',400-80*(.35+.65*ven));$('liquidPV').setAttribute('width',85);
-const out=rate?(t<eStart?.12:t<eEnd?.12+.88*ep:1-.88*clamp((t-eEnd)/Math.max(.001,1-eEnd))):.12;
-const ay=184-180*out,py=193-133*out;
-d('liquidAo',`M190 ${ay} Q270 ${ay-8} 360 ${ay}V205H190Z`);
-d('liquidPA',`M205 ${py} Q280 ${py-6} 360 ${py}V200H205Z`);
-$('flow').innerHTML='';let pts=[],live=[];const ga=(x,m,w)=>Math.exp(-(((x-m)/w)**2));for(let k=0;k<=520;k++){let x=k/520,q=b[2],w=b[3]-q;let y=rate?75-12*ga(x,b[1]*.5,b[1]*.23)+12*ga(x,q+w*.12,w*.1)-53*ga(x,q+w*.43,w*.13)+20*ga(x,q+w*.78,w*.12)-19*ga(x,(b[4]+b[5])/2,(b[5]-b[4])*.30):75;let s=`${k},${y.toFixed(2)}`;pts.push(s);if(x<=t||!rate)live.push(s);}d('ecgGhost','M'+pts.join(' L'));d('ecgLive','M'+live.join(' L'));$('cursor').setAttribute('x1',t*520);$('cursor').setAttribute('x2',t*520);$('labels').innerHTML=rate?['P','PR','QRS','ST','T','TP'].map((s,j)=>`<text x="${(b[j]+b[j+1])*260}" y="116" text-anchor="middle">${s}</text>`).join(''):'';$('phase').textContent=rate?phases[i][0]:'Arrêt simulé';$('explain').textContent=rate?phases[i][1]:'Aucune activation ni contraction cyclique.';requestAnimationFrame(frame);}setRate(6);requestAnimationFrame(frame);
+$('sa').setAttribute('fill',rate&&i===0?'#fff56a':'#b49c52');$('av').setAttribute('fill',rate&&i===1?'#fff56a':'#b49c52');for(let [id,path,progress] of [['ea','atrPath',rate?clamp(t/b[1]):0],['eh','hisPath',rate?clamp((t-b[2])/(b[3]-b[2]) *2):0],['ep','purPath',rate?clamp((t-(b[2]+b[3])/2)/((b[3]-b[2])/2)):0]]){let p=$(path),el=$(id),len=p.getTotalLength();el.setAttribute('d',p.getAttribute('d'));el.setAttribute('stroke-dasharray',`${len*progress} ${len}`);el.style.opacity=rate&&i<=2?1:0;}// Filled lumen and an advancing pressure wave, with all liquid confined to vessel walls.
+const wave=rate?Math.sin(2*Math.PI*t):0;
+d('liquidSup','M90 45H180V200H90Z');
+d('liquidInf','M90 195H180V365H90Z');
+$('liquidPV').setAttribute('x',320);$('liquidPV').setAttribute('width',90);
+const out=rate? (t<startE?.22:t<endE?.22+.78*Math.min(1,e*1.6):1-.78*clamp((t-endE)/Math.max(.001,1-endE))):.22;
+const ay=184-180*out;
+// Pulmonary trunk bends towards the right: once the liquid reaches the bend, the front advances horizontally.
+const p=out<.64?{x:360,y:193-125*out/.64}:{x:260+100*(out-.64)/.36,y:55};
+d('liquidAo',`M190 ${ay} Q270 ${ay-6} 360 ${ay}V205H190Z`);
+d('liquidPA',out<.64?`M205 ${p.y} Q270 ${p.y-5} 360 ${p.y}V200H205Z`:`M205 55H${p.x} Q${p.x+8} 85 ${p.x} 105V200H205Z`);
+// Continuous broad bridges through the valve openings, placed beneath valve leaflets.
+const connect=fill?'<path d="M153 184 Q173 185 193 183 L190 224 Q173 232 155 223Z" fill="url(#liquidB)"/><path d="M303 177 Q322 181 340 177 L338 222 Q322 231 305 221Z" fill="url(#liquidR)"/>':'';
+$('transfer').innerHTML=connect;
+let pts=[],live=[];const ga=(x,m,w)=>Math.exp(-(((x-m)/w)**2));for(let k=0;k<=520;k++){let x=k/520,q=b[2],w=b[3]-q;let y=rate?75-12*ga(x,b[1]*.5,b[1]*.23)+12*ga(x,q+w*.12,w*.1)-53*ga(x,q+w*.43,w*.13)+20*ga(x,q+w*.78,w*.12)-19*ga(x,(b[4]+b[5])/2,(b[5]-b[4])*.30):75;let s=`${k},${y.toFixed(2)}`;pts.push(s);if(x<=t||!rate)live.push(s);}d('ecgGhost','M'+pts.join(' L'));d('ecgLive','M'+live.join(' L'));$('cursor').setAttribute('x1',t*520);$('cursor').setAttribute('x2',t*520);$('labels').innerHTML=rate?['P','PR','QRS','ST','T','TP'].map((s,j)=>`<text x="${(b[j]+b[j+1])*260}" y="116" text-anchor="middle">${s}</text>`).join(''):'';$('phase').textContent=rate?phases[i][0]:'Arrêt simulé';$('explain').textContent=rate?phases[i][1]:'Aucune activation ni contraction cyclique.';requestAnimationFrame(frame);}setRate(6);requestAnimationFrame(frame);
 </script></html>
