@@ -40,13 +40,13 @@ for(const [id,y,h,f] of [['bloodra',105,105,af],['bloodla',105,100,af],['bloodrv
 $('sa').setAttribute('fill',rate&&i===0?'#fff56a':'#b49c52');$('av').setAttribute('fill',rate&&i===1?'#fff56a':'#b49c52');for(let [id,path,progress] of [['ea','atrPath',rate?clamp(t/b[1]):0],['eh','hisPath',rate?clamp((t-b[2])/(b[3]-b[2]) *2):0],['ep','purPath',rate?clamp((t-(b[2]+b[3])/2)/((b[3]-b[2])/2)):0]]){let p=$(path),el=$(id),len=p.getTotalLength();el.setAttribute('d',p.getAttribute('d'));el.setAttribute('stroke-dasharray',`${len*progress} ${len}`);el.style.opacity=rate&&i<=2?1:0;}let flow='';
 function stream(id,color,progress,active,count=7,width=7){
  if(!active)return;
- const path=$(id),len=path.getTotalLength();
- // Short connected slugs of blood travel along the centreline.
- for(let k=0;k<count;k++){
- const f=(progress+k/count)%1, p=path.getPointAtLength(f*len), p2=path.getPointAtLength(Math.min(len,f*len+width*1.6));
- const alpha=Math.min(1,f*12,(1-f)*12);
- flow+=`<path d="M${p.x.toFixed(1)} ${p.y.toFixed(1)} L${p2.x.toFixed(1)} ${p2.y.toFixed(1)}" fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="round" opacity="${(.82*alpha).toFixed(2)}"/>`;
- }
+ const path=$(id),len=path.getTotalLength(),d=path.getAttribute('d');
+ const key=id.replace('route','blood');
+ const arterial=id==='routePulmonary'||id==='routeAorta';
+ const f=arterial?clamp((t-(b[2]+.025))/Math.max(.001,b[5]-.02-(b[2]+.025))):1;
+ const extent=arterial?Math.min(len,len*(.12+f*1.6)):len;
+ const w=id.includes('Cava')?19:id.includes('Vein')?11:arterial?15:13;
+ flow+=`<defs><linearGradient id="${key}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="100" spreadMethod="repeat" gradientTransform="translate(0 ${((progress*100)%100).toFixed(1)})"><stop offset="0" stop-color="${color}"/><stop offset=".48" stop-color="${color}"/><stop offset=".7" stop-color="${color}" stop-opacity=".77"/><stop offset="1" stop-color="${color}"/></linearGradient></defs><path d="${d}" fill="none" stroke="url(#${key})" stroke-width="${w}" stroke-linecap="butt" stroke-linejoin="round" stroke-dasharray="${extent} ${len+1}" opacity=".95"/>`;
 }
 const venous=!!rate, venPhase=t*2;
 stream('routeCavaSup','#65b7ff',venPhase,venous,5,9);
