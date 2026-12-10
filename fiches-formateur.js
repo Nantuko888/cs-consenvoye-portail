@@ -878,6 +878,7 @@ function enlargeSection(name, original) {
   const toolbar = row(
     button('Surligner',() => format('surligne')),
     button('Souligner',() => format('souligne')),
+    button('Insérer un support',()=>insertSupport(area)),
     button('Appliquer et revenir',() => {
       original.value = area.value;
       history.back();
@@ -889,6 +890,66 @@ function enlargeSection(name, original) {
   updatePreview();
   dialogScreen(dialog,name);
   area.focus();
+}
+
+// Supports pédagogiques : références HTTPS, sans stocker les fichiers dans Sheets.
+function supportUrl(value) {
+  try {
+    const url = new URL(value);
+    if (url.protocol !== 'https:' || url.username || url.password) return null;
+    return url.href;
+  } catch (_) { return null; }
+}
+
+function insertSupport(area) {
+  const start = area.selectionStart, end = area.selectionEnd;
+  const dialog = el('dialog',undefined,'fiche-editor');
+  const name = el('input');
+  name.placeholder = 'Ex. Échanges gazeux et BPCO';
+  name.maxLength = 180;
+  const url = el('input');
+  url.type = 'url';
+  url.placeholder = 'https://drive.google.com/…';
+  const feedback = el('p');
+  feedback.setAttribute('role','status');
+  const drive = el('a','Ouvrir Google Drive pour déposer ou choisir un fichier');
+  drive.href = 'https://drive.google.com/drive/my-drive';
+  drive.target = '_blank';
+  drive.rel = 'noopener noreferrer';
+  dialog.append(el('h2','Insérer un support pédagogique'),
+    el('p','Dépose ton fichier dans Drive, puis copie son lien de partage. Tous les formats sont acceptés en tant que liens. Les droits Drive restent inchangés.'),
+    drive,field('Nom du support',name),field('Lien HTTPS du fichier',url),feedback,
+    row(button('Annuler',()=>history.back()),button('Insérer',()=>{
+      const href=supportUrl(url.value.trim());
+      if (!href || !name.value.trim()) {
+        feedback.textContent='Renseigne un nom et un lien HTTPS valide.';
+        return;
+      }
+      const marker='[support]'+JSON.stringify({titre:name.value.trim(),url:href})+'[/support]';
+      area.setRangeText('\n'+marker+'\n',start,end,'end');
+      area.dispatchEvent(new Event('input',{bubbles:true}));
+      history.back();
+    },'primary')));
+  dialogScreen(dialog,'Insérer un support pédagogique');
+  name.focus();
+}
+
+function supportLink(line) {
+  const match=line.trim().match(/^\[support\](.*)\[\/support\]$/);
+  if (!match) return null;
+  try {
+    const value=JSON.parse(match[1]);
+    const href=supportUrl(value.url);
+    if (!href || typeof value.titre!=='string' || !value.titre.trim()) return null;
+    const block=el('div',undefined,'section');
+    const link=el('a','📎 '+value.titre);
+    link.href=href;
+    link.target='_blank';
+    link.rel='noopener noreferrer';
+    link.style.cssText='display:block;padding:14px;border:1px solid currentColor;border-radius:10px;font-weight:600;overflow-wrap:anywhere';
+    block.append(link,el('small','Support pédagogique · ouverture dans un nouvel onglet ou une application compatible'));
+    return block;
+  } catch (_) { return null; }
 }
 
 function appendSection(paper,text) {
@@ -909,6 +970,8 @@ function appendSection(paper,text) {
 
   let index=0;
   while (index < lines.length) {
+    const support=supportLink(lines[index]);
+    if (support) { flushText(); paper.append(support); index++; continue; }
     const headers=cells(lines[index]);
     const separator=cells(lines[index+1] || '');
     const firstRow=cells(lines[index+2] || '');
@@ -1106,6 +1169,7 @@ function renderEdit(old, id, illustrationId, back, imported = null, fromSubject 
     label.htmlFor = area.id;
     const controls = row(label,button('Agrandir',() => enlargeSection(name,area)));
     controls.lastChild.setAttribute('aria-label','Agrandir — ' + name);
+    controls.append(button('Insérer un support',()=>insertSupport(area)));
     form.append(controls,area);
   }
 
