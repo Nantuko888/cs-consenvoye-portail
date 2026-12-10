@@ -52,6 +52,7 @@ main>.head h1{font-size:clamp(14px,4.8vw,22px)}main>.head .rule{margin:6px 0}mai
  <div id="anatomieHome">
   <div class="home-welcome"><div class="home-welcome-copy"><h1>Bienvenue dans <em>Anatomie</em></h1><p>Entraîne-toi à légender les schémas du corps humain.</p></div></div>
   <div class="quick-actions"><button class="action-tile action-red" id="setupToggle" type="button" disabled aria-controls="setup" aria-expanded="false"><span class="tile-icon" aria-hidden="true">▷</span><strong>Commencer une séance</strong><small>Choisis le niveau et le nombre de schémas.</small><span class="tile-arrow" aria-hidden="true">›</span></button><button class="action-tile action-blue" id="anatomieResults" type="button" ><span class="tile-icon" aria-hidden="true">↗</span><strong>Mes résultats</strong><small>Scores de tes schémas corrigés.</small><span class="tile-arrow" aria-hidden="true">›</span></button><button class="action-tile action-chapters" id="catalogToggle" type="button" disabled aria-controls="catalog" aria-expanded="false"><span class="tile-icon" aria-hidden="true">▦</span><strong>Choisir un schéma</strong><small>Sélectionne une planche d’anatomie.</small><span class="tile-arrow" aria-hidden="true">›</span></button></div>
+  <div class="quick-actions"><button class="action-tile action-red" id="cardiacCycle" type="button"><span class="tile-icon" aria-hidden="true">♥</span><strong>Cœur – Cycle cardiaque et ECG</strong><small>Animation interactive · circulation et activité électrique.</small><span class="tile-arrow" aria-hidden="true">›</span></button></div>
   <p id="anatomieLoading" role="status">Chargement des schémas…</p>
   <section id="settings" class="settings-panel" hidden>
    <div id="levelLabel" class="settings-label">Niveau</div>
@@ -470,6 +471,20 @@ $('anatomieResults').onclick=()=>{
  dialog.addEventListener('close',()=>dialog.remove(),{once:true});
  document.body.append(dialog);
  dialog.showModal();
+};
+$('cardiacCycle').onclick=()=>{
+ if(!hasRevisionAccess())return;
+ const modal=node('dialog');
+ modal.setAttribute('aria-label','Cœur – Cycle cardiaque et ECG');
+ modal.style.cssText='position:fixed;inset:0;margin:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;padding:0;border:0;background:#091525;color:#fff;overflow:hidden';
+ const shell=node('div');shell.style.cssText='height:100%;display:flex;flex-direction:column';
+ const bar=node('div');bar.style.cssText='display:flex;align-items:center;justify-content:space-between;padding:8px;background:#102842;gap:8px';
+ const close=node('button','← Anatomie');close.type='button';close.onclick=()=>modal.close();
+ bar.append(close,node('strong','Cycle cardiaque et ECG'));
+ const frame=node('iframe');frame.title='Animation interactive du cœur';frame.style.cssText='width:100%;flex:1;min-height:0;border:0';frame.src='coeur-ecg-test.html?v=9';
+ shell.append(bar,frame);modal.append(shell);document.body.append(modal);
+ modal.addEventListener('close',()=>{frame.src='about:blank';modal.remove();$('cardiacCycle').focus();},{once:true});
+ modal.showModal();
 };
 async function loadActivePlanches(){
  const {response,error}=await anatomyCatalogRequest;
