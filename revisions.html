@@ -201,6 +201,12 @@ html,body{height:auto;min-height:100%;overflow:auto;background:#061426}
     if (window.parent === window) {
       location.href = 'index.html?portal=1&module=anatomie&v=3';
     } else {
+      try {
+        if(typeof window.parent.__openAnatomieFromRevisions === 'function'){
+          window.parent.__openAnatomieFromRevisions(window);
+          return;
+        }
+      } catch (_) {}
       window.parent.postMessage({type:'revisions:open-anatomie'}, location.origin);
     }
     return;
