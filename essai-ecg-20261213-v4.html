@@ -1,0 +1,241 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Laboratoire ECG – Version 4</title><style>*{box-sizing:border-box}body{margin:0;background:#0b1421;color:#e8f0fa;font:16px system-ui}main{max-width:1000px;margin:auto;padding:18px}h1{font-size:26px;margin:8px 0}small{color:#9fb4cb}section{background:#14243a;border:1px solid #34465c;border-radius:16px;padding:16px;margin:12px 0}select,button{background:#263d56;color:white;border:1px solid #56718d;border-radius:8px;padding:12px;font:inherit}select{width:100%}button{margin:5px} .grid{display:grid;grid-template-columns:1fr 1.3fr;gap:12px;align-items:center}svg{width:100%;max-height:320px}canvas{width:100%;height:220px;background:#071c17;border-radius:8px}a{color:#8bd9ff}input{width:100%;accent-color:#53d6ac} @media(max-width:650px){.grid{grid-template-columns:1fr}canvas{height:170px}} html,body{height:100%;overflow:hidden}main{height:100dvh;max-width:1100px;padding:6px;display:grid;grid-template-rows:auto auto minmax(0,1fr) minmax(0,1fr);gap:5px}h1{font-size:16px;margin:0;display:flex;justify-content:space-between;align-items:center}section{margin:0;padding:5px;border-radius:9px;min-height:0;overflow:hidden}select,button{padding:4px 7px;font-size:12px;margin:0}main>section:nth-of-type(n+3){display:none}.grid{display:grid;grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto;gap:3px}.grid>div:first-child{min-height:0;display:flex;flex-direction:column;align-items:center}.grid svg{flex:1;min-height:0;max-height:100%;width:100%}#phase{font-size:10px;text-align:center}.grid>div:nth-child(2){display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-size:11px}.grid label{flex:1;min-width:100px;display:flex;align-items:center;gap:3px}.grid input{min-width:40px}#study{display:grid;grid-template-rows:auto minmax(65px,1fr) auto auto minmax(48px,1fr) auto;gap:3px}#compareTitle{font-size:10px}#compare{height:100%;min-height:0;width:100%}#letters{display:flex;justify-content:space-between;gap:2px}#letters button{flex:1;padding:3px}#whyNav{display:flex;align-items:center;justify-content:space-between;font-size:12px;gap:4px}#whyTitle{color:#ffbe70;text-align:center}#why{font-size:clamp(10px,1.7dvh,14px);line-height:1.2;overflow:auto}#detail,#symptoms{display:none}#study>small{font-size:9px;line-height:1.1}body.wide main{grid-template-columns:1fr 1fr;grid-template-rows:auto auto minmax(0,1fr)}body.wide h1,body.wide select{grid-column:1/-1}body.wide #study{grid-column:2;grid-row:3}body.wide .grid{grid-column:1;grid-row:3}@media(orientation:landscape) and (min-width:650px){main{grid-template-columns:1fr 1fr;grid-template-rows:auto auto minmax(0,1fr)}h1,select{grid-column:1/-1}}html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none}main{height:100dvh;max-width:1100px;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:26px 34px minmax(0,1.1fr) minmax(0,1fr);gap:4px;padding:5px}section{min-width:0;min-height:0;margin:0;padding:4px;overflow:hidden}main>section:nth-of-type(n+3){display:none}.grid{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}.grid>div:first-child{min-height:0;overflow:hidden;display:grid;grid-template-rows:minmax(0,1fr) auto;background:radial-gradient(ellipse at center,#101d31,#02070e 78%)}.grid svg{width:100%;height:100%;min-height:0;max-height:none}.grid>div:nth-child(2){flex-wrap:nowrap;min-width:0}.grid label{min-width:0;font-size:10px}#study{grid-template-rows:12px minmax(0,1fr) 24px 24px minmax(0,.9fr) 20px;gap:2px}#compare{display:block;height:100%;min-height:0;max-height:100%}#why{overflow:hidden;line-height:1.24;font-size:13px;display:block;min-height:0}#whyNav button{height:24px;min-width:36px}#whyTitle{font-size:12px}#study>small{font-size:9px}body.wide main{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:26px 34px minmax(0,1fr)}body:not(.wide) main{grid-template-columns:minmax(0,1fr);grid-template-rows:26px 34px minmax(0,1.1fr) minmax(0,1fr)}@media(orientation:landscape){body:not(.portrait) main{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:26px 34px minmax(0,1fr)}body:not(.portrait) #study{grid-column:2;grid-row:3}body:not(.portrait) .grid{grid-column:1;grid-row:3}h1,select{grid-column:1/-1}}</style><main><h1>Le cœur et son ECG <button id="wide">Paysage</button></h1><select id="sel"></select><section class="grid"><div><svg viewBox="0 0 520 395" aria-label="Coupe cardiaque animée"><defs>
+<linearGradient id="muscle" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f6a4b0"/><stop offset=".5" stop-color="#bd718b"/><stop offset="1" stop-color="#86445f"/></linearGradient>
+<radialGradient id="blue" cx=".35" cy=".2" r=".9"><stop stop-color="#4c91f4"/><stop offset="1" stop-color="#123a9b"/></radialGradient><radialGradient id="red" cx=".35" cy=".2" r=".9"><stop stop-color="#ff626d"/><stop offset="1" stop-color="#a50e32"/></radialGradient>
+<linearGradient id="cava"><stop stop-color="#287cba"/><stop offset=".48" stop-color="#9de7f5"/><stop offset="1" stop-color="#307bb1"/></linearGradient><linearGradient id="aorta"><stop stop-color="#7b304b"/><stop offset=".5" stop-color="#f08e9b"/><stop offset="1" stop-color="#80314e"/></linearGradient>
+<filter id="glow"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<linearGradient id="liquidB"><stop stop-color="#1552ae"/><stop offset=".45" stop-color="#4098ff"/><stop offset="1" stop-color="#1643a0"/></linearGradient><linearGradient id="liquidR"><stop stop-color="#9d1535"/><stop offset=".45" stop-color="#f34a62"/><stop offset="1" stop-color="#b61638"/></linearGradient>
+<clipPath id="csup"><path d="M119 177 L119 65 Q139 56 156 65 L150 180Z"/></clipPath><clipPath id="cinf"><path d="M126 211 Q124 281 111 344 Q129 354 151 344 L163 211Z"/></clipPath><clipPath id="cpv"><path d="M328 105 L389 88 Q399 87 399 96 Q399 101 393 103 L332 119Z M334 129 L395 126 Q403 126 403 134 Q403 142 395 142 L334 145Z"/></clipPath>
+<clipPath id="caorta"><path d="M260 184 C223 140 198 107 207 76 Q215 53 239 52 L223 20 Q229 15 236 20 L253 48 L260 46 L252 14 Q259 8 266 13 L276 47 L284 49 L286 15 Q295 8 300 15 L300 58 C338 69 345 102 319 132 L287 185Z"/></clipPath>
+<clipPath id="cpulm"><path d="M225 193 C215 150 232 106 263 84 Q300 59 342 67 L344 91 Q305 87 281 108 C252 131 253 158 258 181Z"/></clipPath><clipPath id="cr"><use href="#ra"/></clipPath><clipPath id="cl"><use href="#la"/></clipPath><clipPath id="cv"><use href="#rv"/></clipPath><clipPath id="cw"><use href="#lv"/></clipPath></defs>
+<path d="M119 177 L119 65 Q139 56 156 65 L150 180 M126 211 Q124 281 111 344 Q129 354 151 344 L163 211" fill="#20384e" stroke="#82c7e9" stroke-width="2"/><g clip-path="url(#csup)"><path id="liquidSup" fill="url(#liquidB)"/></g><g clip-path="url(#cinf)"><path id="liquidInf" fill="url(#liquidB)"/></g>
+<ellipse cx="137" cy="65" rx="18" ry="5" fill="#255d8a"/><path d="M330 112 L391 95 M334 137 L395 134" stroke="#65364c" stroke-width="15" stroke-linecap="round"/><g clip-path="url(#cpv)"><rect id="liquidPV" y="75" height="90" fill="url(#liquidR)"/></g>
+<path d="M260 184 C223 140 198 107 207 76 Q215 53 239 52 L223 20 Q229 15 236 20 L253 48 L260 46 L252 14 Q259 8 266 13 L276 47 L284 49 L286 15 Q295 8 300 15 L300 58 C338 69 345 102 319 132 L287 185Z" fill="#65364c" stroke="#ed9eaf" stroke-width="2"/><g clip-path="url(#caorta)"><path id="liquidAo" fill="url(#liquidR)"/></g>
+</g><path id="outer" fill="url(#muscle)" stroke="#e5a2b3" stroke-width="2"/>
+<path id="ra" fill="#462a50" stroke="#ec9ca9" stroke-width="3"/><path id="la" fill="#5a2c46" stroke="#ec9ca9" stroke-width="3"/><path id="rv" fill="#422e50" stroke="#ec9ca9" stroke-width="3"/><path id="lv" fill="#582b43" stroke="#ec9ca9" stroke-width="3"/>
+<g opacity=".95"><rect id="bloodra" x="85" width="170" fill="url(#blue)" clip-path="url(#cr)"/><rect id="bloodla" x="260" width="150" fill="url(#red)" clip-path="url(#cl)"/><rect id="bloodrv" x="90" width="180" fill="url(#blue)" clip-path="url(#cv)"/><rect id="bloodlv" x="245" width="170" fill="url(#red)" clip-path="url(#cw)"/></g>
+<path d="M225 193 C215 150 232 106 263 84 Q300 59 342 67 L344 91 Q305 87 281 108 C252 131 253 158 258 181Z" fill="#20384e" stroke="#a2d8ea" stroke-width="2"/><g clip-path="url(#cpulm)"><path id="liquidPA" fill="url(#liquidB)"/></g></g>
+<defs>
+<linearGradient id="inBlue" gradientUnits="userSpaceOnUse" x1="0" y1="24" x2="0" y2="174"><stop offset="0" stop-color="#1552ae"/><stop id="bs0" offset=".2" stop-color="#1552ae"/><stop id="bs1" offset=".3" stop-color="#77cbff"/><stop id="bs2" offset=".6" stop-color="#258cff"/><stop id="bs3" offset=".7" stop-color="#1552ae"/><stop offset="1" stop-color="#1552ae"/></linearGradient>
+<linearGradient id="inInf" gradientUnits="userSpaceOnUse" x1="0" y1="365" x2="0" y2="155"><stop offset="0" stop-color="#1552ae"/><stop id="bi0" offset=".2" stop-color="#1552ae"/><stop id="bi1" offset=".3" stop-color="#77cbff"/><stop id="bi2" offset=".6" stop-color="#258cff"/><stop id="bi3" offset=".7" stop-color="#1552ae"/><stop offset="1" stop-color="#1552ae"/></linearGradient>
+<linearGradient id="inRed" gradientUnits="userSpaceOnUse" x1="461" y1="0" x2="325" y2="0"><stop offset="0" stop-color="#b61638"/><stop id="rs0" offset=".2" stop-color="#b61638"/><stop id="rs1" offset=".3" stop-color="#ff9b9d"/><stop id="rs2" offset=".6" stop-color="#fb425e"/><stop id="rs3" offset=".7" stop-color="#b61638"/><stop offset="1" stop-color="#b61638"/></linearGradient>
+<linearGradient id="outBlue" gradientUnits="userSpaceOnUse" x1="213" y1="253" x2="355" y2="55"><stop offset="0" stop-color="#1b4eab"/><stop id="ob0" offset=".2" stop-color="#1b4eab"/><stop id="ob1" offset=".3" stop-color="#79cbff"/><stop id="ob2" offset=".6" stop-color="#268cff"/><stop id="ob3" offset=".7" stop-color="#1b4eab"/><stop offset="1" stop-color="#1b4eab"/></linearGradient>
+<linearGradient id="outRed" gradientUnits="userSpaceOnUse" x1="300" y1="250" x2="280" y2="0"><stop offset="0" stop-color="#a91636"/><stop id="or0" offset=".2" stop-color="#a91636"/><stop id="or1" offset=".3" stop-color="#ffa09b"/><stop id="or2" offset=".6" stop-color="#fa4860"/><stop id="or3" offset=".7" stop-color="#a91636"/><stop offset="1" stop-color="#a91636"/></linearGradient>
+</defs>
+<!-- The shapes below are actual filled vessel lumens, connected to the chambers.
+The broad colour front is contained in the lumen; no blood particles or decorative lines. -->
+<g id="connectedVessels" stroke-linejoin="round" stroke-width="2">
+<path d="M119 24 L153 24 L153 111 Q153 126 165 139 L142 155 Q119 137 119 111Z" fill="url(#inBlue)" stroke="#75a6db"/>
+<path d="M105 367 L137 367 L139 231 Q139 204 155 177 L132 164 Q107 197 107 231Z" fill="url(#inInf)" stroke="#75a6db"/>
+<path d="M462 106 L462 125 L365 133 Q349 136 334 150 L322 130 Q341 114 362 113Z M462 148 L462 167 L366 168 Q349 168 334 176 L322 157 Q343 149 363 149Z" fill="url(#inRed)" stroke="#d98591"/>
+<path id="outPAshape" d="M195 230 Q211 210 219 182 L224 137 Q227 92 268 73 Q303 56 359 55 L359 82 Q310 80 282 97 Q254 114 252 143 L248 183 Q245 210 225 240Z" fill="url(#outBlue)" stroke="#75a6db"/>
+<path id="outAOshape" d="M285 229 Q269 199 269 164 L269 87 Q268 50 284 31 L284 3 L309 3 L309 36 Q294 58 295 88 L295 165 Q295 196 311 217Z" fill="url(#outRed)" stroke="#d98591"/>
+</g>
+<g id="transfer"></g><g fill="#eac9d6" stroke="#f8d9de" stroke-width="1.5" stroke-linejoin="round"><path id="tri"/><path id="mit"/><path id="pul"/><path id="aor"/></g>
+<g fill="none" stroke="#a89566" stroke-width="1.8" opacity=".6"><path id="atrPath" d="M139 119 Q184 86 219 125 Q237 144 239 170 M139 119 Q224 75 318 119"/><path id="hisPath" d="M239 170 Q250 185 260 219 L267 307"/><path id="purPath" d="M267 307 Q219 334 173 250 M267 307 Q327 350 354 226 M267 307 Q302 300 318 258"/></g>
+<g id="electric" fill="none" stroke="#ffdf4f" stroke-linecap="round" stroke-width="4" filter="url(#glow)"><path id="ea"/><path id="eh"/><path id="ep"/></g><circle id="sa" cx="139" cy="119" r="6" fill="#a89566"/><circle id="av" cx="239" cy="170" r="5" fill="#a89566"/><g id="bloodRoutes" fill="none" stroke="none" pointer-events="none">
+<path id="routeCavaSup" d="M137 65 L137 113 Q137 145 160 160"/>
+<path id="routeCavaInf" d="M130 343 Q143 280 143 220 L147 182 Q153 166 160 160"/>
+<path id="routeVein1" d="M391 95 L350 108 Q332 118 325 145"/>
+<path id="routeVein2" d="M395 134 L349 137 Q333 139 325 150"/>
+<path id="routeRightFill" d="M169 155 Q173 185 173 206 Q169 241 188 280"/>
+<path id="routeLeftFill" d="M323 148 Q322 180 323 205 Q328 244 322 288"/>
+<path id="routePulmonary" d="M193 278 Q216 245 228 198 Q231 153 253 120 Q284 80 343 79"/>
+<path id="routeAorta" d="M322 288 Q299 244 273 204 L273 166 Q287 125 294 101 Q305 67 289 51 L292 17"/>
+</g><g id="flow" pointer-events="none"></g>
+<g font-size="12" fill="#e9f4ff" stroke="none"><text x="8" y="52">Veine cave sup.</text><text x="8" y="126">Oreillette droite</text><text x="8" y="236">Ventricule droit</text><text x="8" y="351">Veine cave inf.</text><text x="336" y="27">Aorte</text><text x="365" y="77">Artère pulm.</text><text x="409" y="91" font-size="10">Veines</text><text x="409" y="103" font-size="10">pulmonaires</text><text x="403" y="185">Oreillette G.</text><text x="390" y="260">Ventricule G.</text><text x="284" y="380">Réseau de Purkinje</text></g><g stroke="#91b7ce" stroke-width="1" fill="none"><path d="M100 48 L119 48 M101 122 L139 139 M102 231 L159 246 M101 346 L105 346 M334 29 L309 29 M363 74 L359 74 M402 180 L356 177 M446 111 L449 117 M388 255 L354 263 M282 369 L276 326"/></g></svg><div id="phase"></div></div><div><span id="rate"></span><canvas id="ecg" hidden></canvas><button id="pause">Pause</button><button id="slow">Ralenti × ¼</button><label>Fréquence du modèle <span id="val"></span><input id="bpm" type="range" min="6" max="180" value="72"></label></div></section><section id="study"><div id="compareTitle">Normal (vert) · Pathologie (orange) · 10 s</div><canvas id="compare"></canvas><div id="letters"></div><p id="letterInfo" hidden></p><div id="whyNav"><button id="prevWhy">‹</button><strong id="whyTitle">Pourquoi ?</strong><button id="nextWhy">›</button></div><div id="why" aria-live="polite"></div><p id="detail"></p><p id="symptoms"></p><small>Modèle pédagogique non calibré · pas de diagnostic. Les mouvements ne simulent pas toutes les lésions.</small></section><section><h2 id="name"></h2><p id="mechanism"></p><h3>À observer sur l’ECG</h3><p id="change"></p><a id="ref" target="_blank" rel="noopener">Voir des ECG médicaux de référence ↗</a></section><section><small>Modèle qualitatif simplifié, non calibré, sans valeur diagnostique. Les signes électriques varient selon les dérivations et les patients. Les mouvements et lésions sont schématiques, et non une représentation échographique. Aucun accès au portail ni collecte de données.</small></section></main><script>
+const $=id=>document.getElementById(id);const d=[['Normal',72,'Activation des oreillettes puis des ventricules.','Onde P, QRS fin, segment ST proche de la ligne de base, onde T.','ecg-library/basics/'],['Infarctus (exemple STEMI)',85,'Une coronaire est obstruée : le myocarde souffre.','Sus-décalage ST dans certaines dérivations. Un infarctus peut aussi ne pas présenter ce signe.','ecg-library/diagnosis/'],['Péricardite',90,'Inflammation du péricarde. La contraction peut rester conservée.','Sus-décalage ST souvent diffus et sous-décalage PR possibles.','pericarditis-ecg-library/'],['Embolie pulmonaire',115,'Obstruction artérielle pulmonaire, surcharge possible du ventricule droit.','Exemple de tachycardie sinusale ; ECG parfois normal.','ecg-library/diagnosis/'],['Dissection aortique',80,'Lésion de la paroi aortique.','Pas de tracé spécifique : ECG parfois normal.','ecg-library/'],['Fibrillation auriculaire',110,'Activation désorganisée des oreillettes, rythme ventriculaire irrégulier.','Pas d’onde P distincte ; intervalles RR irréguliers.','ecg-library/diagnosis/'],['Fibrillation ventriculaire',0,'Activité ventriculaire désorganisée sans débit efficace.','Oscillations irrégulières sans QRS identifiables.','ecg-library/diagnosis/'],['Tachycardie ventriculaire',170,'Activation rapide d’origine ventriculaire.','Exemple de rythme rapide à QRS larges.','ecg-library/diagnosis/'],['Asystolie',0,'Absence d’activité électrique ventriculaire identifiable.','Tracé quasi plat dans cet exemple.','ecg-library/diagnosis/']];d.forEach((v,i)=>$('sel').add(new Option(v[0],i)));let m=0,b=72,t=0,prev=0,paused=false,slow=false,phaseOffset=0;const ECG_WINDOW=10;const refRate=()=>b||72;const refPhase=s=>(((s*refRate()/60+phaseOffset)%1)+1)%1;function reset(){m=+$('sel').value;b=d[m][1];$('bpm').value=b||72;$('bpm').disabled=!b;$('name').textContent=d[m][0];$('mechanism').textContent=d[m][2];$('change').textContent=d[m][3];$('ref').href='https://litfl.com/'+d[m][4];t=0;phaseOffset=0;} $('sel').onchange=reset;$('bpm').oninput=()=>{const next=+$('bpm').value;phaseOffset+=t*(b-next)/60;b=next;};$('pause').onclick=()=>{$('pause').textContent=(paused=!paused)?'Lecture':'Pause'};$('slow').onclick=()=>{$('slow').textContent=(slow=!slow)?'Vitesse normale':'Ralenti × ¼'};const g=(x,c,w)=>Math.exp(-Math.pow((x-c)/w,2));function ph(s){let q=s*b/60+phaseOffset;if(m===5)q+=.17*Math.sin(q*2.1)+.09*Math.sin(q*4.7);return ((q%1)+1)%1}function wave(s){if(m===8)return 0;if(m===6)return .22*Math.sin(s*29)+.15*Math.sin(s*43)+.08*Math.sin(s*67);let p=ph(s);if(m===7)return .8*g(p,.32,.12)-.45*g(p,.55,.12);return (m===5?.035*Math.sin(s*45):.12*g(p,.15,.045))-.13*g(p,.34,.018)+g(p,.37,.022)-.25*g(p,.41,.023)+.25*g(p,.68,.09)+(m===1||m===2?.23*g(p,.54,.12):0)-(m===2?.05*g(p,.25,.06):0)}const cv=$('ecg'),ctx=cv.getContext('2d');function paintHeart(p,rate,m,time){let t=p,b=[0,.19,.34,.43,.59,.77,1],i=0;while(i<5&&t>=b[i+1])i++;const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));const pulse=(x,a,b)=>x<a||x>b?0:Math.sin(Math.PI*(x-a)/(b-a));let a=rate?pulse(t,b[1]*.55,b[2]+.015):0,v=rate?pulse(t,b[2]+.012,b[5]):0;if(m===5)a=.06*Math.sin(time*40);if(m===7)a=0;if(m===6||m===8){rate=0;a=0;v=m===6?.06*Math.sin(time*31):0;}let A=18*a,V=25*v;let d=(id,s)=>$(id).setAttribute('d',s);d('outer',`M122 102 C82 119 83 178 107 211 C111 265 153 319 230 345 Q305 ${380-V/2} 356 349 C405 323 414 258 384 207 C395 166 382 119 343 101 Q305 78 267 110 L240 133 Q194 77 122 102Z`);
+d('ra',`M${130+A} ${113+A/2} C${99+A} 128 ${102+A} 170 ${125+A} 195 Q170 216 ${219-A} 178 C220 137 192 ${101+A} ${130+A} ${113+A/2}Z`);
+d('la',`M${287+A/2} 117 Q333 ${89+A} ${363-A} 125 C${384-A} 156 364 185 338 193 Q304 190 ${278+A} 174Z`);
+d('rv',`M${126+V} 213 Q161 195 213 205 Q236 231 233 268 Q242 299 266 ${326-V} C${215+V} 330 ${148+V} 281 ${126+V} 213Z`);
+d('lv',`M278 203 Q331 181 ${367-V} 208 C${397-V} 252 ${361-V} 307 318 ${337-V} Q292 347 278 ${313-V} Q${253+V/2} 253 278 203Z`);
+let eject=rate&&t>b[2]+.025&&t<b[5]-.02,fill=rate&&(t<b[2]||t>b[5]+.02);
+d('tri',fill?'M126 202 Q144 191 157 226 Q140 217 126 202Z M218 194 Q202 194 193 225 Q209 213 218 194Z':'M126 202 Q172 190 218 194 Q174 211 126 202Z');
+d('mit',fill?'M279 193 Q296 186 307 224 Q288 211 279 193Z M363 194 Q345 187 334 225 Q351 211 363 194Z':'M279 193 Q321 183 363 194 Q324 208 279 193Z');
+d('pul',eject?'M204 224 L207 209 L216 228 M229 231 L233 214 L220 230':'M204 224 Q216 238 229 231 Q216 228 204 224Z');
+d('aor',eject?'M284 220 L280 205 L296 219 M307 219 L303 205 L300 220':'M284 220 Q295 232 307 219 Q295 224 284 220Z');
+// Connected liquid regions. The blood front is a broad curved surface, not a moving stroke.
+const startE=b[2]+.025,endE=b[5]-.02, e=rate?clamp((t-startE)/Math.max(.001,endE-startE)):0;
+const atrial=rate?clamp((t-b[1]*.6)/Math.max(.001,b[2]-b[1]*.6)):0;
+const relax=rate?clamp((t-b[5]) / Math.max(.001,1-b[5])):0;
+const af=rate?(t<b[2]? .92-.48*atrial:.44+.48*clamp((t-b[2])/(1-b[2]))):.75;
+const vf=rate?(t<b[2]? .83+.17*atrial:t<startE?1:t<endE?1-.56*e:.44+.39*relax):.75;
+for(const [id,y,h,f] of [['bloodra',105,105,af],['bloodla',105,100,af],['bloodrv',198,140,vf],['bloodlv',193,150,vf]]){$(id).setAttribute('y',y+h*(1-f));$(id).setAttribute('height',h*f+12);}
+$('sa').setAttribute('fill',rate&&i===0?'#fff56a':'#b49c52');$('av').setAttribute('fill',rate&&i===1?'#fff56a':'#b49c52');for(let [id,path,progress] of [['ea','atrPath',rate?clamp(t/b[1]):0],['eh','hisPath',rate?clamp((t-b[2])/(b[3]-b[2]) *2):0],['ep','purPath',rate?clamp((t-(b[2]+b[3])/2)/((b[3]-b[2])/2)):0]]){let p=$(path),el=$(id),len=p.getTotalLength();el.setAttribute('d',p.getAttribute('d'));el.setAttribute('stroke-dasharray',`${len*progress} ${len}`);el.style.opacity=rate&&i<=2?1:0;}// Moving full-width volume of colour, entering from the ends and travelling into the chambers.
+function front(prefix,p,active){
+ const q=active? p:-1;
+ const stops=[q-.32,q-.21,q+.08,q+.18].map(x=>clamp(x));
+ for(let k=0;k<4;k++)$(prefix+k).setAttribute('offset',stops[k]);
+}
+const inP=(t*2.15+.15)%1;
+front('bs',inP,!!rate);
+front('bi',(inP+.32)%1,!!rate);
+front('rs',(inP+.18)%1,!!rate);
+const ejP=clamp((t-startE)/Math.max(.001,endE-startE));
+front('ob',ejP*1.35-.13,!!eject);
+front('or',ejP*1.35-.13,!!eject);
+d('liquidSup','M90 45H180V200H90Z');
+d('liquidInf','M90 195H180V365H90Z');
+$('liquidPV').setAttribute('x',320);$('liquidPV').setAttribute('width',90);
+d('liquidAo','M190 0H360V205H190Z');
+d('liquidPA','M205 50H360V200H205Z');
+// The animated masses reach the receiving chamber. Valve leaflets remain in front.
+const connect=fill?'<path d="M153 184 Q173 185 193 183 L190 224 Q173 232 155 223Z" fill="url(#liquidB)"/><path d="M303 177 Q322 181 340 177 L338 222 Q322 231 305 221Z" fill="url(#liquidR)"/>':'';
+$('transfer').innerHTML=connect;
+if(m===6||m===8){for(const id of ['ea','eh','ep'])$(id).style.opacity=0;}}
+function tick(now){if(!prev)prev=now;if(!paused)t+=Math.min(.05,(now-prev)/1000)*(slow?.25:1);prev=now;const w=cv.clientWidth,h=cv.clientHeight;if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}ctx.clearRect(0,0,w,h);ctx.strokeStyle='#204c3c';ctx.lineWidth=.5;for(let x=0;x<w;x+=10){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke()}for(let y=0;y<h;y+=10){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke()}ctx.strokeStyle='#72ffc0';ctx.lineWidth=2;ctx.beginPath();for(let x=0;x<w;x++){let y=h*.64-wave(t-ECG_WINDOW+ECG_WINDOW*x/w)*h*.43;x?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.stroke();let p=ph(t);paintHeart(p,b,m,t);$('phase').textContent=m===8?'Pas de contraction efficace':m===6?'Activité anarchique, pas de débit efficace':m===5?'Oreillettes désorganisées':p<.3?'Activation auriculaire':p<.65?'Activation et contraction ventriculaires':'Relaxation et remplissage';$('rate').textContent=b?b+' / min (modèle)':'Pas de fréquence organisée';$('val').textContent=b||'—';drawCompare();requestAnimationFrame(tick)}reset();requestAnimationFrame(tick);
+
+const lessons=[['P','Activation électrique des oreillettes. Leur contraction suit cette activation et complète le remplissage des ventricules.'],['PR','Intervalle du début de P au début du QRS : propagation de l’influx des oreillettes aux ventricules, avec ralentissement au nœud auriculo-ventriculaire.'],['Q','Première déflexion négative avant R, si présente. Elle peut refléter l’activation initiale du septum selon la dérivation.'],['R','Première déflexion positive du QRS : une partie de la dépolarisation ventriculaire.'],['S','Déflexion négative après R. Q, R et S constituent ensemble le complexe de dépolarisation ventriculaire ; la contraction suit.'],['ST','Entre la fin du QRS et le début de T : ventricules encore largement dépolarisés. Un décalage peut accompagner différentes maladies.'],['T','Repolarisation ventriculaire : récupération électrique précédant le retour au repos.'],['QT','Du début du QRS à la fin de T : durée totale de dépolarisation et repolarisation ventriculaires. Elle dépend notamment de la fréquence.']];
+lessons.forEach(([k,v])=>{let e=document.createElement('button');e.textContent=k;e.onclick=()=>{$('whyTitle').textContent=k;$('why').textContent=v;};$('letters').append(e)});$('letterInfo').textContent='P — '+lessons[0][1];
+const details=[
+['Le nœud sinusal déclenche chaque cycle. Le délai auriculo-ventriculaire permet le remplissage avant la contraction des ventricules.','Au repos, un rythme sinusal adulte est habituellement de 60 à 100/min.'],
+['Le manque d’oxygène modifie les propriétés électriques du myocarde. Dans cet exemple, le ST monte dans les dérivations concernées. La localisation exige plusieurs dérivations.','Douleur thoracique, sueurs, nausées ou dyspnée possibles. Un infarctus peut exister sans sus-décalage ST.'],
+['L’inflammation péricardique peut s’accompagner de modifications électriques superficielles : ST diffus et PR abaissé. Le tracé seul ne distingue pas toujours péricardite et infarctus.','Douleur parfois majorée à l’inspiration ou en position allongée, soulagée assis penché en avant.'],
+['Le ventricule droit doit éjecter contre une résistance accrue. Le modèle montre seulement une tachycardie ; d’autres signes possibles incluent des T inversées dans les dérivations droites.','Dyspnée, douleur thoracique, malaise possibles. ECG parfois normal.'],
+['Une déchirure de la paroi aortique permet au sang de pénétrer entre ses couches. Le tracé peut rester normal ou changer si une coronaire est atteinte.','Douleur brutale thoracique ou dorsale, malaise ou signes neurologiques possibles.'],
+['Les oreillettes ne se contractent plus de façon coordonnée. Le nœud AV transmet irrégulièrement les impulsions : les intervalles RR varient et P n’est plus individualisable.','Palpitations, fatigue, dyspnée ou absence de symptômes.'],
+['Les ventricules ne produisent plus de contraction coordonnée. Le tracé est désorganisé sans PQRST reconnaissable et il n’y a pas de circulation efficace.','Situation d’arrêt cardiaque.'],
+['L’activation part des ventricules et se propage anormalement, donnant généralement des complexes larges. Le remplissage et le débit peuvent diminuer.','Palpitations, malaise, syncope ; un pouls peut être présent ou absent.'],
+['Aucune activité ventriculaire identifiable dans cet exemple. La ligne quasi plate ne représente pas une activité mécanique efficace.','Situation d’arrêt cardiaque ; en pratique, vérifier aussi les connexions et suivre les protocoles.']];
+function normal(p){return .12*g(p,.15,.045)-.13*g(p,.34,.018)+g(p,.37,.022)-.25*g(p,.41,.023)+.25*g(p,.68,.09)}
+const explanations=[["Onde P","Le nœud sinusal déclenche une activation coordonnée des oreillettes : leur dépolarisation crée P.","PR","Le ralentissement au nœud AV laisse le temps au remplissage ventriculaire.","QRS, ST et T","Les ventricules sont activés rapidement par His-Purkinje, puis restent dépolarisés et récupèrent électriquement. La contraction suit l’activation."],["Pourquoi ST monte","Le manque d’oxygène perturbe les échanges ioniques et le potentiel électrique des cellules. La différence de potentiel entre tissu lésé et sain crée des courants de lésion : le ST paraît élevé dans certaines dérivations orientées vers la zone atteinte.","Pourquoi T ou Q peuvent changer","La repolarisation perturbée peut modifier T ; une zone de myocarde devenue électriquement inactive peut contribuer à une onde Q pathologique. Ces signes ne sont pas systématiques.","Conséquence mécanique","Le muscle ischémique peut moins bien se contracter, réduisant le débit cardiaque."],["Pourquoi ST monte","Lorsque l’inflammation touche la surface du myocarde sous le péricarde, elle modifie les potentiels électriques de nombreuses régions : le ST peut monter dans plusieurs dérivations.","Pourquoi PR descend","L’atteinte inflammatoire superficielle des oreillettes peut produire un courant de lésion auriculaire et déplacer le segment PR.","Conséquence mécanique","La contraction peut rester normale. Un épanchement important sous pression peut gêner le remplissage."],["Pourquoi le rythme accélère","L’obstruction pulmonaire augmente la résistance à l’éjection du ventricule droit. La baisse éventuelle du débit et de l’oxygénation active le système sympathique : le nœud sinusal accélère et les RR raccourcissent.","Pourquoi T peut s’inverser","La surcharge aiguë du ventricule droit perturbe sa repolarisation ; des T négatives peuvent apparaître dans les dérivations droites. Ce signe n’est pas représenté ici.","Conséquence mécanique","Le ventricule droit peut se dilater, le remplissage gauche et le débit diminuer. Un ECG normal reste possible."],["Pourquoi le tracé peut rester normal","La déchirure affecte d’abord la paroi de l’aorte, et non le système électrique cardiaque. P, QRS, ST et T peuvent donc rester inchangés.","Quand ST peut changer","Si la dissection compromet l’origine d’une coronaire, une ischémie myocardique peut produire des anomalies ST-T.","Conséquence mécanique","Une fuite aortique aiguë, une tamponnade ou une malperfusion peuvent compromettre la circulation, sans tracé spécifique."],["Pourquoi P disparaît","De multiples activations désorganisées parcourent les oreillettes au lieu d’une seule onde coordonnée : aucune P distincte n’est visible.","Pourquoi RR devient irrégulier","Le nœud AV filtre ces impulsions de façon variable. Les ventricules sont activés à des intervalles irréguliers. Les QRS restent souvent fins si la conduction ventriculaire est normale.","Conséquence mécanique","La contraction auriculaire efficace disparaît ; le remplissage et le débit peuvent diminuer, surtout si la fréquence est élevée."],["Pourquoi QRS disparaît","Des fronts électriques désorganisés parcourent les ventricules en même temps. Il n’existe plus d’activation globale coordonnée : le tracé devient chaotique, sans QRS ni T distincts.","Pourquoi il n’y a plus de pouls","Les fibres se contractent de manière désynchronisée ; aucune éjection efficace ne se produit.","Conséquence mécanique","Arrêt circulatoire : ce tracé ne correspond pas à des battements organisés."],["Pourquoi QRS s’élargit","L’impulsion naît dans les ventricules et emprunte souvent une propagation musculaire plus lente que le réseau His-Purkinje. La dépolarisation dure plus longtemps : QRS larges.","Pourquoi le rythme accélère","Un foyer ou un circuit de réentrée ventriculaire impose une cadence rapide. La repolarisation est aussi modifiée ; P peut être indépendante ou masquée.","Conséquence mécanique","Le temps de remplissage raccourcit et la synchronisation peut se dégrader. Le débit peut chuter ; le pouls peut être absent ou présent."],["Pourquoi QRS disparaît","Aucune dépolarisation ventriculaire identifiable ne se produit : il n’existe plus de complexe QRS ni de repolarisation ventriculaire organisée visible.","Pourquoi la ligne est presque plate","Sans activité ventriculaire détectable, il reste peu de variation de potentiel. Des ondes P isolées peuvent parfois subsister ; le modèle ne les représente pas.","Conséquence mécanique","Absence de circulation efficace. En pratique, éliminer un problème de connexion et suivre les protocoles."]];
+let whyIndex=0;function comparison(){whyIndex=0;showWhy();$('detail').textContent=details[m][0];$('symptoms').textContent='Manifestations possibles : '+details[m][1];drawCompare();}function showWhy(){const panel=$("why");$('whyTitle').textContent=explanations[m][whyIndex];panel.textContent=explanations[m][whyIndex+1];}function drawCompare(){let c=$('compare'),z=c.getContext('2d'),w=c.clientWidth,h=c.clientHeight;if(!w||!h)return;c.width=w;c.height=h;z.strokeStyle='#204c3c';for(let x=0;x<w;x+=12){z.beginPath();z.moveTo(x,0);z.lineTo(x,h);z.stroke()}for(let y=0;y<h;y+=12){z.beginPath();z.moveTo(0,y);z.lineTo(w,y);z.stroke()}for(let k=0;k<2;k++){let base=h*(k?.78:.36);z.strokeStyle=k?'#ffbe70':'#72ffc0';z.lineWidth=2;z.beginPath();for(let x=0;x<w;x++){let sec=t-ECG_WINDOW+x/w*ECG_WINDOW;let y=base-(k?wave(sec):normal(refPhase(sec)))*h*.24;x?z.lineTo(x,y):z.moveTo(x,y)}z.stroke();z.fillStyle='#fff';z.font='12px system-ui';z.fillText(k?d[m][0]:'Normal',8,k?h*.55:12);if(!k){z.font='10px system-ui';for(const [label,phase,dy] of [['P',.15,-12],['Q',.34,13],['R',.37,-9],['S',.41,19],['T',.68,-12]]){let sec=(Math.ceil((t-ECG_WINDOW)*refRate()/60+phaseOffset-phase)+phase-phaseOffset)*60/refRate();let x=(sec-t+ECG_WINDOW)/ECG_WINDOW*w;if(x>0&&x<w)z.fillText(label,x,base-normal(phase)*h*.24+dy);}}}$('detail').textContent=details[m][0];$('symptoms').textContent='Manifestations possibles : '+details[m][1];}
+$('sel').addEventListener('change',comparison);$('bpm').addEventListener('input',comparison);window.addEventListener('resize',comparison);comparison();$('prevWhy').onclick=()=>{whyIndex=(whyIndex+explanations[m].length-2)%explanations[m].length;showWhy()};$('nextWhy').onclick=()=>{whyIndex=(whyIndex+2)%explanations[m].length;showWhy()};$('wide').onclick=()=>{document.body.classList.toggle('wide');$('wide').textContent=document.body.classList.contains('wide')?'Portrait':'Paysage';drawCompare()};
+
+// Keep each explanation on screen; advance through short pages rather than scrolling.
+let explanationPages=[], explanationPage=0, lastExplanation='';
+const whyBox=$('why');
+function fitExplanation(force=false){
+ const raw=whyBox.textContent;
+ if(!force && raw===lastExplanation)return;
+ const full=force?explanationPages.join(' '):raw;
+ if(!full)return;
+ const words=full.split(/\s+/),pages=[];let line='';
+ whyBox.style.fontSize='13px';
+ for(const word of words){const trial=line?line+' '+word:word;whyBox.textContent=trial;if(whyBox.clientHeight>0&&whyBox.scrollHeight>whyBox.clientHeight+1&&line){pages.push(line);line=word;}else line=trial;}
+ if(line)pages.push(line);explanationPages=pages;explanationPage=0;displayExplanation();
+}
+function displayExplanation(){whyBox.textContent=explanationPages[explanationPage]||'';lastExplanation=whyBox.textContent;$('whyTitle').textContent=$('whyTitle').textContent.replace(/ · \d+\/\d+$/,'')+(explanationPages.length>1?' · '+(explanationPage+1)+'/'+explanationPages.length:'');}
+const oldNext=$('nextWhy').onclick,oldPrev=$('prevWhy').onclick;
+$('nextWhy').onclick=()=>{if(explanationPage+1<explanationPages.length){explanationPage++;displayExplanation();}else{oldNext();fitExplanation();}};
+$('prevWhy').onclick=()=>{if(explanationPage>0){explanationPage--;displayExplanation();}else{oldPrev();fitExplanation();}};
+new MutationObserver(()=>fitExplanation()).observe(whyBox,{childList:true,characterData:true,subtree:true});
+new ResizeObserver(()=>{if(explanationPages.length)fitExplanation(true);}).observe(whyBox);
+$('wide').onclick=()=>{const landscape=matchMedia('(orientation:landscape)').matches;const wide=document.body.classList.contains('wide')||(!document.body.classList.contains('portrait')&&landscape);document.body.classList.toggle('wide',!wide);document.body.classList.toggle('portrait',wide);$('wide').textContent=wide?'Paysage':'Portrait';drawCompare();};
+fitExplanation();
+</script>
+<style>
+#letters button.focused{background:#72551c;border-color:#ffd36b;color:#fff}
+#phase{color:#ffdb89}
+</style>
+<script>
+(()=> {
+const svg=document.querySelector('.grid svg'), ns='http://www.w3.org/2000/svg';
+const overlay=document.createElementNS(ns,'g');overlay.setAttribute('pointer-events','none');svg.appendChild(overlay);
+const regions=[
+[['ra','la'],['av'],['rv','lv']],
+[['lv'],['lv'],['lv']],
+[['outer'],['ra','la'],['outer']],
+[['outPAshape','rv'],['rv'],['rv']],
+[['outAOshape'],['outAOshape'],['outAOshape']],
+[['ra','la'],['av'],['ra','la']],
+[['rv','lv'],['rv','lv'],['rv','lv']],
+[['rv','lv'],['rv','lv'],['rv','lv']],
+[['rv','lv'],['rv','lv'],['rv','lv']]
+];
+const spans=[
+[[.09,.21],[.09,.34],[.31,.78]],
+[[.44,.62],null,null],
+[[.44,.62],[.20,.32],null],
+['rr',null,null],
+[null,null,null],
+[[.06,.25],'rr',null],
+['all','all',null],
+[[.17,.67],'rr',null],
+['all','all',null]
+];
+const letterSpans={P:[.09,.21],PR:[.09,.34],Q:[.31,.36],R:[.35,.39],S:[.39,.44],ST:[.44,.62],T:[.60,.78],QT:[.31,.78]};
+let manual=null;
+document.querySelectorAll('#letters button').forEach(el=>el.addEventListener('click',()=>{manual=el.textContent}));
+for(const id of ['sel','prevWhy','nextWhy'])$(id).addEventListener(id==='sel'?'change':'click',()=>{manual=null});
+const old=drawCompare;
+drawCompare=function(){
+old(); const c=$('compare'),z=c.getContext('2d'),w=c.width,h=c.height;if(!w||!h)return;
+const idx=Math.floor(whyIndex/2), span=manual?letterSpans[manual]:(m===9?(idx===2?[.44,.62]:null):m===1?(idx===2?[.44,.62]:null):spans[m]?.[idx]);
+const ids=manual?(['P','PR'].includes(manual)?(manual==='PR'?['ra','la','av']:['ra','la']):['rv','lv']):(m===9||m===1?['lv']:regions[m]?.[idx]);
+overlay.replaceChildren();
+for(const id of ids||[]){const source=$(id);if(!source)continue;const copy=document.createElementNS(ns,source.tagName);for(const a of ['d','cx','cy','r'])if(source.hasAttribute(a))copy.setAttribute(a,source.getAttribute(a));copy.setAttribute('fill','#ffd36b');copy.setAttribute('fill-opacity',id==='outer'?'.05':'.16');copy.setAttribute('stroke','#ffd36b');copy.setAttribute('stroke-width','3');copy.setAttribute('stroke-opacity','.85');copy.setAttribute('stroke-dasharray','5 3');overlay.appendChild(copy);}
+if(m===5&&!manual&&idx===0){for(let j=0;j<8;j++){const dot=document.createElementNS(ns,'circle');dot.setAttribute('cx',j<4?145+j*16:295+(j-4)*16);dot.setAttribute('cy',140+12*Math.sin(j*2.3+t*19));dot.setAttribute('r',2.6);dot.setAttribute('fill','#ffe678');dot.setAttribute('opacity',.3+.7*Math.abs(Math.sin(t*13+j)));overlay.appendChild(dot);}}
+document.querySelectorAll('#letters button').forEach(el=>el.classList.toggle('focused',manual===el.textContent||(!manual&&idx===0&&((m===1||m===2)&&el.textContent==='ST'||m===5&&el.textContent==='P'||m===7&&['Q','R','S'].includes(el.textContent)||m===0&&el.textContent==='P'))));
+if(!span)return;
+z.save();z.fillStyle='rgba(255,211,107,.19)';z.strokeStyle='#ffd36b';z.lineWidth=1;
+const y=manual?0:h*.51,hh=manual?h:h*.49;
+if(span==='all'||span==='rr'){z.fillRect(0,y,w,hh);if(span==='rr'){z.fillStyle='#ffd36b';z.font='10px system-ui';z.fillText('Observer les intervalles RR',8,h-5);}}
+else {let start=-1;for(let x=0;x<=w;x++){let sec=t-ECG_WINDOW+x/w*ECG_WINDOW;let p=manual?refPhase(sec):ph(sec);let hit=x<w&&p>=span[0]&&p<=span[1];if(hit&&start<0)start=x;if(!hit&&start>=0){z.fillRect(start,y,x-start,hh);z.strokeRect(start,y,x-start,hh);start=-1;}}}
+z.restore();
+};
+document.querySelector('#study>small').textContent='Jaune : repère pédagogique, pas une localisation diagnostique. Modèle non calibré.';
+})();
+</script><style>
+#heartView{white-space:nowrap}#coronarySvg{grid-row:1;grid-column:1;min-height:0;width:100%;height:100%}#coronarySvg[hidden]{display:none}.grid>div:first-child>svg[hidden]{display:none}#phase{grid-row:2;grid-column:1}
+</style><script>
+(()=>{
+const original=document.querySelector('.grid svg'), host=original.parentElement;
+const btn=document.createElement('button');btn.id='heartView';btn.textContent='Vue coronaires';$('wide').before(btn);
+const ns='http://www.w3.org/2000/svg', ext=document.createElementNS(ns,'svg');ext.id='coronarySvg';ext.setAttribute('viewBox','0 0 520 395');ext.setAttribute('role','img');ext.setAttribute('aria-label','Vue antérieure schématique du cœur et des coronaires');ext.hidden=true;
+ext.innerHTML=`<defs>
+<radialGradient id="surface" cx=".32" cy=".22" r=".9"><stop stop-color="#f5a4a0"/><stop offset=".5" stop-color="#b94e58"/><stop offset="1" stop-color="#63243c"/></radialGradient>
+<linearGradient id="vesselExt"><stop stop-color="#802d43"/><stop offset=".45" stop-color="#ef8e91"/><stop offset="1" stop-color="#8c3248"/></linearGradient>
+<radialGradient id="ischemia"><stop stop-color="#725071" stop-opacity=".95"/><stop offset="1" stop-color="#725071" stop-opacity="0"/></radialGradient>
+<clipPath id="surfaceClip"><path d="M248 126 C190 76 125 105 118 166 C93 241 162 312 286 363 C345 352 392 276 391 210 C390 145 335 109 286 134Z"/></clipPath>
+</defs>
+<path d="M253 148 L253 79 Q251 45 282 41 Q320 38 334 75 L334 101" fill="none" stroke="url(#vesselExt)" stroke-width="35" stroke-linecap="round"/>
+<path d="M280 45 L276 12 M300 45 L307 12 M318 55 L337 25" stroke="url(#vesselExt)" stroke-width="13" stroke-linecap="round"/>
+<path d="M150 145 L145 52 M143 165 L128 261" fill="none" stroke="#507ca8" stroke-width="30" stroke-linecap="round"/>
+<path d="M223 157 Q217 86 257 82 Q290 76 355 85" fill="none" stroke="#6298bd" stroke-width="29" stroke-linecap="round"/>
+<g id="surfaceBeat">
+<path d="M248 126 C190 76 125 105 118 166 C93 241 162 312 286 363 C345 352 392 276 391 210 C390 145 335 109 286 134Z" fill="url(#surface)" stroke="#ef9b9c" stroke-width="2"/>
+<path d="M146 149 Q188 113 227 140 M306 147 Q355 151 367 190 M136 230 Q166 290 219 314" fill="none" stroke="#f4aba2" opacity=".25" stroke-width="9" stroke-linecap="round"/>
+<ellipse id="injury" cx="301" cy="274" rx="90" ry="100" fill="url(#ischemia)" clip-path="url(#surfaceClip)" opacity="0"/>
+<g fill="none" stroke-linecap="round" stroke-linejoin="round">
+<path d="M252 115 Q255 148 279 161 M279 161 Q299 147 337 162 Q362 174 374 196 M279 161 Q263 198 280 233 Q290 275 286 342 M280 233 Q325 228 350 252 M270 201 Q234 212 210 247 M251 124 Q213 134 180 167 Q155 184 138 213 M180 167 Q175 212 192 257" stroke="#6d2536" stroke-width="11"/>
+<path d="M252 115 Q255 148 279 161 M279 161 Q299 147 337 162 Q362 174 374 196 M279 161 Q263 198 280 233 Q290 275 286 342 M280 233 Q325 228 350 252 M270 201 Q234 212 210 247 M251 124 Q213 134 180 167 Q155 184 138 213 M180 167 Q175 212 192 257" stroke="#f9ad83" stroke-width="5"/>
+<path id="distal" d="M274 209 Q274 221 280 233 Q290 275 286 342 M280 233 Q325 228 350 252" stroke="#ffb785" stroke-width="5"/>
+<path id="corFlow" d="M252 115 Q255 148 279 161 Q263 198 280 233 Q290 275 286 342" stroke="#ffe0a0" stroke-width="3" stroke-dasharray="12 14"/>
+</g><circle id="lesion" cx="274" cy="209" r="8" fill="#ffdb62" stroke="#fff0b1" stroke-width="2" opacity="0"/>
+</g>
+<g font-size="12" fill="#e9f4ff"><text x="8" y="145">Coronaire droite</text><path d="M108 148L180 167" stroke="#b8d2e6"/><text x="350" y="146">Circonflexe</text><path d="M350 150L337 162" stroke="#b8d2e6"/><text x="9" y="300">Interventriculaire</text><text x="9" y="315">antérieure (IVA)</text><path d="M112 300L286 288" stroke="#b8d2e6"/></g>
+<g id="zoomLesion" visibility="hidden"><rect x="354" y="264" width="160" height="118" rx="10" fill="#101b2b" stroke="#8498ab"/><text x="434" y="281" text-anchor="middle" font-size="11" fill="white">Coupe de la coronaire</text><rect x="365" y="302" width="138" height="39" rx="18" fill="#923947" stroke="#f5a0a0" stroke-width="2"/><path d="M373 321H494" stroke="#ffb5a0" stroke-width="15" stroke-linecap="round"/><path d="M405 303Q425 327 445 303M405 340Q425 316 445 340" fill="#f1c75b"/><ellipse id="clot" cx="426" cy="321" rx="12" ry="15" fill="#94202f"/><path id="zoomFlow" d="M373 321H416" stroke="#fff0b2" stroke-width="3" stroke-dasharray="8 6"/><text id="zoomLabel" x="434" y="362" text-anchor="middle" font-size="11" fill="#ffd36b">Obstruction</text></g>
+<text x="260" y="388" text-anchor="middle" font-size="11" fill="#a9c2d6">Vue antérieure simplifiée · territoire illustratif</text>`;
+host.insertBefore(ext,original.nextSibling);
+let outside=false;function view(v){outside=v;original.style.display=v?'none':'';ext.hidden=!v;ext.style.display=v?'block':'none';btn.textContent=v?'Vue en coupe':'Vue coronaires';}
+btn.onclick=()=>view(!outside);
+d.push(['Angor stable',85,'Rétrécissement coronaire et manque transitoire d’oxygène à l’effort.','ECG de repos parfois normal ; sous-décalage ST possible pendant l’ischémie.','ecg-library/']);
+$('sel').add(new Option('Angor stable',9));
+details.push(['Ischémie transitoire sans nécrose myocardique aiguë.','Douleur souvent déclenchée par l’effort, soulagée au repos.']);
+explanations[1].unshift('1 · Cause','Le plus souvent, une plaque d’athérome se rompt dans une coronaire. Un caillot se forme et peut obstruer brutalement le vaisseau.','2 · Mécanisme','Le sang n’atteint plus suffisamment le myocarde en aval. Si l’ischémie persiste, des cellules meurent : c’est l’infarctus.');
+explanations.push(['1 · Cause','Une plaque d’athérome rétrécit une coronaire. À l’effort, le cœur demande davantage d’oxygène.','2 · Mécanisme','Le débit coronaire ne suffit plus à couvrir les besoins. Le manque d’oxygène est transitoire, sans nécrose aiguë dans l’angor stable.','3 · ECG','Au repos, l’ECG peut être normal. Pendant l’ischémie, un sous-décalage ST est possible : c’est l’exemple montré ici.','4 · Conséquence','La douleur régresse habituellement au repos. Une douleur nouvelle, prolongée ou au repos peut signaler un syndrome coronarien aigu.']);
+const baseWave=wave;wave=function(s){return baseWave(s)-(m===9?.16*g(ph(s),.54,.105):0)};
+$('sel').addEventListener('change',()=>{if(m===1||m===9)view(true);else view(false)});
+function animateSurface(){const coronary=m===1||m===9, infarct=m===1, step=Math.floor(whyIndex/2), phase=ph(t);
+const beat=b&&m!==6&&m!==8?1-.022*Math.max(0,Math.sin((phase-.3)*Math.PI*2)):1;
+$('surfaceBeat').setAttribute('transform','translate(255 230) scale('+beat+') translate(-255 -230)');
+$('lesion').setAttribute('opacity',coronary?1:0);$('injury').setAttribute('opacity',coronary?(infarct?(step===0?.22:.9):.35):0);
+$('distal').setAttribute('stroke',coronary?(infarct?'#79596a':'#c88272'):'#ffb785');
+$('corFlow').setAttribute('d',infarct?'M252 115 Q255 148 279 161 Q266 183 274 201':'M252 115 Q255 148 279 161 Q263 198 280 233 Q290 275 286 342');
+$('corFlow').setAttribute('stroke-dashoffset',-t*(m===9?12:35));$('zoomFlow').setAttribute('d',infarct?'M373 321H413':'M373 321H494');$('zoomFlow').setAttribute('stroke-dashoffset',-t*25);
+$('zoomLesion').setAttribute('visibility',coronary?'visible':'hidden');$('clot').setAttribute('opacity',infarct?1:0);$('zoomLabel').textContent=infarct?'Caillot : occlusion illustrée':'Sténose : débit limité';
+if(outside)$('phase').textContent=coronary?(infarct?'Infarctus : territoire privé de sang':'Angor : apport insuffisant à l’effort'):'Vue externe des coronaires';
+requestAnimationFrame(animateSurface)}
+view(false);requestAnimationFrame(animateSurface);
+})();
+</script><style>
+.grid>div:nth-child(2){display:grid;grid-template-columns:1fr auto auto;gap:3px;align-items:center}
+.grid>div:nth-child(2)>label{grid-column:1/-1;display:grid;grid-template-columns:auto 1fr;gap:2px;font-size:12px;align-items:center}
+#val{font-size:15px;font-weight:bold;text-align:right}
+#bpm{grid-column:1/-1;width:100%;height:32px;margin:0;touch-action:pan-y;appearance:none;background:transparent}
+#bpm::-webkit-slider-runnable-track{height:8px;border-radius:5px;background:#456578}
+#bpm::-webkit-slider-thumb{appearance:none;width:28px;height:28px;border-radius:50%;background:#53d6ac;margin-top:-10px;border:2px solid white}
+#bpm::-moz-range-track{height:8px;border-radius:5px;background:#456578}
+#bpm::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:#53d6ac;border:2px solid white}
+#ecg[hidden]{display:none}
+</style></html>
