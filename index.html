@@ -1636,7 +1636,7 @@ document.addEventListener("click", (e) => {
     function prepareRevisionsMenu(){
       if (!revisionsFrame.hasAttribute('src') ||
           !new URL(revisionsFrame.src).pathname.endsWith('/revisions.html')) {
-        revisionsFrame.src = 'revisions.html?v=interface-7';
+        revisionsFrame.src = 'revisions.html?v=interface-8';
       }
     }
     function setRevisionsPending(pending){
@@ -1660,7 +1660,7 @@ document.addEventListener("click", (e) => {
       revisionsScreen.style.display = 'none';
       revisionsScreen.setAttribute('aria-hidden', 'true');
       if (revisionsFrame.getAttribute('src') === 'fiches-formateur.html?v=30') {
-        revisionsFrame.src = 'revisions.html?v=interface-7';
+        revisionsFrame.src = 'revisions.html?v=interface-8';
       }
       // Conserver l'iframe et la session RTN. Ne jamais recharger le portail.
       try{history.replaceState({page:'portal'}, '', location.pathname + '?portal=1');}catch(_){}
@@ -1721,7 +1721,7 @@ document.addEventListener("click", (e) => {
     };
     window.__returnRtnToSecourisme = () => {
       if (!revisionsOpened) return;
-      const menuUrl = new URL('revisions.html?v=interface-7#secourisme',location.href);
+      const menuUrl = new URL('revisions.html?v=interface-8#secourisme',location.href);
       if (revisionsFrame.src !== menuUrl.href) revisionsFrame.src = menuUrl.href;
     };
     function getFormateurVisit(frameWindow) {
@@ -1792,11 +1792,11 @@ document.addEventListener("click", (e) => {
       if (!revisionsOpened || frameWindow !== revisionsFrame.contentWindow) return false;
       const visit = getFormateurVisit(frameWindow);
       if (visit?.session === session && Array.isArray(summaries)) visit.summaries = Promise.resolve(summaries);
-      revisionsFrame.src = 'revisions.html?v=interface-7';
+      revisionsFrame.src = 'revisions.html?v=interface-8';
       return true;
     };
     function showAnatomie() {
-      revisionsFrame.src = 'anatomie.html?v=19';
+      revisionsFrame.src = 'anatomie.html?v=21';
     }
     let anatomieOpening = false;
     window.__openAnatomieFromRevisions = async function(frameWindow) {
