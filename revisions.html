@@ -198,16 +198,12 @@ html,body{height:auto;min-height:100%;overflow:auto;background:#061426}
  document.querySelectorAll('[data-module]').forEach(b=>b.addEventListener('click',()=>{
   if(b.dataset.module==='secourisme'){showFirstAid(true);return;}
   if(b.dataset.module==='anatomie'){
-    if (window.parent === window) {
-      location.href = 'index.html?portal=1&module=anatomie&v=3';
-    } else {
-      try {
-        if(typeof window.parent.__openAnatomieFromRevisions === 'function'){
-          window.parent.__openAnatomieFromRevisions(window);
-          return;
-        }
-      } catch (_) {}
-      window.parent.postMessage({type:'revisions:open-anatomie'}, location.origin);
+    if(window.parent===window){
+      location.href='index.html?portal=1&module=anatomie&v=21';
+    }else{
+      // Navigate the existing revision iframe, as with Tableaux.
+      // Anatomie itself checks the parent portal's authorization before showing any content.
+      location.href='anatomie.html?v=21';
     }
     return;
   }
