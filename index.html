@@ -1636,7 +1636,7 @@ document.addEventListener("click", (e) => {
     function prepareRevisionsMenu(){
       if (!revisionsFrame.hasAttribute('src') ||
           !new URL(revisionsFrame.src).pathname.endsWith('/revisions.html')) {
-        revisionsFrame.src = 'revisions.html?v=interface-6';
+        revisionsFrame.src = 'revisions.html?v=interface-7';
       }
     }
     function setRevisionsPending(pending){
@@ -1660,7 +1660,7 @@ document.addEventListener("click", (e) => {
       revisionsScreen.style.display = 'none';
       revisionsScreen.setAttribute('aria-hidden', 'true');
       if (revisionsFrame.getAttribute('src') === 'fiches-formateur.html?v=30') {
-        revisionsFrame.src = 'revisions.html?v=interface-6';
+        revisionsFrame.src = 'revisions.html?v=interface-7';
       }
       // Conserver l'iframe et la session RTN. Ne jamais recharger le portail.
       try{history.replaceState({page:'portal'}, '', location.pathname + '?portal=1');}catch(_){}
@@ -1721,7 +1721,7 @@ document.addEventListener("click", (e) => {
     };
     window.__returnRtnToSecourisme = () => {
       if (!revisionsOpened) return;
-      const menuUrl = new URL('revisions.html?v=interface-6#secourisme',location.href);
+      const menuUrl = new URL('revisions.html?v=interface-7#secourisme',location.href);
       if (revisionsFrame.src !== menuUrl.href) revisionsFrame.src = menuUrl.href;
     };
     function getFormateurVisit(frameWindow) {
@@ -1792,12 +1792,36 @@ document.addEventListener("click", (e) => {
       if (!revisionsOpened || frameWindow !== revisionsFrame.contentWindow) return false;
       const visit = getFormateurVisit(frameWindow);
       if (visit?.session === session && Array.isArray(summaries)) visit.summaries = Promise.resolve(summaries);
-      revisionsFrame.src = 'revisions.html?v=interface-6';
+      revisionsFrame.src = 'revisions.html?v=interface-7';
       return true;
     };
     function showAnatomie() {
-      revisionsFrame.src = 'anatomie.html?v=18';
+      revisionsFrame.src = 'anatomie.html?v=19';
     }
+    let anatomieOpening = false;
+    window.__openAnatomieFromRevisions = async function(frameWindow) {
+      if(frameWindow !== revisionsFrame.contentWindow || !revisionsOpened || anatomieOpening) return false;
+      const email = portalValidatedEmail;
+      if(!email){alert('Session expirée. Rouvre le portail.');return false;}
+      if(window.__canOpenRevisionAnatomie(frameWindow)){showAnatomie();return true;}
+      anatomieOpening = true;
+      setRevisionsPending(true);
+      try {
+        const access = await authCheck(email);
+        if(!revisionsOpened || portalValidatedEmail !== email || frameWindow !== revisionsFrame.contentWindow) return false;
+        const allowed = access?.ok === true && access.formation === true;
+        setFormationAccess_(allowed);
+        if(!allowed){alert('Accès aux révisions non autorisé.');return false;}
+        showAnatomie();
+        return true;
+      } catch(error) {
+        alert('Impossible de vérifier l’accès à Anatomie. Réessaie depuis le portail.');
+        return false;
+      } finally {
+        anatomieOpening = false;
+        setRevisionsPending(false);
+      }
+    };
     async function openRevisions(e, destination = 'menu') {
       if(e)e.preventDefault();
       const email=portalValidatedEmail;
@@ -1848,9 +1872,9 @@ document.addEventListener("click", (e) => {
           event.source !== revisionsFrame.contentWindow || !event.data) return;
       if(event.data.type==='revisions:close-menu'){closeRevisions();return;}
       if (!revisionsOpened) return;
-      if (event.data.type === 'revisions:open-anatomie' &&
-          window.__canOpenRevisionAnatomie(event.source)) {
-        showAnatomie();
+      if (event.data.type === 'revisions:open-anatomie') {
+        window.__openAnatomieFromRevisions(event.source);
+        return;
       }
       if (event.data.type === 'revisions:open-rtn') {
         window.__openRtnFromRevisions(event.data.results);
