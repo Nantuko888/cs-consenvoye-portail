@@ -45,14 +45,40 @@ main>.head h1{font-size:clamp(14px,4.8vw,22px)}main>.head .rule{margin:6px 0}mai
 
 #catalogPanel h2{font-size:1.12rem;margin:12px 0 6px}
 .anatomie-catalog:not([hidden]){max-height:44dvh;overflow:auto;overscroll-behavior:contain;align-content:start;padding-bottom:4px}
-</style><link rel="stylesheet" href="revision-module.css?v=1"></head><body class="revision-module"><main><header class="masthead"><div class="masthead-picture" aria-hidden="true"></div><div class="masthead-content"><div class="masthead-title"><span class="masthead-accent">▰</span> Anatomie <span class="pulse">⌁</span></div><div class="masthead-subtitle">Anatomie et physiologie</div><div class="masthead-description">SIMULATEUR D’ENTRAÎNEMENT ET DE RÉVISION</div></div></header>
+</style><link rel="stylesheet" href="revision-module.css?v=1"><style>.chapter-art{position:relative;display:flex;align-items:center;isolation:isolate;overflow:hidden;width:100%;min-height:84px;aspect-ratio:3.85;background:radial-gradient(ellipse at 77% 55%,#14324a,transparent 55%),#071928}
+.chapter-art img{position:absolute;height:145%;width:63%;object-fit:contain;right:3%;top:-22%;z-index:-1;mask-image:radial-gradient(ellipse,#000 38%,transparent 73%)}
+.chapter-art::before{content:'';position:absolute;left:8%;top:23%;height:42%;width:4px;background:#ff3540;transform:skew(-14deg);box-shadow:0 0 8px #f435416e}
+.chapter-pulse{position:absolute;left:8%;bottom:16%;width:37%;height:13%}
+.chapter-cover{border:1px solid #455e78;border-radius:12px;margin:0 0 11px;aspect-ratio:6.72;min-height:96px}
+.chapter-cover img{width:50%;height:220%;top:-60%;right:0}
+.chapter-cover::before{left:3.75%;width:5px}
+.chapter-cover .chapter-pulse{left:6.8%;width:50%}
+.chapter-art-title{width:65%;padding:0 3% 12px 7%;font-size:clamp(1.05rem,3.8vw,2.4rem);font-weight:760;font-style:italic;line-height:1.04;overflow-wrap:anywhere;text-shadow:0 2px 5px #000b}
+.chapter-topic-image{position:absolute;z-index:-1;right:0;top:50%;width:48%;max-width:152px;aspect-ratio:1;transform:translateY(-50%);background-repeat:no-repeat;mask-image:radial-gradient(ellipse,#000 40%,transparent 73%)}
+#anatomieMenu[hidden],#anatomieExplained[hidden],#anatomieHome[hidden]{display:none!important}
+.anatomie-entry{display:block;width:100%;background:none;border:0;padding:0;text-align:left;color:inherit}
+.anatomie-entry .chapter-cover,.anatomie-specialty .chapter-cover{margin:0 0 11px}
+.anatomie-specialty{margin:0 0 10px;padding:0;background:none;border:0}
+.anatomie-specialty summary{position:relative;display:block;cursor:pointer;list-style:none}
+.anatomie-specialty summary::-webkit-details-marker{display:none}
+.specialty-chevron{position:absolute;right:8px;top:8px;font-size:1.4rem}
+.anatomie-specialty[open] .specialty-chevron{transform:rotate(180deg)}
+.specialty-body{padding:0 8px 10px}
+</style></head><body class="revision-module"><main><header class="masthead"><div class="masthead-picture" aria-hidden="true"></div><div class="masthead-content"><div class="masthead-title"><span class="masthead-accent">▰</span> Anatomie <span class="pulse">⌁</span></div><div class="masthead-subtitle">Anatomie et physiologie</div><div class="masthead-description">SIMULATEUR D’ENTRAÎNEMENT ET DE RÉVISION</div></div></header>
 <div class="topline"><span class="eyebrow">ESPACE PERSONNEL DE RÉVISION</span><div class="user-actions"><span class="profile rtn-standard-control rtn-profile" id="revisionProfile">Bonjour</span><a class="logout-btn rtn-standard-control rtn-return-control" id="back" href="revisions.html?v=interface-1#secourisme">← Mes Révisions</a></div></div>
 <div id="denied" hidden><p id="deniedMessage">Ouvre Anatomie depuis les Révisions du portail.</p><a href="index.html?portal=1&module=anatomie&v=3" target="_top">Ouvrir Anatomie depuis le portail</a></div>
 <section id="panel" hidden>
- <div id="anatomieHome">
+<div id="anatomieMenu"><button type="button" class="anatomie-entry" id="openTraining"><span class="chapter-art chapter-cover"><span class="chapter-art-title">S’entraîner</span><svg class="chapter-pulse" viewBox="0 0 220 14" preserveAspectRatio="none" aria-hidden="true"><path d="M0 9H28l5-3 5 5 6-9 5 12 4-5h167" fill="none" stroke="#e8474a" stroke-width="1.2"/></svg></span></button><button type="button" class="anatomie-entry" id="openExplained"><span class="chapter-art chapter-cover"><span class="chapter-art-title">Anatomie expliquée</span><svg class="chapter-pulse" viewBox="0 0 220 14" preserveAspectRatio="none" aria-hidden="true"><path d="M0 9H28l5-3 5 5 6-9 5 12 4-5h167" fill="none" stroke="#e8474a" stroke-width="1.2"/></svg></span></button></div>
+<div id="anatomieExplained" hidden><details class="anatomie-specialty" id="cardiologie"><summary><span class="chapter-art chapter-cover"><span class="chapter-art-title">Cardiologie</span><svg class="chapter-pulse" viewBox="0 0 220 14" preserveAspectRatio="none" aria-hidden="true"><path d="M0 9H28l5-3 5 5 6-9 5 12 4-5h167" fill="none" stroke="#e8474a" stroke-width="1.2"/></svg><span class="chapter-topic-image" aria-hidden="true" style="background-image:url('formateur-chapitres/urgences-circulatoires.webp');background-size:400% 400%;background-position:100% 33.333333333333336%"></span></span><span class="specialty-chevron" aria-hidden="true">⌄</span></summary><div class="specialty-body">  <div class="quick-actions"><a id="cardiacCycleExternal" class="action-tile action-red" href="coeur-ecg-test.html?v=20261213-retour" style="text-decoration:none;color:inherit"><span class="tile-icon" aria-hidden="true">♥</span><strong>Cœur – Cycle cardiaque et ECG</strong><small>Ouvrir l’animation.</small><span class="tile-arrow" aria-hidden="true">›</span></a><a id="cardiacPathologiesExternal" class="action-tile action-red" href="essai-ecg-20261213-v6.html?v=20261213-retour" style="text-decoration:none;color:inherit"><span class="tile-icon" aria-hidden="true">♥</span><strong>Simulateur cardiaque et pathologies</strong><small>ECG interactif et comparaison des pathologies.</small><span class="tile-arrow" aria-hidden="true">›</span></a></div></div></details>
+<details class="anatomie-specialty" ><summary><span class="chapter-art chapter-cover"><span class="chapter-art-title">Neurologie</span><svg class="chapter-pulse" viewBox="0 0 220 14" preserveAspectRatio="none" aria-hidden="true"><path d="M0 9H28l5-3 5 5 6-9 5 12 4-5h167" fill="none" stroke="#e8474a" stroke-width="1.2"/></svg><span class="chapter-topic-image" aria-hidden="true" style="background-image:url('formateur-chapitres/malaises-sujets.webp');background-size:400% 300%;background-position:33.333333333333336% 50%"></span></span><span class="specialty-chevron" aria-hidden="true">⌄</span></summary><div class="specialty-body"><p>Supports à venir.</p></div></details>
+<details class="anatomie-specialty" ><summary><span class="chapter-art chapter-cover"><span class="chapter-art-title">Pneumologie</span><svg class="chapter-pulse" viewBox="0 0 220 14" preserveAspectRatio="none" aria-hidden="true"><path d="M0 9H28l5-3 5 5 6-9 5 12 4-5h167" fill="none" stroke="#e8474a" stroke-width="1.2"/></svg><span class="chapter-topic-image" aria-hidden="true" style="background-image:url('formateur-chapitres/malaises-sujets.webp');background-size:400% 300%;background-position:100% 50%"></span></span><span class="specialty-chevron" aria-hidden="true">⌄</span></summary><div class="specialty-body"><p>Supports à venir.</p></div></details>
+<details class="anatomie-specialty" ><summary><span class="chapter-art chapter-cover"><span class="chapter-art-title">Néphrologie</span><svg class="chapter-pulse" viewBox="0 0 220 14" preserveAspectRatio="none" aria-hidden="true"><path d="M0 9H28l5-3 5 5 6-9 5 12 4-5h167" fill="none" stroke="#e8474a" stroke-width="1.2"/></svg></span><span class="specialty-chevron" aria-hidden="true">⌄</span></summary><div class="specialty-body"><p>Supports à venir.</p></div></details>
+<details class="anatomie-specialty" ><summary><span class="chapter-art chapter-cover"><span class="chapter-art-title">Gastro-entérologie</span><svg class="chapter-pulse" viewBox="0 0 220 14" preserveAspectRatio="none" aria-hidden="true"><path d="M0 9H28l5-3 5 5 6-9 5 12 4-5h167" fill="none" stroke="#e8474a" stroke-width="1.2"/></svg></span><span class="specialty-chevron" aria-hidden="true">⌄</span></summary><div class="specialty-body"><p>Supports à venir.</p></div></details>
+<details class="anatomie-specialty" ><summary><span class="chapter-art chapter-cover"><span class="chapter-art-title">Endocrinologie</span><svg class="chapter-pulse" viewBox="0 0 220 14" preserveAspectRatio="none" aria-hidden="true"><path d="M0 9H28l5-3 5 5 6-9 5 12 4-5h167" fill="none" stroke="#e8474a" stroke-width="1.2"/></svg><img src="formateur-chapitres/hypoglycemie.webp" alt="" loading="lazy"></span><span class="specialty-chevron" aria-hidden="true">⌄</span></summary><div class="specialty-body"><p>Supports à venir.</p></div></details></div>
+ <div id="anatomieHome" hidden>
   <div class="home-welcome"><div class="home-welcome-copy"><h1>Bienvenue dans <em>Anatomie</em></h1><p>Entraîne-toi à légender les schémas du corps humain.</p></div></div>
   <div class="quick-actions"><button class="action-tile action-red" id="setupToggle" type="button" disabled aria-controls="setup" aria-expanded="false"><span class="tile-icon" aria-hidden="true">▷</span><strong>Commencer une séance</strong><small>Choisis le niveau et le nombre de schémas.</small><span class="tile-arrow" aria-hidden="true">›</span></button><button class="action-tile action-blue" id="anatomieResults" type="button" ><span class="tile-icon" aria-hidden="true">↗</span><strong>Mes résultats</strong><small>Scores de tes schémas corrigés.</small><span class="tile-arrow" aria-hidden="true">›</span></button><button class="action-tile action-chapters" id="catalogToggle" type="button" disabled aria-controls="catalog" aria-expanded="false"><span class="tile-icon" aria-hidden="true">▦</span><strong>Choisir un schéma</strong><small>Sélectionne une planche d’anatomie.</small><span class="tile-arrow" aria-hidden="true">›</span></button></div>
-  <div class="quick-actions"><a id="cardiacCycleExternal" class="action-tile action-red" href="coeur-ecg-test.html?v=20261213-retour" style="text-decoration:none;color:inherit"><span class="tile-icon" aria-hidden="true">♥</span><strong>Cœur – Cycle cardiaque et ECG</strong><small>Ouvrir l’animation.</small><span class="tile-arrow" aria-hidden="true">›</span></a><a id="cardiacPathologiesExternal" class="action-tile action-red" href="essai-ecg-20261213-v6.html?v=20261213-retour" style="text-decoration:none;color:inherit"><span class="tile-icon" aria-hidden="true">♥</span><strong>Simulateur cardiaque et pathologies</strong><small>ECG interactif et comparaison des pathologies.</small><span class="tile-arrow" aria-hidden="true">›</span></a></div>
+
   <p id="anatomieLoading" role="status">Chargement des schémas…</p>
   <section id="settings" class="settings-panel" hidden>
    <div id="levelLabel" class="settings-label">Niveau</div>
@@ -93,6 +119,23 @@ const allPlanches=Object.values(window.anatomiePlanches).flat();
 let bank=allPlanches;
 const $=id=>document.getElementById(id);
 const exercise=$('exercise');
+let anatomyView='menu';
+const anatomyBack=$('back'), anatomyBackHref=anatomyBack.getAttribute('href'), anatomyBackText=anatomyBack.textContent;
+function setAnatomyView(view, persist=true){
+ anatomyView=view;
+ $('anatomieMenu').hidden=view!=='menu';
+ $('anatomieHome').hidden=view!=='training';
+ $('anatomieExplained').hidden=view!=='explained';
+ anatomyBack.textContent=view==='menu'?anatomyBackText:'← Anatomie';
+ anatomyBack.setAttribute('href',view==='menu'?anatomyBackHref:'#anatomie-menu');
+ if(persist)history.replaceState(history.state,'',location.pathname+location.search+(view==='menu'?'':view==='training'?'#entrainement':'#anatomie-expliquee'));
+}
+$('openTraining').onclick=()=>setAnatomyView('training');
+$('openExplained').onclick=()=>setAnatomyView('explained');
+anatomyBack.addEventListener('click',event=>{if(anatomyView!=='menu'){event.preventDefault();setAnatomyView('menu');}});
+setAnatomyView(location.hash==='#anatomie-expliquee'?'explained':location.hash==='#entrainement'?'training':'menu',false);
+if(location.hash==='#anatomie-expliquee')$('cardiologie').open=true;
+
 let series=[],position=0;
 let selectedSection=0;
 const sectionNames=["Organisation générale", "Système locomoteur", "Système nerveux", "Système respiratoire", "Système circulatoire", "Autres systèmes"];
@@ -271,7 +314,7 @@ async function openReference(pageNumber){
 }
 function initAnatomie(){
  $('anatomieLoading').hidden=true;
- if(!bank.length){$('panel').textContent='Aucun schéma actif pour le moment.';return;}
+ if(!bank.length){$('anatomieLoading').hidden=false;$('anatomieLoading').textContent='Aucun schéma actif pour le moment.';return;}
  selectedCount=Math.min(3,bank.length);
  const sections=sectionNames.map((label,i)=>[i+1,label]).filter(([id])=>bank.some(item=>item.section===id));
  choiceButtons($('catalogSections'),[[0,'Tous'],...sections],selectedSection,value=>{selectedSection=value;renderCatalog()});
