@@ -918,6 +918,17 @@ html,body{height:100%;overflow:hidden}
  #setupView>.panel select{padding:5px}
 }
 
+
+#home .action-reading{grid-column:1/-1;min-height:75px;max-height:none;display:flex;flex-direction:row;align-items:center;text-align:left;justify-content:flex-start;padding:12px 42px 12px 14px;gap:12px;background:linear-gradient(115deg,#244869,#172d46)}
+#home .action-reading:before{background:radial-gradient(circle at 100% 0%,#629dcd45,transparent 65%)}
+#home .action-reading .tile-icon{position:relative;left:auto;top:auto;transform:none;margin:0;flex:none}
+#home .action-reading .reading-copy{position:relative;z-index:1;display:flex;flex-direction:column;gap:4px;min-width:0}
+#home .action-reading .tile-arrow{right:14px;bottom:auto;top:50%;transform:translateY(-50%)}
+#readingOverlay{position:fixed;inset:0;z-index:90000;background:#091526;display:flex;flex-direction:column}
+#readingOverlay[hidden]{display:none!important}
+#readingOverlay .reading-return{flex:none;padding:7px 12px;background:#102238;border-bottom:1px solid #30465e;display:flex;align-items:center;justify-content:space-between;gap:10px}
+#readingOverlay iframe{width:100%;flex:1;min-height:0;border:0;background:#091526}
+@media(max-width:760px){#home .action-reading{min-height:66px;padding:8px 34px 8px 12px}#home .action-reading strong{font-size:15px}#home .action-reading small{font-size:10px}}
 </style>
  </head>
  <body>
@@ -954,6 +965,7 @@ html,body{height:100%;overflow:hidden}
        <button class="action-tile action-blue" id="tileDashboard" type="button"><span class="tile-icon">▥</span><strong>Tableau de bord</strong><small>Résultats, scores et domaines à renforcer</small><span class="tile-arrow">›</span></button>
        <button class="action-tile action-slate" id="tileProgress" type="button"><span class="tile-icon">↗</span><strong>Mes résultats</strong><small>Ton évolution, chapitre par chapitre</small><span class="tile-arrow">›</span></button>
        <button class="action-tile action-chapters" id="tileChapters" type="button"><span class="tile-icon">▦</span><strong>Les 13 chapitres</strong><small>Choisir un thème à réviser</small><span class="tile-arrow">›</span></button>
+<button class="action-tile action-reading" id="tileReading" type="button"><span class="tile-icon">▤</span><span class="reading-copy"><strong>Mon parcours de lecture</strong><small>Lire le RTN et suivre mes acquis</small></span><span class="tile-arrow">›</span></button>
       </div>
      </section>
      <section class="hidden rtn-subview" id="dashboardView">
@@ -1184,12 +1196,15 @@ let rtnSession = '';
 const FORMATION_SESSION_KEY='cs_formation_session_v2';
 const FORMATION_PERSISTENT_SESSION_KEY='cs_formation_remember_v1';
 function rtnRememberSession_(email,session){
+  if(email)rtnReadingAccount=String(email).trim().toLowerCase();
   if(!email || !session)return;
   const saved={email,session,expires:Date.now()+50*60*1000};
   sessionStorage.setItem(FORMATION_SESSION_KEY,JSON.stringify(saved));
   try{localStorage.setItem(FORMATION_PERSISTENT_SESSION_KEY,JSON.stringify(saved));}catch(_){}
 }
 function rtnForgetRememberedSession_(){
+  rtnReadingAccount='';
+  closeReading_();
   sessionStorage.removeItem(FORMATION_SESSION_KEY);
   try{localStorage.removeItem(FORMATION_PERSISTENT_SESSION_KEY);}catch(_){}
 }
@@ -1250,6 +1265,7 @@ function formationBridge(action, fields={}) {
 
 let dashboard = null, bank = INITIAL_BANK, chapter = '04', current = [], answers = [], index = 0, startTime = 0, questionStart = 0, level = 'Mixte';
 let rtnServerReady = false;
+let rtnReadingAccount = '';
 const RTN_DASHBOARD_CACHE_KEY='cs_rtn_dashboard_cache_v1';
 function rtnCacheDashboard_(email,data){
   if(!email || !data || !Array.isArray(data.questions) || !data.stats)return;
@@ -1278,6 +1294,7 @@ function rtnShowCachedDashboard_(email){
   }catch(_){return false;}
 }
 function rtnDashboardVerified_(email,data){
+  rtnReadingAccount=String(email||'').trim().toLowerCase();
   dashboard=data;
   rtnSetBank_(data.questions);
   renderDashboard();
@@ -1461,6 +1478,30 @@ $('sideStart').onclick = () => $('quickStart').click();
 $('sideChapters').onclick = () => view('chaptersView');
 $('tileDashboard').onclick = () => view('dashboardView');
 $('tileChapters').onclick = () => view('chaptersView');
+let readingOverlay=null, readingGeneration=0;
+function closeReading_(){
+  readingGeneration++;
+  if(readingOverlay){readingOverlay.remove();readingOverlay=null;}
+}
+async function openReading_(){
+  if(!rtnServerReady||!rtnSession){alert('Synchronisation en cours. Réessaie après la vérification de ton accès.');return;}
+  if(!rtnReadingAccount){alert('Compte non identifié. Reviens dans les Révisions pour vérifier ton compte.');return;}
+  if(readingOverlay)return;
+  const account=rtnReadingAccount, session=rtnSession, token=++readingGeneration;
+  try{
+    const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(account));
+    if(token!==readingGeneration||!rtnServerReady||rtnSession!==session||account!==rtnReadingAccount)return;
+    const scope=Array.from(new Uint8Array(hash),x=>x.toString(16).padStart(2,'0')).join('');
+    const layer=document.createElement('div');layer.id='readingOverlay';
+    const bar=document.createElement('div');bar.className='reading-return';
+    const back=document.createElement('button');back.type='button';back.className='btn rtn-standard-control rtn-return-control';back.textContent='← Retour RTN';back.onclick=closeReading_;
+    const title=document.createElement('span');title.textContent='Parcours de lecture';title.style.cssText='font-size:12px;font-weight:750;color:#c9d8e8';
+    bar.append(back,title);
+    const frame=document.createElement('iframe');frame.title='Mon parcours de lecture RTN';frame.name='rtn-reading-'+scope;frame.src=new URL('parcours-rtn-test.html?v=integration-1',location.href).href;
+    layer.append(bar,frame);readingOverlay=layer;document.body.append(layer);
+  }catch(e){alert('Impossible d’ouvrir le parcours de lecture. Réessaie.');}
+}
+$('tileReading').onclick=openReading_;
 $('backDashboard').onclick = () => view('home');
 $('backChapters').onclick = () => view('home');
 $('backStats').onclick = () => view('home');
@@ -1495,6 +1536,7 @@ $('again').onclick = () => { refresh(() => view('home')); };
 $('retry').onclick = () => setup(chapter);
 // Attente de la connexion vérifiée par le serveur, pas de données anonymes ni de mode local.
 function rtnLock(message) {
+  closeReading_();
   signalHideAdmin_();
   let box=document.getElementById('rtn-lock');
   if (!box) {
