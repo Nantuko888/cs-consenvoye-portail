@@ -94,6 +94,12 @@ button.primary{background:linear-gradient(135deg,#d16031,#a53327);border-color:#
 .gp-admin-option{border:1px solid #ad7949;background:#3c3028;border-radius:9px;padding:9px;display:grid;gap:4px}
 .gp-admin-option label.check{padding:0}
 
+/* Navigation accessible, y compris dans Safari iOS et en mode installé. */
+header .right .gp-exit{min-height:36px;white-space:nowrap;font-size:12px;padding:5px 7px}
+header .right .gp-exit:active{filter:brightness(1.2)}
+.welcome .panel .gp-exit{width:100%;min-height:40px}
+@media(max-width:350px){header .right .gp-exit{font-size:10px;padding:4px 5px}}
+@media(max-height:500px){.welcome{overflow:auto;justify-content:flex-start}}
 </style>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
@@ -181,12 +187,41 @@ function setupGsi(){
 }
 window.addEventListener('load',()=>{
   setupGsi();
-  const t=safeGet(tokenKey)||(!safeGet('gp-signed-out')?cachedPortalToken():'');if(t&&!loading&&!state)loginWith(t);
+  const t=safeGet(tokenKey)||(!safeGet('gp-signed-out')?cachedPortalToken():'');if(t&&!loading&&!state&&screen!=='exit')loginWith(t);
 });
 function logout(){credential='';state=null;adminMode=false;safeRemove(tokenKey);safeStore('gp-signed-out','1');if(gsiReady)google.accounts.id.disableAutoSelect();go('welcome');}
+function entrySource(){
+ const source=new URLSearchParams(location.search).get('from');
+ if(source==='portal'||source==='admin')return source;
+ try{
+  const ref=new URL(document.referrer);
+  if(ref.origin!==location.origin)return '';
+  const base=new URL('./',location.href).pathname;
+  if(ref.pathname===base+'admin.html')return 'admin';
+  if(ref.pathname===base||ref.pathname===base+'index.html')return 'portal';
+ }catch(_){}
+ return '';
+}
+const sourcePage=entrySource();
+function exitButton(){
+ const label=sourcePage?'‹ Retour':'Quitter';
+ const title=sourcePage?(sourcePage==='admin'?'Retour à l’administration':'Retour au portail'):'Quitter l’application';
+ return '<button type="button" class="gp-exit" aria-label="'+title+'" title="'+title+'"'+dat('exit','')+'>'+label+'</button>';
+}
+function exitApp(){
+ if(sourcePage){location.assign(sourcePage==='admin'?'./admin.html':'./index.html');return;}
+ go('exit');
+ if(!isStandalone()){
+  if(history.length>1){history.back();return;}
+  try{window.close();}catch(_){}
+ }
+}
+function exitScreen(){
+ return '<div class="page welcome"><div><img class="gp-brand" src="gp-icon-512.png" alt="Gardes postées – CS Consenvoye"></div><div class="panel"><h2>Application quittée</h2><p>Tu peux fermer cet onglet ou revenir à l’écran d’accueil de ton téléphone.</p>'+button('Rouvrir l’application','reopen','','primary')+'</div></div>';
+}
 function header(back){
   return '<header><div class="gp-header-brand"><img src="gp-icon-512.png" alt=""><div class="gp-heading"><strong>Gardes postées</strong><small>CS Consenvoye</small></div></div><div class="right">'+
-    (back?button('‹ Retour','back','','slim'):'<button type="button" class="gp-refresh" aria-label="Actualiser" title="Actualiser"'+dat('refresh','')+'>↻</button><button type="button" class="gp-menu" aria-label="Menu" title="Menu"'+dat('menu','')+'>☰</button>')+'</div></header>';
+    (back?button('‹ Retour','back','','slim'):exitButton()+'<button type="button" class="gp-refresh" aria-label="Actualiser" title="Actualiser"'+dat('refresh','')+'>↻</button><button type="button" class="gp-menu" aria-label="Menu" title="Menu"'+dat('menu','')+'>☰</button>')+'</div></header>';
 }
 const titles={'home':'Agenda','menu':'Menu','admin':'Administration','agents':'Agents','agent':'Fiche agent','guard':'Programmer une garde','day':'Garde postée','registrations':'Inscriptions','profile':'Mon profil','skills':'Compétences'};
 function shell(content,back=true){return header(back)+'<div class="page '+(screen==='home'?'home-page':'')+'"><div id="feedback" role="status"></div>'+content+'</div>'}
@@ -207,7 +242,7 @@ async function installApp(){
  notify(ios?'Dans Safari, ouvrez Partager, puis Sur l’écran d’accueil et Ajouter.':'Ouvrez le menu de votre navigateur (⋮), puis Installer l’application ou Ajouter à l’écran d’accueil.');
 }
 function welcome(){
-  return '<div class="page welcome"><div><img class="gp-brand" src="gp-icon-512.png" alt="Gardes postées – CS Consenvoye"></div><div class="panel"><h2>Bienvenue</h2><p>Connectez-vous avec votre compte Google autorisé.</p><div id="googleSignIn" class="google"></div>'+installButton()+'<div id="feedback" role="status"></div></div></div>';
+  return '<div class="page welcome"><div><img class="gp-brand" src="gp-icon-512.png" alt="Gardes postées – CS Consenvoye"></div><div class="panel"><h2>Bienvenue</h2><p>Connectez-vous avec votre compte Google autorisé.</p><div id="googleSignIn" class="google"></div>'+installButton()+exitButton()+'<div id="feedback" role="status"></div></div></div>';
 }
 function counter(g,i){const c=i?g.compteur_apres_midi:g.compteur_matin,q=i?g.quota_apres_midi:g.quota_matin;
   const cls=q===0?'off':c>=q?'green':c>=q/2?'amber':'red';
@@ -321,6 +356,7 @@ function registrations(){
 function profile(){const a=state.me;return '<h2>Mon profil</h2><div class="panel"><h3>'+esc(a.nom)+'</h3><small>'+esc(a.email)+'</small><p>'+esc(a.centre)+'</p><p>Compétences attribuées</p>'+chips(a.qualifications)+'</div>';}
 function skillsForm(){return '<h2>Liste des compétences</h2><div class="scroll"><form id="skillsForm" class="panel form"><label>Une compétence par ligne<textarea name="skills" rows="10" required>'+esc(state.qualifications.join('\n'))+'</textarea></label><small>Une compétence déjà attribuée ne peut pas être supprimée.</small><button class="primary" type="submit">Enregistrer</button></form></div>';}
 function render(){
+ if(screen==='exit'){app.innerHTML=exitScreen();return;}
  if(!state||screen==='welcome'){app.innerHTML=welcome();renderFeedback();setupGsi();return;}
  if(['admin','agents','agent','guard','skills'].includes(screen)&&(!state.me.admin||!adminMode))screen='home';
  let c=screen==='home'?homeShortcuts()+calendar():screen==='menu'?menu():screen==='admin'?administration():screen==='agents'?agentList():screen==='agent'?agentForm():screen==='day'?dayView():screen==='guard'?guardForm():screen==='registrations'?registrations():screen==='profile'?profile():screen==='skills'?skillsForm():calendar();
@@ -346,6 +382,8 @@ app.addEventListener('click',async e=>{
  const a=b.dataset.action,v=b.dataset.value||'';
  switch(a){
   case 'install':await installApp();break;
+  case 'exit':exitApp();break;
+  case 'reopen':go(state?'home':'welcome');break;
   case 'back':back();break;
   case 'menu':go(adminMode?'admin':'menu');break;
   case 'refresh':await request('state');render();break;
@@ -404,7 +442,7 @@ app.addEventListener('submit',async e=>{
  }
  if(f.id==='skillsForm'&&adminMode)await mutate('saveSkills',{qualifications:str(d.get('skills')).split(/\r?\n/).map(x=>x.trim()).filter(Boolean)},'admin','Compétences enregistrées.');
 });
-window.addEventListener('pageshow',async ev=>{if(ev.persisted&&state&&credential&&!loading){await request('state');render();}});
+window.addEventListener('pageshow',async ev=>{if(ev.persisted&&state&&credential&&!loading&&screen!=='exit'){await request('state');render();}});
 render();
 </script>
 </body>
