@@ -289,7 +289,7 @@ function dayView(){
     const list=regs.filter(r=>r.statut==='Validée'||r.statut==='En attente');
     h+='<div class="panel"><div class="line"><h3>Composition indicative</h3></div>'+SLOTS.slice(0,2).map((s,i)=>{const a=i?g.couverture_apres_midi:g.couverture_matin;return '<div class="line"><span>'+s+'</span><small>'+esc(a?.statut||'À définir')+(a?.requis?' · '+a.pourvus+'/'+a.requis:'')+'</small></div>';}).join('')+'</div>';
     h+='<div class="scroll"><div class="rowlist">'+(list.length?list.map(r=>regItem(r,true)).join(''):'<div class="empty">Aucune inscription</div>')+'</div></div>';
-    return h;
+    return h+button('Annuler la garde','cancelguard',selected,'danger gp-cancel-guard');
  }
  if(g.consignes)h+='<div class="panel"><h3>Consignes</h3><p style="white-space:pre-wrap">'+esc(g.consignes)+'</p></div>';
  h+='<div class="scroll"><div class="rowlist">'+mine.map(r=>regItem(r,false)).join('')+'</div>';
@@ -306,7 +306,7 @@ function guardForm(){
  '<label class="check"><input type="checkbox" name="ouvert" '+(g.ouvert?'checked':'')+'>Inscriptions ouvertes</label>'+
  '<h3>Compétences attendues (facultatif)</h3><div class="composition"><span>Compétence</span><span>Matin</span><span>Après-midi</span>'+
  state.qualifications.map((s,i)=>'<span>'+esc(s)+'</span><input aria-label="'+attr(s+' matin')+'" name="m'+i+'" type="number" min="0" max="100" value="'+Number(g.composition?.Matin?.[s]||0)+'"><input aria-label="'+attr(s+' après-midi')+'" name="a'+i+'" type="number" min="0" max="100" value="'+Number(g.composition?.['Après-midi']?.[s]||0)+'">').join('')+
- '</div><label>Consignes du jour<textarea name="consignes" rows="2" maxlength="1500">'+esc(g.consignes)+'</textarea></label><button class="primary" type="submit">Enregistrer la garde</button></form></div>';
+ '</div><label>Consignes du jour<textarea name="consignes" rows="2" maxlength="1500">'+esc(g.consignes)+'</textarea></label><button class="primary" type="submit">Enregistrer la garde</button>'+(days().has(selected)?button('Annuler la garde','cancelguard',selected,'danger gp-cancel-guard'):'')+'</form></div>';
 }
 function regItem(r,byAdmin){
  const a=byAdmin?getAgent(r.email):null;
@@ -358,6 +358,12 @@ app.addEventListener('click',async e=>{
   case 'month':m=+v;view='month';render();break;
   case 'day':selected=v;if(adminMode||days().has(v))go('day');break;
   case 'cancel':if(confirm('Annuler cette inscription ?'))await mutate('cancel',{id:v},screen,'Inscription annulée.');break;
+  case 'cancelguard':{
+   if(!adminMode||!state.me.admin||!days().has(v))break;
+   const n=state.inscriptions.filter(r=>r.date===v&&['En attente','Validée'].includes(r.statut)).length;
+   if(confirm('Annuler la garde du '+fmtDate(v)+' ?'+(n?'\n'+n+' inscription(s) en attente ou validée(s) seront annulées.':'')+'\nLa garde disparaîtra du planning.'))await mutate('cancelGuard',{date:v,confirm:true},'home','Garde annulée.');
+   break;
+  }
  }
 });
 app.addEventListener('change',async e=>{
