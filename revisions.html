@@ -109,6 +109,15 @@ html,body{height:auto;min-height:100%;overflow:auto;background:#061426}
 #open-formateur,#renew-formateur-google{border:1px solid #547da3;border-radius:10px;padding:8px 11px;background:#102840;color:#fff;font:700 clamp(12px,1.8vw,15px) system-ui;cursor:pointer}
 #open-formateur:focus-visible,#renew-formateur-google:focus-visible{outline:2px solid #7cc5ff;outline-offset:2px}
 @media(max-width:380px){.intro.revisions-title{padding-inline:10px;gap:3px 6px}.intro.revisions-title h2{font-size:clamp(13px,4.1vw,17px);gap:4px}.intro.revisions-title .cap-icon{width:20px}#open-formateur,#renew-formateur-google{padding:7px 6px;font-size:11px}}
+
+/* Navigation des simulateurs de secourisme : mêmes cases et mêmes dimensions. */
+#firstAid .tile:last-child{grid-column:auto;width:auto;justify-self:stretch}
+#simulators,#heartSimulators{display:grid;grid-template-columns:repeat(2,var(--menu-tile));justify-content:center}
+#simulators[hidden],#heartSimulators[hidden]{display:none}
+@media(orientation:landscape) and (max-height:540px){
+ #firstAid{--menu-tile:max(46px,min(175px,calc((100vw - 72px)/4),calc(100dvh - 178px - env(safe-area-inset-top) - env(safe-area-inset-bottom))));grid-template-columns:repeat(4,var(--menu-tile))}
+}
+
 </style>
 </head>
 <body>
@@ -118,7 +127,9 @@ html,body{height:auto;min-height:100%;overflow:auto;background:#061426}
 <button type="button" id="open-formateur" hidden>Fiches formateur</button>
 <button type="button" id="renew-formateur-google" hidden>Vérifier mon compte Google</button>
 </div></div>
-<main class="main"><nav class="tiles approved-tiles" id="domains" aria-label="Domaines de révision"><button class="tile" type="button" data-module="secourisme"><span class="tile-icon" aria-hidden="true"><svg viewBox="0 0 34 35"><path d="M12 10V7q0-3 3-3h4q3 0 3 3v3" fill="none" stroke="#e6eef5" stroke-width="2.3"/><rect x="3" y="9" width="28" height="21" rx="4" fill="#f5faff" stroke="#a7c2d8" stroke-width="1.2"/><path d="M15 13h4v5h5v4h-5v5h-4v-5h-5v-4h5z" fill="#e43a45"/></svg></span><span class="tile-title">Secourisme</span></button><button class="tile" type="button" data-module="incendie"><span class="tile-icon" aria-hidden="true"><svg viewBox="0 0 34 35"><path d="M19 2c2 10 11 12 11 21a12 12 0 1 1-24 0c0-5 3-9 6-12 0 4 1 6 3 7-1-5 3-8 4-16Z" fill="#f35941"/><path d="M18 16c1 5 7 7 7 12a7 7 0 1 1-14 0c0-4 4-6 7-12Z" fill="#ffd071"/></svg></span><span class="tile-title">Incendie</span></button></nav><nav class="tiles approved-tiles" id="firstAid" aria-label="Révisions de secourisme" hidden><button class="tile" type="button" data-module="rtn" aria-label="Références Techniques Nationales"><span class="tile-icon" aria-hidden="true"><svg viewBox="0 0 34 35" role="img"><path d="M4 5c4-2 9-2 12 1v26c-3-3-8-3-12-1z" fill="#f7fafc" stroke="#fff" stroke-width="2"/><path d="M16 6c4-3 9-3 12-1v26c-4-2-9-2-12 1z" fill="#f7fafc" stroke="#fff" stroke-width="2"/><path d="M16 6v26" stroke="#fd633f" stroke-width="2.5"/><text x="16" y="20" text-anchor="middle" font-size="9" font-weight="900" fill="#172a47">RTN</text></svg></span><span class="tile-title">RTN</span></button><button class="tile" type="button" data-module="tableaux" aria-label="Tableaux à compléter"><span class="tile-icon" aria-hidden="true"><svg viewBox="0 0 34 35" role="img"><rect x="7" y="6" width="19" height="25" rx="2" fill="#fff3da" stroke="#ffac5e" stroke-width="2"/><rect x="12" y="3" width="9" height="5" rx="2" fill="#dce8f5"/><path d="m11 13 2 2 3-4m-5 10 2 2 3-4" stroke="#e14435" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M19 14h4m-4 8h4" stroke="#263c5e" stroke-width="2"/><path d="m26 29 4-12" stroke="#e5edf7" stroke-width="3" stroke-linecap="round"/></svg></span><span class="tile-title">Tableaux<br>à compléter</span></button><button class="tile" type="button" data-module="anatomie"><span class="tile-icon" aria-hidden="true"><svg viewBox="0 0 34 35"><ellipse cx="17" cy="5" rx="4.5" ry="3.8" fill="#edf8ff" stroke="#9ecce8"/><path d="M17 9v14m-6-8c2-2 10-2 12 0m-12 3c2 2 10 2 12 0m-11 2c3 3 7 3 10 0m-9 3q4 3 8 0m-9-11-4 7-2 5m16-12 4 7 2 5m-14 1-3 6-2 3m11-9 3 6 2 3" fill="none" stroke="#e8f5ff" stroke-width="1.75" stroke-linecap="round"/></svg></span><span class="tile-title">Anatomie</span></button></nav>
+<main class="main"><nav class="tiles approved-tiles" id="domains" aria-label="Domaines de révision"><button class="tile" type="button" data-module="secourisme"><span class="tile-icon" aria-hidden="true"><svg viewBox="0 0 34 35"><path d="M12 10V7q0-3 3-3h4q3 0 3 3v3" fill="none" stroke="#e6eef5" stroke-width="2.3"/><rect x="3" y="9" width="28" height="21" rx="4" fill="#f5faff" stroke="#a7c2d8" stroke-width="1.2"/><path d="M15 13h4v5h5v4h-5v5h-4v-5h-5v-4h5z" fill="#e43a45"/></svg></span><span class="tile-title">Secourisme</span></button><button class="tile" type="button" data-module="incendie"><span class="tile-icon" aria-hidden="true"><svg viewBox="0 0 34 35"><path d="M19 2c2 10 11 12 11 21a12 12 0 1 1-24 0c0-5 3-9 6-12 0 4 1 6 3 7-1-5 3-8 4-16Z" fill="#f35941"/><path d="M18 16c1 5 7 7 7 12a7 7 0 1 1-14 0c0-4 4-6 7-12Z" fill="#ffd071"/></svg></span><span class="tile-title">Incendie</span></button></nav><nav class="tiles approved-tiles" id="firstAid" aria-label="Révisions de secourisme" hidden><button class="tile" type="button" data-module="rtn" aria-label="Références Techniques Nationales"><span class="tile-icon" aria-hidden="true"><svg viewBox="0 0 34 35" role="img"><path d="M4 5c4-2 9-2 12 1v26c-3-3-8-3-12-1z" fill="#f7fafc" stroke="#fff" stroke-width="2"/><path d="M16 6c4-3 9-3 12-1v26c-4-2-9-2-12 1z" fill="#f7fafc" stroke="#fff" stroke-width="2"/><path d="M16 6v26" stroke="#fd633f" stroke-width="2.5"/><text x="16" y="20" text-anchor="middle" font-size="9" font-weight="900" fill="#172a47">RTN</text></svg></span><span class="tile-title">RTN</span></button><button class="tile" type="button" data-module="tableaux" aria-label="Tableaux à compléter"><span class="tile-icon" aria-hidden="true"><svg viewBox="0 0 34 35" role="img"><rect x="7" y="6" width="19" height="25" rx="2" fill="#fff3da" stroke="#ffac5e" stroke-width="2"/><rect x="12" y="3" width="9" height="5" rx="2" fill="#dce8f5"/><path d="m11 13 2 2 3-4m-5 10 2 2 3-4" stroke="#e14435" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M19 14h4m-4 8h4" stroke="#263c5e" stroke-width="2"/><path d="m26 29 4-12" stroke="#e5edf7" stroke-width="3" stroke-linecap="round"/></svg></span><span class="tile-title">Tableaux<br>à compléter</span></button><button class="tile" type="button" data-module="anatomie"><span class="tile-icon" aria-hidden="true"><svg viewBox="0 0 34 35"><ellipse cx="17" cy="5" rx="4.5" ry="3.8" fill="#edf8ff" stroke="#9ecce8"/><path d="M17 9v14m-6-8c2-2 10-2 12 0m-12 3c2 2 10 2 12 0m-11 2c3 3 7 3 10 0m-9 3q4 3 8 0m-9-11-4 7-2 5m16-12 4 7 2 5m-14 1-3 6-2 3m11-9 3 6 2 3" fill="none" stroke="#e8f5ff" stroke-width="1.75" stroke-linecap="round"/></svg></span><span class="tile-title">Anatomie</span></button><button class="tile" type="button" data-module="simulateurs"><span class="tile-icon" aria-hidden="true"><svg viewBox="0 0 34 35" aria-hidden="true"><rect x="3" y="5" width="28" height="22" rx="4" fill="#153851" stroke="#d9f6ff" stroke-width="2"/><path d="M5 17h6l3-7 4 14 3-7h8" stroke="#58eac1" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 32h10m-5-5v5" stroke="#e9f7ff" stroke-width="2" stroke-linecap="round"/></svg></span><span class="tile-title">Simulateurs</span></button></nav>
+<nav class="tiles approved-tiles" id="simulators" aria-label="Simulateurs de secourisme" hidden><button class="tile" type="button" data-module="coeur"><span class="tile-icon" aria-hidden="true"><svg viewBox="0 0 34 35" aria-hidden="true"><path d="M17 31S2 21 3 12C4 3 13 3 17 10c4-7 13-7 14 2 1 9-14 19-14 19Z" fill="#ed4757" stroke="#ffb5bd" stroke-width="1.4"/><path d="M5 16h6l3-6 4 13 3-7h8" stroke="#fff" stroke-width="1.7" fill="none" stroke-linejoin="round"/></svg></span><span class="tile-title">Cœur et ECG</span></button><button class="tile" type="button" data-module="avc"><span class="tile-icon" aria-hidden="true"><svg viewBox="0 0 34 35" aria-hidden="true"><path d="M17 7c-3-7-10-4-10 1-5 0-7 7-3 10-4 5 0 10 5 10 2 6 8 4 8-1V7zm0 0c3-7 10-4 10 1 5 0 7 7 3 10 4 5 0 10-5 10-2 6-8 4-8-1V7z" fill="#efb6b6" stroke="#fff0f0" stroke-width="1.3"/><path d="M8 9q7 1 4 7m-7 2q7-3 9 3m-4 7q-2-5 3-6M26 9q-7 1-4 7m7 2q-7-3-9 3m4 7q2-5-3-6" fill="none" stroke="#ae5663" stroke-width="1.3" stroke-linecap="round"/></svg></span><span class="tile-title">AVC</span></button></nav>
+<nav class="tiles approved-tiles" id="heartSimulators" aria-label="Simulateurs cardiaques" hidden><button class="tile" type="button" data-module="cycle-cardiaque"><span class="tile-icon" aria-hidden="true"><svg viewBox="0 0 34 35" aria-hidden="true"><path d="M17 31S2 21 3 12C4 3 13 3 17 10c4-7 13-7 14 2 1 9-14 19-14 19Z" fill="#ed4757" stroke="#ffb5bd" stroke-width="1.4"/><path d="M5 16h6l3-6 4 13 3-7h8" stroke="#fff" stroke-width="1.7" fill="none" stroke-linejoin="round"/></svg></span><span class="tile-title">Cycle cardiaque</span></button><button class="tile" type="button" data-module="laboratoire-ecg"><span class="tile-icon" aria-hidden="true"><svg viewBox="0 0 34 35" aria-hidden="true"><rect x="3" y="5" width="28" height="22" rx="4" fill="#153851" stroke="#d9f6ff" stroke-width="2"/><path d="M5 17h6l3-7 4 14 3-7h8" stroke="#58eac1" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 32h10m-5-5v5" stroke="#e9f7ff" stroke-width="2" stroke-linecap="round"/></svg></span><span class="tile-title">Laboratoire ECG</span></button></nav>
 <button class="return" id="back" type="button"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 15 16 4l13 11v13H19v-9h-6v9H3z" fill="white"/></svg> <span id="backText">Retour au portail</span></button>
 </main><div class="footer-lights"></div>
 </div>
@@ -130,6 +141,8 @@ html,body{height:auto;min-height:100%;overflow:auto;background:#061426}
  const modal=document.getElementById('modal');
  const domains=document.getElementById('domains');
  const firstAid=document.getElementById('firstAid');
+ const simulators=document.getElementById('simulators');
+ const heartSimulators=document.getElementById('heartSimulators');
  const intro=document.querySelector('.intro');
  const capIcon=intro.querySelector('svg:not(#firstAidHeading)');
  const inPreview=document.documentElement.hasAttribute('data-preview');
@@ -178,16 +191,33 @@ html,body{height:auto;min-height:100%;overflow:auto;background:#061426}
  window.addEventListener('storage',event=>{
   if((event.key===FF_GOOGLE_CREDENTIAL_KEY||event.key===FF_DEVICE_KEY||event.key===null)&&!domains.hidden) checkTrainer();
  });
- function showFirstAid(open){
-  intro.classList.toggle('revisions-title',!open);
-  domains.hidden=open;firstAid.hidden=!open;
-  capIcon.toggleAttribute('hidden',open);document.getElementById('firstAidHeading').toggleAttribute('hidden',!open);
-  document.getElementById('headingText').textContent=open?'SECOURISME':'MES RÉVISIONS';
-  document.getElementById('backText').textContent=open?'Retour aux révisions':'Retour au portail';
-  back.hidden=inPreview&&!open;
-  checkTrainer();
+ const views={revisions:{element:domains,title:'MES RÉVISIONS',back:'Retour au portail',parent:null},secourisme:{element:firstAid,title:'SECOURISME',back:'Retour aux révisions',parent:'revisions'},simulateurs:{element:simulators,title:'SIMULATEURS',back:'Retour au secourisme',parent:'secourisme'},coeur:{element:heartSimulators,title:'CŒUR ET ECG',back:'Retour aux simulateurs',parent:'simulateurs'}};
+ let currentView='revisions';
+ function fromHash(){const key=location.hash.slice(1);return Object.prototype.hasOwnProperty.call(views,key)?key:'revisions';}
+ function renderView(view){
+  const cfg=views[view];currentView=view;
+  intro.classList.toggle('revisions-title',view==='revisions');
+  Object.values(views).forEach(v=>v.element.hidden=v!==cfg);
+  capIcon.toggleAttribute('hidden',view!=='revisions');
+  document.getElementById('firstAidHeading').toggleAttribute('hidden',view==='revisions');
+  document.getElementById('headingText').textContent=cfg.title;
+  document.getElementById('backText').textContent=cfg.back;
+  back.hidden=inPreview&&view==='revisions';checkTrainer();
  }
- showFirstAid(location.hash==='#secourisme');
+ function navigateView(view){
+  if(view===currentView)return;
+  history.pushState({revisionsView:view,revisionsParent:currentView},'',view==='revisions'?location.pathname+location.search:'#'+view);
+  renderView(view);
+ }
+ function returnView(){
+  const parent=views[currentView].parent;if(!parent)return false;
+  if(history.state?.revisionsParent===parent){history.back();return true;}
+  history.replaceState({revisionsView:parent},'',parent==='revisions'?location.pathname+location.search:'#'+parent);
+  renderView(parent);return true;
+ }
+ window.addEventListener('popstate',()=>renderView(fromHash()));
+ window.addEventListener('hashchange',()=>renderView(fromHash()));
+ renderView(fromHash());
  const messages={
   incendie:['Incendie','Les exercices incendie seront disponibles ici.'],
   rtn:['Références Techniques Nationales','Pour accéder au simulateur RTN, ouvre cette page depuis le portail CS Consenvoye.'],
@@ -196,7 +226,12 @@ html,body{height:auto;min-height:100%;overflow:auto;background:#061426}
  };
  function close(){modal.classList.remove('open');modal.hidden=true;}
  document.querySelectorAll('[data-module]').forEach(b=>b.addEventListener('click',()=>{
-  if(b.dataset.module==='secourisme'){showFirstAid(true);return;}
+  if(['secourisme','simulateurs','coeur'].includes(b.dataset.module)){navigateView(b.dataset.module);return;}
+  const simulatorPaths={avc:'simulateur-avc/?from=revisions&v=12','cycle-cardiaque':'coeur-ecg-test.html?from=revisions','laboratoire-ecg':'essai-ecg-20261213-v6.html?from=revisions'};
+  if(simulatorPaths[b.dataset.module]){
+   if(inPreview||window.parent===window){document.getElementById('modalTitle').textContent='Simulateur de secourisme';document.getElementById('modalText').textContent='Ouvre ce module depuis le portail CS Consenvoye.';modal.hidden=false;modal.classList.add('open');document.getElementById('closeModal').focus();return;}
+   window.location.href=simulatorPaths[b.dataset.module];return;
+  }
   if(b.dataset.module==='anatomie'){
     if (window.parent === window) {
       location.href = 'index.html?portal=1&module=anatomie&v=3';
@@ -236,7 +271,7 @@ html,body{height:auto;min-height:100%;overflow:auto;background:#061426}
  modal.addEventListener('click',e=>{if(e.target===modal)close();});
  document.addEventListener('keydown',e=>{if(e.key==='Escape')close();});
  document.getElementById('back').addEventListener('click',()=>{
-  if(!firstAid.hidden){showFirstAid(false);return;}
+  if(returnView())return;
   // Navigation interne : fermer l'écran, sans recharger index.html dans l'iframe.
   if(window.parent!==window){
     try{
