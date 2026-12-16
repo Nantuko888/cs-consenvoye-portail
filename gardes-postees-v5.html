@@ -18,6 +18,70 @@
 .welcome .panel .install-gp{background:#243d56;border-color:#58748e;color:#f0f4f8;width:100%;font-size:14px}
 .welcome .panel .install-note{color:#bbcedf;font-size:12px}
 @media(max-height:650px){.welcome{padding:10px;gap:8px}.welcome img.gp-brand{max-height:32dvh}.welcome .panel{padding:10px;gap:7px}}
+
+/* Gardes postées: premium, compact agenda and validated artwork. */
+:root{color-scheme:dark;--gp-ink:#081522;--gp-blue:#142c43;--gp-silver:#edf4fc;--gp-orange:#ff9739}
+body{background:radial-gradient(ellipse at 30% 0%,#1d3b55 0%,#0b1d30 35%,#071421 75%);color:var(--gp-silver)}
+main{padding-left:clamp(8px,2.4vw,16px);padding-right:clamp(8px,2.4vw,16px)}
+header{position:relative;min-height:70px;padding:7px 0 12px;gap:7px;border:0;border-bottom:1px solid #47728c;background:linear-gradient(148deg,#17344d55,#08152200 65%);isolation:isolate}
+header:after{content:"";position:absolute;bottom:-1px;left:45%;right:0;height:2px;background:linear-gradient(90deg,transparent,#a92d31,#fd763b);border-radius:8px;pointer-events:none}
+.gp-header-brand{display:flex;align-items:center;gap:9px;min-width:0;flex:1}
+header .gp-header-brand img{width:clamp(43px,15vw,78px);height:clamp(43px,15vw,78px);max-width:none;max-height:none;object-fit:contain;flex-shrink:0;border-radius:50%}
+.gp-heading{display:flex;flex-direction:column;justify-content:center;min-width:0;gap:3px}
+.gp-heading strong{font-size:clamp(17px,5vw,29px);line-height:1.04;font-weight:850;font-style:italic;letter-spacing:-.7px;white-space:nowrap;text-shadow:0 2px 6px #0008}
+.gp-heading small{font-size:clamp(8px,2.5vw,11px);text-transform:uppercase;letter-spacing:.16em;color:#e3eaf3;white-space:nowrap}
+header .right{gap:4px;flex-shrink:0}
+header .right button{min-width:31px;min-height:34px;background:linear-gradient(145deg,#2c4b65,#13283e);border:1px solid #577d99;box-shadow:inset 0 1px 0 #b0dbef36,0 3px 6px #030c165c;border-radius:10px;padding:5px 7px;font-size:12px}
+header .right .gp-refresh{font-size:21px;line-height:1;font-weight:700}
+header .right .gp-menu{font-size:18px;line-height:1;font-weight:800}
+.home-page{gap:clamp(5px,1.3dvh,13px);padding-top:clamp(6px,1.5dvh,14px);justify-content:flex-start}
+.gp-shortcuts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(5px,1.7vw,12px);flex-shrink:0;width:100%;margin:0 auto}
+.gp-shortcuts.gp-two{grid-template-columns:repeat(2,minmax(0,1fr));max-width:min(100%,calc((100% - 12px) * .72))}
+.gp-tile{position:relative;min-width:0;height:clamp(74px,18dvh,152px);display:flex;flex-direction:column;justify-content:center;align-items:center;gap:1px;padding:5px 4px 8px;isolation:isolate;overflow:hidden;text-align:center;border-radius:clamp(11px,3vw,19px);border:1px solid #81b5d1;background:repeating-linear-gradient(137deg,#b2d8fa06 0 1px,transparent 1px 5px),linear-gradient(135deg,#345c7d 0%,#1a3b57 24%,#10273e 58%,#08192b 100%);box-shadow:inset 0 1px 1px #d4f5ff80,inset 0 0 0 2px #091c2e90,0 4px 0 #07101c,0 7px 14px #0006;transition:filter .15s,transform .15s}
+.gp-tile:after{content:"";position:absolute;z-index:-1;left:6px;right:3px;bottom:2px;height:20%;border-radius:0 0 14px 14px;background:linear-gradient(170deg,transparent 60%,var(--accent) 95%);opacity:.95}
+.gp-tile:before{content:"";position:absolute;inset:2px;border-radius:inherit;border:1px solid #d4efff38;pointer-events:none;z-index:2}
+.gp-tile:active{transform:translateY(2px);filter:brightness(1.13)}
+.gp-tile-inscriptions{--accent:#f79c42}.gp-tile-profile{--accent:#2dc7f2}.gp-tile-admin{--accent:#f74b5b}
+.gp-tile-art{display:block;width:min(78%,84px);height:auto;aspect-ratio:190/184;max-height:58%;flex-shrink:1;background-image:url("gp-tile-art.webp");background-repeat:no-repeat;background-size:448.421% auto;mix-blend-mode:lighten;mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);pointer-events:none}
+.gp-tile-inscriptions .gp-tile-art{background-position:8.16% 21.96%}
+.gp-tile-profile .gp-tile-art{background-position:50.60% 21.96%}
+.gp-tile-admin .gp-tile-art{background-position:92.15% 21.96%}
+.gp-tile-label{display:block;font-size:clamp(11px,3.2vw,17px);font-weight:770;line-height:1.12;text-shadow:0 2px 4px #000a;position:relative;z-index:1;overflow-wrap:normal}
+.gp-shortcuts.gp-two .gp-tile-label{font-size:clamp(11px,3.2vw,16px)}
+.gp-calendar-bar{border:1px solid #345b77;border-radius:12px;gap:5px;padding:6px;background:linear-gradient(155deg,#1d3b54,#0b2134);box-shadow:inset 0 1px 0 #77a6c45c,0 4px 9px #0003}
+.gp-calendar-bar h2{text-transform:capitalize;font-size:clamp(15px,4.2vw,23px);line-height:1.1;white-space:nowrap}
+.gp-calendar-bar button,.gp-calendar-bar select{background:linear-gradient(140deg,#2b4d69,#112a40);border:1px solid #587b96;box-shadow:0 2px 5px #0005,inset 0 1px 0 #8eb6d347;border-radius:9px}
+.gp-calendar-bar button{min-width:31px;min-height:31px;font-size:24px;line-height:1;padding:1px 7px}
+.gp-calendar-bar select{min-width:0;font-size:13px;font-weight:650;padding:6px 5px;max-width:90px}
+.cal{gap:clamp(3px,.9vw,7px);border:0;grid-template-rows:clamp(22px,3.4dvh,32px) repeat(var(--weeks),minmax(0,1fr));align-content:stretch;max-height:calc((min(100vw,960px) - 25px) / 7 * var(--weeks) * 1.18 + 34px)}
+.cal .weekday,.cal>span,.cal .cell{border:0;border-radius:8px;min-width:0}
+.cal .weekday{background:linear-gradient(170deg,#263f52,#172f43);box-shadow:inset 0 1px 0 #597b9066;color:#edf4fb;font-size:clamp(10px,2.9vw,14px);font-weight:750}
+.cal>span{background:#0b1d2b50;border:1px solid #28465b33}
+.cal .cell{border:1px solid #36576c;background:linear-gradient(155deg,#304b60,#1a3348 54%,#142b3f);box-shadow:inset 0 1px 0 #5e839b50,0 2px 5px #0004;gap:1px;padding:3px 1px 2px;justify-content:flex-start;align-items:center}
+.cal .cell:disabled{opacity:1;color:#e7edf5}
+.cal .cell .num{background:none;color:inherit;font-weight:780;font-size:clamp(13px,4vw,21px);line-height:1.1;padding:1px 0}
+.cal .cell.planned{background:linear-gradient(145deg,#293b4a,#1a2c39);border:2px solid #ff9a32;box-shadow:0 0 0 1px #b85c1b65,inset 0 1px 5px #ffb66835}
+.cal .cell.closed{border-color:#8b9bb1;background:linear-gradient(140deg,#3b4757,#213142)}
+.cal .cell.current{border:2px solid #67b9ff;background:linear-gradient(145deg,#37759f,#1c456a);box-shadow:inset 0 1px 0 #b0e1ff66,0 0 9px #2c89c75c}
+.cal .cell.current.planned{border-color:#ff9a32;box-shadow:inset 0 0 0 1px #70bdf5,0 0 7px #ff923755}
+.cal .cell.current .num{text-decoration:none}
+.cal .slot{font-size:clamp(9px,2.45vw,12px);font-weight:650;line-height:1.05;padding:0 1px}
+.cal .slot.red{color:#ffd2af}.cal .slot.amber{color:#ffdc91}.cal .slot.green{color:#9df0c0}
+.legend{gap:4px 10px;font-size:clamp(10px,2.65vw,12px);color:#e0eaf4;padding:1px 0 5px}
+.legend i{width:12px;height:12px;border-radius:3px;background:#a25624;border:2px solid #ff9a32;vertical-align:-2px}
+.legend i.closed{background:#657386;border-color:#a5b0bf}
+.gp-admin-mode{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 9px;background:#273c53;border:1px solid #c57d43;border-radius:10px;flex-shrink:0}
+.gp-admin-mode strong{font-size:12px;color:#ffcb98}
+.annual{gap:5px}.mini{background:linear-gradient(145deg,#24435c,#101f31);border-color:#426680;border-radius:8px;box-shadow:inset 0 1px 0 #7497ab3b}
+.tiles button,.panel,.item,.stat{background-image:linear-gradient(145deg,#27435d77,#101f3100);border-radius:12px;box-shadow:inset 0 1px 0 #7facc22a}
+.tiles button{border-color:#587a95;padding:12px;min-height:72px}
+button.primary{background:linear-gradient(135deg,#d16031,#a53327);border-color:#e6955d;box-shadow:inset 0 1px 0 #ffe5b94d}
+@media(min-width:660px){.gp-shortcuts{max-width:640px}.gp-shortcuts.gp-two{max-width:440px}.gp-tile{height:clamp(90px,18dvh,165px)}.gp-tile-art{width:min(72%,98px)}.cal{max-height:none}}
+@media(max-height:700px){header{min-height:52px;padding:3px 0 6px}header .gp-header-brand img{width:49px;height:49px}.home-page{gap:6px;padding-top:6px}.gp-tile{height:clamp(72px,16dvh,112px);padding:3px 4px 6px;border-radius:12px}.gp-tile-art{max-height:60%;width:min(76%,65px)}.gp-calendar-bar{padding:4px}.gp-calendar-bar select{padding:4px}.cal .cell{padding:2px 1px 1px}.cal .cell .num{font-size:clamp(12px,3.6vw,16px);padding:0}.cal .slot{font-size:clamp(8px,2.3vw,11px);line-height:1}.legend{font-size:9px;padding-bottom:0}}
+@media(max-width:350px){.gp-heading strong{font-size:16px;letter-spacing:-.4px}.gp-heading small{font-size:8px;letter-spacing:.11em}.gp-header-brand{gap:5px}header .right button{min-width:27px;padding:4px 5px}.gp-tile-label{font-size:10px}.gp-calendar-bar h2{font-size:14px}.gp-calendar-bar button{min-width:27px}.gp-calendar-bar select{font-size:11px}}
+@media(max-height:560px){.gp-tile{height:65px;flex-direction:row;gap:2px;padding:3px}.gp-tile-art{width:32%;max-height:94%;flex-shrink:0}.gp-tile-label{font-size:10px;overflow-wrap:anywhere}.cal .cell .num{font-size:11px}.cal .slot{font-size:8px}.gp-calendar-bar{padding:3px}.legend{font-size:8px}}
+@media(prefers-reduced-motion:reduce){.gp-tile{transition:none}}
+
 </style>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
@@ -109,11 +173,11 @@ window.addEventListener('load',()=>{
 });
 function logout(){credential='';state=null;adminMode=false;safeRemove(tokenKey);safeStore('gp-signed-out','1');if(gsiReady)google.accounts.id.disableAutoSelect();go('welcome');}
 function header(back){
-  return '<header><img src="titre.png" alt="CS Consenvoye"><div class="right">'+
-    (back?button('‹ Retour','back','','slim'):button('↻','refresh','','slim')+button('Menu','menu','','slim'))+'</div></header>';
+  return '<header><div class="gp-header-brand"><img src="gp-icon-512.png" alt=""><div class="gp-heading"><strong>Gardes postées</strong><small>CS Consenvoye</small></div></div><div class="right">'+
+    (back?button('‹ Retour','back','','slim'):'<button type="button" class="gp-refresh" aria-label="Actualiser" title="Actualiser"'+dat('refresh','')+'>↻</button><button type="button" class="gp-menu" aria-label="Menu" title="Menu"'+dat('menu','')+'>☰</button>')+'</div></header>';
 }
 const titles={'home':'Agenda','menu':'Menu','admin':'Administration','agents':'Agents','agent':'Fiche agent','guard':'Programmer une garde','day':'Garde postée','registrations':'Inscriptions','profile':'Mon profil','skills':'Compétences'};
-function shell(content,back=true){return header(back)+'<div class="page"><div id="feedback" role="status"></div>'+content+'</div>'}
+function shell(content,back=true){return header(back)+'<div class="page '+(screen==='home'?'home-page':'')+'"><div id="feedback" role="status"></div>'+content+'</div>'}
 function isStandalone(){return installedThisPage||window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;}
 function installButton(){return isStandalone()?'':'<button type="button" class="install-gp" data-action="install">Installer l’application</button>';}
 window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();installEvent=event;});
@@ -138,7 +202,7 @@ function counter(g,i){const c=i?g.compteur_apres_midi:g.compteur_matin,q=i?g.quo
   return '<span class="slot '+cls+'">'+(i?'A':'M')+' '+c+'/'+q+'</span>'}
 function calendar(){
   const data=days();const t=new Date(y,m,1),off=(t.getDay()+6)%7,total=new Date(y,m+1,0).getDate(),weeks=Math.ceil((off+total)/7);
-  const title='<div class="bar"><div class="nav">'+button('‹','move',-1,'slim')+'</div><h2>'+esc(view==='year'?y:monthName(y,m)+' '+y)+'</h2>'+button('›','move',1,'slim')+'<select id="view" aria-label="Affichage"><option value="month" '+(view==='month'?'selected':'')+'>Mois</option><option value="year" '+(view==='year'?'selected':'')+'>Année</option></select></div>';
+  const title='<div class="bar gp-calendar-bar"><button type="button" aria-label="Période précédente"'+dat('move',-1)+'>‹</button><h2>'+esc(view==='year'?y:monthName(y,m)+' '+y)+'</h2><button type="button" aria-label="Période suivante"'+dat('move',1)+'>›</button>'+'<select id="view" aria-label="Affichage"><option value="month" '+(view==='month'?'selected':'')+'>Mois</option><option value="year" '+(view==='year'?'selected':'')+'>Année</option></select></div>';
   if(view==='year'){
     let h=title+'<div class="annual">';
     for(let j=0;j<12;j++){
@@ -156,6 +220,11 @@ function calendar(){
     h+='<button type="button" class="cell '+(g?(g.ouvert?'planned':'planned closed'):'')+(d===dateKey()?' current':'')+'"'+dat('day',d)+(enabled?'':' disabled')+' aria-label="'+esc(fmtDate(d)+(g?' — Garde programmée':''))+'"><span class="num">'+n+'</span>'+(g?counter(g,0)+counter(g,1):'')+'</button>';
   }
   return h+'</div><div class="legend"><span><i></i>Garde programmée</span><span><i class="closed"></i>Fermée</span><span>M : matin · A : après-midi</span></div>';
+}
+function homeShortcuts(){
+ if(adminMode)return '<div class="gp-admin-mode"><strong>Programmation des gardes</strong>'+button('Vue agent','agentmode','','slim')+'</div>';
+ const tile=(type,label,action,value='')=>'<button type="button" class="gp-tile gp-tile-'+type+'"'+dat(action,value)+'><span class="gp-tile-art" aria-hidden="true"></span><span class="gp-tile-label">'+esc(label)+'</span></button>';
+ return '<nav class="gp-shortcuts '+(state.me.admin?'':'gp-two')+'" aria-label="Accès rapides">'+tile('inscriptions','Mes inscriptions','myregs')+tile('profile','Mon profil','go','profile')+(state.me.admin?tile('admin','Administration','admin'):'')+'</nav>';
 }
 function menu(){
  return '<h2>Bonjour '+esc(state.me.nom)+'</h2><div class="tiles">'+
@@ -240,13 +309,13 @@ function skillsForm(){return '<h2>Liste des compétences</h2><div class="scroll"
 function render(){
  if(!state||screen==='welcome'){app.innerHTML=welcome();renderFeedback();setupGsi();return;}
  if(['admin','agents','agent','guard','skills'].includes(screen)&&(!state.me.admin||!adminMode))screen='home';
- let c=screen==='home'?calendar():screen==='menu'?menu():screen==='admin'?administration():screen==='agents'?agentList():screen==='agent'?agentForm():screen==='day'?dayView():screen==='guard'?guardForm():screen==='registrations'?registrations():screen==='profile'?profile():screen==='skills'?skillsForm():calendar();
+ let c=screen==='home'?homeShortcuts()+calendar():screen==='menu'?menu():screen==='admin'?administration():screen==='agents'?agentList():screen==='agent'?agentForm():screen==='day'?dayView():screen==='guard'?guardForm():screen==='registrations'?registrations():screen==='profile'?profile():screen==='skills'?skillsForm():calendar();
  app.innerHTML=shell(c,screen!=='home');renderFeedback();
 }
 function back(){
  if(screen==='agent')go('agents');else if(screen==='guard')go('day');else if(screen==='day')go('home');
  else if(['agents','skills','registrations'].includes(screen)&&adminMode)go('admin');
- else if(screen==='profile'||screen==='registrations')go('menu');else if(screen==='admin'){adminMode=false;go('menu');}else go('home');
+ else if(screen==='profile'||screen==='registrations')go('home');else if(screen==='admin'){adminMode=false;go('home');}else go('home');
 }
 async function mutate(action,data,next,success){
  if(await request(action,data)){screen=next||screen;message=success||'Enregistré.';isError=false;render();return true;}
