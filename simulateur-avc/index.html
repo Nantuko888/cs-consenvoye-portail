@@ -54,4 +54,13 @@ document.getElementById('play').addEventListener('click',()=>{if(!running)stop()
 document.querySelectorAll('[data-test]:not([data-test="speech"])').forEach(b=>b.addEventListener('click',stop));
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();});
 })();
-</script><script src="vision-fast-v12.js"></script></html>
+</script><script src="vision-fast-v12.js"></script><script>(function(){if(new URLSearchParams(location.search).get('from')==='revisions'){
+ const header=document.querySelector('main > header');
+ if(header){
+  const returnLink=document.createElement('a');returnLink.textContent='← Retour';returnLink.href='../revisions.html?v=interface-10#simulateurs';returnLink.setAttribute('aria-label','Retour aux simulateurs de secourisme');
+  returnLink.style.cssText='float:right;margin:0 0 3px 8px;padding:5px 9px;border:1px solid #269ac6;border-radius:8px;color:#e6f5ff;background:#082b43;text-decoration:none;font-size:clamp(11px,1.3vw,16px);font-weight:600;white-space:nowrap;line-height:1.2';
+  returnLink.addEventListener('click',e=>{try{const ref=new URL(document.referrer);if(history.length>1&&ref.origin===location.origin&&ref.pathname.endsWith('/revisions.html')){e.preventDefault();history.back();}}catch(_){}});
+  header.prepend(returnLink);
+ }
+}
+})();</script></html>
