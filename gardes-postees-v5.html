@@ -5,9 +5,19 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#101c2c">
 <title>Gardes postées · CS Consenvoye</title>
-<link rel="icon" href="icon-192.png">
+<link rel="icon" type="image/png" sizes="192x192" href="gp-icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="gp-icon-180.png">
+<link rel="manifest" href="gp-manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Gardes postées">
 <style>
 *{box-sizing:border-box}html,body{height:100%;margin:0}body{background:#101c2c;color:#e0e9f4;font:15px system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}button,input,select,textarea{font:inherit;color:inherit}button,input,select,textarea{background:#20354e;border:1px solid #53677d;border-radius:8px;padding:8px}button{cursor:pointer;min-height:36px;font-weight:600}button:disabled{cursor:default;opacity:.5}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #fcb768;outline-offset:2px}button.primary{background:#b84922;border-color:#cc6944;color:white}button.secondary{background:#253e56}button.danger{background:#762c37}button.ok{background:#236747}button.slim{padding:5px 8px;min-height:32px;font-size:13px}a{color:#b7d7ff}main{max-width:960px;margin:auto;padding:max(8px,env(safe-area-inset-top)) 10px max(8px,env(safe-area-inset-bottom));height:100dvh;display:flex;flex-direction:column;overflow:hidden}header{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-shrink:0;border-bottom:1px solid #3b5068;padding:3px 0 7px;min-height:54px}header img{max-width:58%;height:auto;max-height:53px;object-fit:contain}header .right{display:flex;gap:5px;align-items:center}h1,h2,h3,p{margin:0}h2{font-size:19px}h3{font-size:15px}small,.muted{color:#b4c4d6;font-size:12px}.page{min-height:0;flex:1;display:flex;flex-direction:column;gap:9px;padding-top:9px}.scroll{overflow:auto;min-height:0;overscroll-behavior:contain}.bar,.line{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-shrink:0}.bar select{min-width:0;padding:6px}.bar h2{flex:1;text-align:center}.nav{display:flex;gap:6px;align-items:center}.nav button{min-width:34px}.sub{color:#a9bacc;font-size:12px}.panel{background:#1c2d43;padding:12px;border:1px solid #344a61;border-radius:11px;display:grid;gap:8px}.panel+ .panel{margin-top:7px}.panel p{line-height:1.35}.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;flex-shrink:0}.tiles button{min-height:72px;text-align:left;padding:13px}.tiles button span{display:block;color:#aac0d6;font-size:12px;font-weight:400;margin-top:3px}.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:23px repeat(var(--weeks),minmax(0,1fr));flex:1;min-height:0;border-left:1px solid #536278;border-top:1px solid #536278}.cal .weekday,.cell,.cal>span{border:0;border-right:1px solid #536278;border-bottom:1px solid #536278;border-radius:0;min-width:0}.weekday{text-align:center;background:#24354a;display:grid;place-items:center;font-size:12px;color:#c6d3e2}.cell{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;background:#152437;padding:0;gap:3px;min-height:0;overflow:hidden;font-weight:400}.cell:disabled{opacity:1}.num{display:block;width:100%;background:#293b50;padding:3px;text-align:center;font-size:clamp(11px,3vw,15px);line-height:1.1}.cell.planned{background:#2c2d30;box-shadow:inset 0 0 0 2px #e58b39}.planned .num{background:#ad581e;color:#fff}.cell.closed{box-shadow:inset 0 0 0 2px #777e88;background:#232c38}.cell.closed .num{background:#536070}.cell.current .num{text-decoration:underline;text-underline-offset:2px;font-weight:800}.slot{font-size:clamp(9px,2.4vw,14px);border-radius:4px;padding:1px;width:100%;text-align:center;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:clip}.slot.red{color:#ffb1b1}.slot.amber{color:#ffcf80}.slot.green{color:#86e5ae}.slot.off{color:#9eafbf}.legend{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 10px;font-size:10px;color:#bccbda;flex-shrink:0}.legend i{width:9px;height:9px;display:inline-block;border:2px solid #e58b39;margin-right:3px}.legend i.closed{border-color:#777e88}.annual{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr));gap:5px}.mini{padding:3px 5px;background:#17283c;border:1px solid #465970;display:flex;flex-direction:column;min-height:0;text-align:left;border-radius:5px;overflow:hidden}.mini b{font-size:11px;display:flex;justify-content:space-between;width:100%;line-height:1.2}.mini b span{color:#ffba76}.minigrid{margin-top:3px;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:repeat(6,minmax(0,1fr));flex:1;width:100%;min-height:0;gap:1px}.minigrid span{display:grid;place-items:center;font-size:clamp(7px,2.1vw,11px);font-weight:400;color:#b9c9d9;line-height:1;min-height:0}.minigrid span.mark{background:#ad581e;color:white;font-weight:700;border-radius:2px}.minigrid span.shut{background:#536070;color:white}.mini:hover{border-color:#f6a858}.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}.stat{background:#1b2e44;border:1px solid #3b5671;border-radius:9px;padding:10px;display:grid;gap:4px}.stat strong{font-size:25px;line-height:1.05}.status{border-radius:5px;padding:2px 6px;font-size:11px;font-weight:650;white-space:nowrap}.status.approved{background:#245d43;color:#abf0c7}.status.pending{background:#6a4c25;color:#ffe1a7}.status.rejected{background:#6b303a;color:#ffc2cb}.status.cancelled{background:#374a60;color:#d4e0ef}.rowlist{display:grid;gap:5px}.item{display:flex;align-items:center;justify-content:space-between;gap:7px;background:#1a2c41;border:1px solid #354c63;border-radius:8px;padding:8px;min-width:0}.item>div{min-width:0;overflow-wrap:anywhere}.item b{display:block;font-size:14px}.item small{display:block;line-height:1.35}.item button{flex-shrink:0}.chiplist{display:flex;flex-wrap:wrap;gap:5px}.chip{font-size:12px;background:#253e56;border-radius:5px;padding:3px 6px}.chip.checked{background:#295744;color:#d2f3dd}.form{display:grid;gap:9px}.form label{display:grid;gap:4px;font-size:12px;color:#c9d7e6}.form input:not([type=checkbox]),.form select,.form textarea{width:100%;min-width:0}.form input[type=checkbox]{accent-color:#e78a3b;margin:0 6px 0 0;width:17px;height:17px}.form label.check{display:flex;align-items:center;color:#e0e9f4;padding:8px 0}.two{display:grid;grid-template-columns:1fr 1fr;gap:7px}.skills{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.skills label.check{background:#263b53;border-radius:5px;padding:7px;min-width:0;overflow-wrap:anywhere}.composition{display:grid;grid-template-columns:minmax(0,1fr) 68px 68px;gap:4px;align-items:center}.composition input{width:100%;padding:5px}.composition span{font-size:12px}.footer{display:flex;gap:6px;flex-shrink:0;margin-top:auto}.footer button{flex:1}.empty{padding:15px;color:#aabed2;background:#192a3e;border:1px solid #344960;border-radius:9px;text-align:center}.error{background:#623039;color:#ffe3e8;border:1px solid #a55060;border-radius:8px;padding:10px;font-size:13px}.success{background:#214d3d;color:#d2f6e1;border:1px solid #36745a;border-radius:8px;padding:10px;font-size:13px}#feedback:empty{display:none}.welcome{justify-content:center;max-width:480px;margin:auto;gap:16px;text-align:center;width:100%;padding:24px}.welcome img{width:100%;max-width:320px;margin:auto}.welcome h1{font-size:clamp(27px,7vw,37px);letter-spacing:.5px;color:#f5a057}.welcome .panel{padding:22px;gap:15px}.welcome .panel>p{font-size:14px;color:#c0d0e0}.google{min-height:44px;display:flex;justify-content:center;align-items:center}.busy{position:fixed;inset:0;background:#101c2c91;display:grid;place-items:center;z-index:5;pointer-events:all}.busy[hidden]{display:none}.busy div{background:#243e59;border:1px solid #55738e;border-radius:12px;padding:15px 20px;box-shadow:0 8px 25px #0005}.spinner{width:17px;height:17px;display:inline-block;border:2px solid #b2c2d2;border-top-color:#f5a057;border-radius:50%;animation:spin 1s linear infinite;vertical-align:middle;margin-right:8px}@keyframes spin{to{transform:rotate(360deg)}}@media(max-height:650px){header{min-height:42px}header img{max-height:39px}.page{gap:5px;padding-top:5px}.panel{padding:8px;gap:5px}.tiles button{min-height:55px}.slot{font-size:10px}.num{padding:1px}.cell{gap:1px}.bar select,.bar button{padding:4px}.legend{font-size:9px}.welcome{gap:8px}}@media(min-width:660px){.annual{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr))}.mini{padding:7px 10px}.mini b{font-size:14px}.minigrid span{font-size:12px}.skills{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(prefers-reduced-motion:reduce){.spinner{animation:none}}
+
+/* Branding and installation controls for the independent Gardes postées app. */
+.welcome img.gp-brand{display:block;width:min(78vw,288px);max-width:100%;max-height:36dvh;object-fit:contain;margin:0 auto;border-radius:20px}
+.welcome .panel .install-gp{background:#243d56;border-color:#58748e;color:#f0f4f8;width:100%;font-size:14px}
+.welcome .panel .install-note{color:#bbcedf;font-size:12px}
+@media(max-height:650px){.welcome{padding:10px;gap:8px}.welcome img.gp-brand{max-height:32dvh}.welcome .panel{padding:10px;gap:7px}}
 </style>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
@@ -22,6 +32,7 @@ const STATUSES=['En attente','Validée','Refusée','Annulée'];
 const HORAIRES={'Matin':'07:00–13:00','Après-midi':'13:00–19:00','Journée':'07:00–19:00'};
 const app=document.getElementById('app'),busy=document.getElementById('busy');
 let state=null,credential='',screen='welcome',adminMode=false,view='month',selected='',category='centre',editEmail='',query='',statusFilter='En attente',message='',isError=false,loading=false,gsiReady=false,agentPage=0,regPage=0;
+let installEvent=null,installedThisPage=false;
 const now=new Date();let y=now.getFullYear(),m=now.getMonth();
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const str=v=>String(v??'');
@@ -103,8 +114,24 @@ function header(back){
 }
 const titles={'home':'Agenda','menu':'Menu','admin':'Administration','agents':'Agents','agent':'Fiche agent','guard':'Programmer une garde','day':'Garde postée','registrations':'Inscriptions','profile':'Mon profil','skills':'Compétences'};
 function shell(content,back=true){return header(back)+'<div class="page"><div id="feedback" role="status"></div>'+content+'</div>'}
+function isStandalone(){return installedThisPage||window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;}
+function installButton(){return isStandalone()?'':'<button type="button" class="install-gp" data-action="install">Installer l’application</button>';}
+window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();installEvent=event;});
+window.addEventListener('appinstalled',()=>{installedThisPage=true;installEvent=null;document.querySelectorAll('.install-gp').forEach(el=>el.remove());});
+async function installApp(){
+ if(isStandalone()){notify('L’application est déjà installée.');return;}
+ if(installEvent){
+  const event=installEvent;installEvent=null;
+  try{await event.prompt();const choice=await event.userChoice;
+    if(choice?.outcome==='accepted'){installedThisPage=true;document.querySelectorAll('.install-gp').forEach(el=>el.remove());notify('Installation acceptée.');}
+    return;
+  }catch(_){}
+ }
+ const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ notify(ios?'Dans Safari, ouvrez Partager, puis Sur l’écran d’accueil et Ajouter.':'Ouvrez le menu de votre navigateur (⋮), puis Installer l’application ou Ajouter à l’écran d’accueil.');
+}
 function welcome(){
-  return '<div class="page welcome"><div><img src="titre.png" alt="CS Consenvoye"><h1>GARDES POSTÉES</h1></div><div class="panel"><h2>Bienvenue</h2><p>Connectez-vous avec votre compte Google autorisé.</p><div id="googleSignIn" class="google"></div><div id="feedback" role="status"></div></div></div>';
+  return '<div class="page welcome"><div><img class="gp-brand" src="gp-icon-512.png" alt="Gardes postées – CS Consenvoye"></div><div class="panel"><h2>Bienvenue</h2><p>Connectez-vous avec votre compte Google autorisé.</p><div id="googleSignIn" class="google"></div>'+installButton()+'<div id="feedback" role="status"></div></div></div>';
 }
 function counter(g,i){const c=i?g.compteur_apres_midi:g.compteur_matin,q=i?g.quota_apres_midi:g.quota_matin;
   const cls=q===0?'off':c>=q?'green':c>=q/2?'amber':'red';
@@ -136,7 +163,7 @@ function menu(){
  '<button'+dat('myregs','')+'>Mes inscriptions<span>Demandes et statuts</span></button>'+
  '<button'+dat('go','profile')+'>Mon profil<span>Compétences attribuées</span></button>'+
  (state.me.admin?'<button'+dat('admin','')+'>Administration<span>Agents, gardes, validations</span></button>':'')+
- '</div><div class="footer">'+button('Déconnexion','logout','','danger')+'</div>';
+ '</div>'+installButton()+'<div class="footer">'+button('Déconnexion','logout','','danger')+'</div>';
 }
 function administration(){
  const count=state.inscriptions.filter(r=>r.statut==='En attente').length;
@@ -229,6 +256,7 @@ app.addEventListener('click',async e=>{
  const b=e.target.closest('button[data-action]');if(!b||b.disabled||loading)return;
  const a=b.dataset.action,v=b.dataset.value||'';
  switch(a){
+  case 'install':await installApp();break;
   case 'back':back();break;
   case 'menu':go(adminMode?'admin':'menu');break;
   case 'refresh':await request('state');render();break;
