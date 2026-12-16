@@ -82,6 +82,18 @@ button.primary{background:linear-gradient(135deg,#d16031,#a53327);border-color:#
 @media(max-height:560px){.gp-tile{height:65px;flex-direction:row;gap:2px;padding:3px}.gp-tile-art{width:32%;max-height:94%;flex-shrink:0}.gp-tile-label{font-size:10px;overflow-wrap:anywhere}.cal .cell .num{font-size:11px}.cal .slot{font-size:8px}.gp-calendar-bar{padding:3px}.legend{font-size:8px}}
 @media(prefers-reduced-motion:reduce){.gp-tile{transition:none}}
 
+
+/* Week-ends : teinte pétrole distincte, sans masquer les statuts des gardes. */
+.cal .weekday.weekend{background:linear-gradient(155deg,#365c61,#1d444a);box-shadow:inset 0 1px 0 #83b9b76b;color:#e0ffff}
+.cal .cell.weekend:not(.planned):not(.current){background:linear-gradient(155deg,#35575c,#1e4047 55%,#17343c);border-color:#50777a;color:#ecffff}
+.cal>span.weekend{background:#16353b50;border-color:#41696b38}
+.cal .cell.weekend.planned:not(.closed){background:linear-gradient(145deg,#34575b,#203b41)}
+.cal .cell.weekend.planned.current{background:linear-gradient(145deg,#37759f,#1c456a)}
+.minigrid span.weekend:not(.mark):not(.shut){background:#2b5359;border-radius:2px;color:#e2ffff}
+.gp-adm-tag{display:inline-block;font-size:10px;font-weight:700;color:#ffdca5;background:#694720;border:1px solid #aa7947;border-radius:5px;padding:2px 6px;margin-top:3px}
+.gp-admin-option{border:1px solid #ad7949;background:#3c3028;border-radius:9px;padding:9px;display:grid;gap:4px}
+.gp-admin-option label.check{padding:0}
+
 </style>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
@@ -208,16 +220,16 @@ function calendar(){
     for(let j=0;j<12;j++){
       const n=new Date(y,j+1,0).getDate(),o=(new Date(y,j,1).getDay()+6)%7;
       let count=0,g='<div class="minigrid">';
-      for(let i=0;i<42;i++){let day=i-o+1;if(day<1||day>n){g+='<span></span>';continue;}const a=data.get(key(y,j,day));if(a)count++;g+='<span class="'+(a?(a.ouvert?'mark':'shut'):'')+'">'+day+'</span>';}
+      for(let i=0;i<42;i++){let day=i-o+1;if(day<1||day>n){g+='<span></span>';continue;}const a=data.get(key(y,j,day));if(a)count++;g+='<span class="'+(a?(a.ouvert?'mark':'shut'):'')+(i%7>=5?' weekend':'')+'">'+day+'</span>';}
       g+='</div>';h+='<button type="button" class="mini"'+dat('month',j)+'><b>'+esc(monthName(y,j))+'<span>'+(count?count:'')+'</span></b>'+g+'</button>';
     }
     return h+'</div><div class="legend"><span><i></i>Garde programmée</span><span><i class="closed"></i>Inscriptions fermées</span></div>';
   }
-  let h=title+'<div class="cal" style="--weeks:'+weeks+'">'+['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'].map(x=>'<div class="weekday">'+x+'</div>').join('');
+  let h=title+'<div class="cal" style="--weeks:'+weeks+'">'+['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'].map((x,i)=>'<div class="weekday'+(i>=5?' weekend':'')+'">'+x+'</div>').join('');
   for(let i=0;i<weeks*7;i++){
-    const n=i-off+1;if(n<1||n>total){h+='<span></span>';continue;}
+    const n=i-off+1;if(n<1||n>total){h+='<span'+(i%7>=5?' class="weekend"':'')+'></span>';continue;}
     const d=key(y,m,n),g=data.get(d),enabled=adminMode||!!g;
-    h+='<button type="button" class="cell '+(g?(g.ouvert?'planned':'planned closed'):'')+(d===dateKey()?' current':'')+'"'+dat('day',d)+(enabled?'':' disabled')+' aria-label="'+esc(fmtDate(d)+(g?' — Garde programmée':''))+'"><span class="num">'+n+'</span>'+(g?counter(g,0)+counter(g,1):'')+'</button>';
+    h+='<button type="button" class="cell '+(g?(g.ouvert?'planned':'planned closed'):'')+(d===dateKey()?' current':'')+(i%7>=5?' weekend':'')+'"'+dat('day',d)+(enabled?'':' disabled')+' aria-label="'+esc(fmtDate(d)+(g?' — Garde programmée':''))+'"><span class="num">'+n+'</span>'+(g?counter(g,0)+counter(g,1):'')+'</button>';
   }
   return h+'</div><div class="legend"><span><i></i>Garde programmée</span><span><i class="closed"></i>Fermée</span><span>M : matin · A : après-midi</span></div>';
 }
@@ -253,17 +265,19 @@ function agentList(){
  const q=query.toLowerCase(),all=state.agents.filter(a=>a.categorie===category&&(!q||[a.nom,a.email,a.centre].some(x=>str(x).toLowerCase().includes(q))));
  const page=paginate(all,agentPage,7,'agentpage');agentPage=page.page;
  return '<div class="line"><h2>'+(category==='centre'?'Agents du centre':'Agents extérieurs')+'</h2>'+(category==='exterieur'?button('+ Ajouter','editagent','','primary'):'')+'</div><input id="search" placeholder="Rechercher un agent" aria-label="Rechercher" value="'+attr(query)+'"><div class="scroll"><div class="rowlist">'+
- (page.items.length?page.items.map(a=>'<div class="item"><div><b>'+esc(a.nom)+'</b><small>'+esc(a.email)+'</small><small>'+esc(a.centre)+' · '+(a.autorise?'Autorisé':'Désactivé')+'</small></div>'+button('Modifier','editagent',a.email,'slim')+'</div>').join(''):'<div class="empty">Aucun agent</div>')+'</div></div>'+page.controls;
+ (page.items.length?page.items.map(a=>'<div class="item"><div><b>'+esc(a.nom)+'</b><small>'+esc(a.email)+'</small><small>'+esc(a.centre)+' · '+(a.autorise?'Autorisé':'Désactivé')+'</small>'+(a.admin?'<span class="gp-adm-tag">Administrateur</span>':'')+'</div>'+button('Modifier','editagent',a.email,'slim')+'</div>').join(''):'<div class="empty">Aucun agent</div>')+'</div></div>'+page.controls;
 }
 function agentForm(){
  const a=getAgent(editEmail)||{nom:'',email:'',centre:'',qualifications:[],autorise:true,categorie:category};
  const internal=category==='centre';
+ const canManage=state.me.canManageAdmins===true;
+ const adminOption=a.adminPortal===true?'<div class="gp-admin-option"><b>Administrateur du portail</b><small>Les droits du portail ne sont pas modifiables ici.</small></div>':canManage?'<div class="gp-admin-option"><label class="check"><input type="checkbox" name="admin_gardes" '+(a.adminGardes===true?'checked':'')+'>Administrateur des gardes postées</label><small>Droits limités à cette application. Accès aux gardes requis.</small></div>':'';
  return '<h2>'+(editEmail?'Modifier l’agent':'Ajouter un agent extérieur')+'</h2><div class="scroll"><form id="agentForm" class="panel form">'+
  '<label>Nom et prénom<input name="nom" required maxlength="150" value="'+attr(a.nom)+'" '+(internal?'readonly':'')+'></label>'+
  '<label>Adresse e-mail<input name="email" type="email" required maxlength="254" value="'+attr(a.email)+'" '+(editEmail?'readonly':'')+'></label>'+
  (!internal?'<label>Centre de secours<input name="centre" required maxlength="150" value="'+attr(a.centre)+'"></label>':'')+
  '<h3>Compétences</h3><div class="skills">'+state.qualifications.map(s=>'<label class="check"><input type="checkbox" name="skills" value="'+attr(s)+'" '+(a.qualifications.includes(s)?'checked':'')+'>'+esc(s)+'</label>').join('')+'</div>'+
- '<label class="check"><input type="checkbox" name="autorise" '+(a.autorise?'checked':'')+'>Accès aux gardes postées autorisé</label>'+
+ '<label class="check"><input type="checkbox" name="autorise" '+(a.autorise?'checked':'')+'>Accès aux gardes postées autorisé</label>'+adminOption+
  '<button type="submit" class="primary">Enregistrer</button></form></div>';
 }
 function dayView(){
@@ -362,7 +376,15 @@ app.addEventListener('input',e=>{
 app.addEventListener('submit',async e=>{
  e.preventDefault();if(loading||!state)return;const f=e.target,d=new FormData(f);
  if(f.id==='registerForm')await mutate('register',{date:selected,creneau:d.get('creneau')},'day','Demande enregistrée. En attente de validation.');
- if(f.id==='agentForm'&&adminMode)await mutate('saveAgent',{email:d.get('email'),nom:d.get('nom'),centre:d.get('centre')||'Consenvoye',categorie:category,qualifications:d.getAll('skills'),autorise:d.has('autorise')},'agents','Agent enregistré.');
+ if(f.id==='agentForm'&&adminMode){
+   const patch={email:d.get('email'),nom:d.get('nom'),centre:d.get('centre')||'Consenvoye',categorie:category,qualifications:d.getAll('skills'),autorise:d.has('autorise')};
+   if(state.me.canManageAdmins===true&&f.elements.namedItem('admin_gardes')){
+     patch.admin_gardes=d.has('admin_gardes')&&patch.autorise;
+     const old=getAgent(editEmail);
+     if(patch.admin_gardes&&old?.adminGardes!==true&&!confirm('Attribuer à cet agent les droits administrateur des gardes postées ?'))return;
+   }
+   await mutate('saveAgent',patch,'agents','Agent enregistré.');
+ }
  if(f.id==='guardForm'&&adminMode){
    const composition={'Matin':{},'Après-midi':{}};
    state.qualifications.forEach((s,i)=>{if(+d.get('m'+i))composition.Matin[s]=+d.get('m'+i);if(+d.get('a'+i))composition['Après-midi'][s]=+d.get('a'+i);});
