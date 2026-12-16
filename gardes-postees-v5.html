@@ -310,7 +310,7 @@ function guardForm(){
 }
 function regItem(r,byAdmin){
  const a=byAdmin?getAgent(r.email):null;
- return '<div class="item"><div><b>'+esc(byAdmin?(a?.nom||r.email):shortDate(r.date))+'</b><small>'+esc(byAdmin?shortDate(r.date)+' · '+r.creneau:r.creneau+' · '+HORAIRES[r.creneau])+'</small>'+badge(r.statut)+'</div>'+
+ return '<div class="item"><div><b>'+esc(byAdmin?(a?.nom||r.email):shortDate(r.date))+'</b><small>'+esc(byAdmin?shortDate(r.date)+' · '+r.creneau:r.creneau+' · '+HORAIRES[r.creneau])+'</small>'+badge(r.statut)+(byAdmin&&r.notification_mail?'<small>'+esc(r.notification_mail==='Envoyé'?'E-mail envoyé':r.notification_mail==='À envoyer'?'E-mail à envoyer':'E-mail non confirmé')+'</small>':'')+'</div>'+
  (byAdmin?'<select aria-label="Modifier le statut" data-reg="'+attr(r.id)+'">'+STATUSES.map(s=>'<option value="'+s+'" '+(r.statut===s?'selected':'')+'>'+s+'</option>').join('')+'</select>':(['En attente','Validée'].includes(r.statut)&&r.date>=dateKey()?button('Annuler','cancel',r.id,'slim danger'):''))+'</div>';
 }
 function registrations(){
@@ -332,7 +332,13 @@ function back(){
  else if(screen==='profile'||screen==='registrations')go('home');else if(screen==='admin'){adminMode=false;go('home');}else go('home');
 }
 async function mutate(action,data,next,success){
- if(await request(action,data)){screen=next||screen;message=success||'Enregistré.';isError=false;render();return true;}
+ if(await request(action,data)){
+   screen=next||screen;message=success||'Enregistré.';isError=false;
+   const mail=state.mail_result;
+   if(mail?.sent)message+=' '+mail.sent+' e-mail(s) envoyé(s).';
+   if(mail?.failed){message+=' '+mail.failed+' e-mail(s) non confirmé(s) : contacte les agents concernés si nécessaire.';isError=true;}
+   render();return true;
+ }
  if(!state||action==='setStatus')render();else renderFeedback();return false;
 }
 app.addEventListener('click',async e=>{
