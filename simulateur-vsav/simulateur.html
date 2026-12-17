@@ -591,8 +591,11 @@ body.anatomy-screen-lock .main:has(.vs24-e-screen) .section, body.anatomy-screen
   .burn-v25-side-switch button{font-size:14px!important;min-height:36px!important;}
 }
 
-</style></head><body><div id="vs20-splash" role="presentation"><div class="vs-icon">S</div><button style="padding:15px 35px;border:1px solid #94b6ff;background:#17449f;border-radius:7px;color:#fff;font-size:17px;font-weight:700" onclick="vs20Login()">Ouvrir le simulateur VSAV</button><small>SIMULATEUR INDÉPENDANT · DONNÉES FICTIVES</small></div>
-<div id="vs20-login"><div class="vs-login-inner"><div class="vs-logo">S</div><div class="vs-sub">SIMULATEUR DE BILAN — <b>MODE FORMATION FICTIF</b></div><label>Identifiant utilisateur d'entraînement</label><input id="vs20-id" autocomplete="off" autocapitalize="none" placeholder="Exemple : pdupontsdis55"><label>Mot de passe de démonstration</label><input id="vs20-pass" type="password" autocomplete="off" placeholder="Saisissez n'importe quel mot de passe fictif"><button onclick="vs20Enter()">Connexion</button><button class="vs-demo" onclick="vs20Enter(true)">Mode hors connexion — Démonstration</button><div class="vs-login-help"><b>Consigne (format réel de l'identifiant) :</b> première lettre du prénom + nom + sdis55, sans espace.<br>Sur le véritable Syopé, utilisez le mot de passe que vous avez créé.<br><b>Ici, n'entrez jamais votre vrai mot de passe :</b> tous les identifiants sont fictifs et ne sont pas transmis.</div></div></div>
+.vs-exit-control{display:block;color:white;background:#202c40;border:1px solid #71839d;border-radius:7px;padding:10px 20px;font-size:15px;min-height:44px;font-weight:700;cursor:pointer}
+#vs20-splash .vs-exit-control{margin-top:-17px}
+#vs20-login .vs-exit-control{width:100%;margin-top:8px;background:#202c40}
+</style></head><body><div id="vs20-splash" role="presentation"><div class="vs-icon">S</div><button style="padding:15px 35px;border:1px solid #94b6ff;background:#17449f;border-radius:7px;color:#fff;font-size:17px;font-weight:700" onclick="vs20Login()">Ouvrir le simulateur VSAV</button><small>SIMULATEUR INDÉPENDANT · DONNÉES FICTIVES</small><button type="button" class="vs-exit-control" data-vs-exit onclick="vs23Exit()">Quitter</button></div>
+<div id="vs20-login"><div class="vs-login-inner"><div class="vs-logo">S</div><div class="vs-sub">SIMULATEUR DE BILAN — <b>MODE FORMATION FICTIF</b></div><label>Identifiant utilisateur d'entraînement</label><input id="vs20-id" autocomplete="off" autocapitalize="none" placeholder="Exemple : pdupontsdis55"><label>Mot de passe de démonstration</label><input id="vs20-pass" type="password" autocomplete="off" placeholder="Saisissez n'importe quel mot de passe fictif"><button onclick="vs20Enter()">Connexion</button><button class="vs-demo" onclick="vs20Enter(true)">Mode hors connexion — Démonstration</button><button type="button" class="vs-exit-control" data-vs-exit onclick="vs23Exit()">Quitter</button><div class="vs-login-help"><b>Consigne (format réel de l'identifiant) :</b> première lettre du prénom + nom + sdis55, sans espace.<br>Sur le véritable Syopé, utilisez le mot de passe que vous avez créé.<br><b>Ici, n'entrez jamais votre vrai mot de passe :</b> tous les identifiants sont fictifs et ne sont pas transmis.</div></div></div>
 <div id="vs20-new"><div class="vs-modal"><h2>Créer un nouveau bilan</h2><label>Véhicule (simulation)</label><select id="vs20-vehicle"><option>VSAV — Formation</option><option>VSAV 1 — Exercice</option><option>Sans véhicule (exercice)</option></select><label>Ticket / Intervention fictive</label><select id="vs20-ticket"><option>Sans ticket — saisie manuelle</option><option>Exercice : Malaise</option><option>Exercice : Accident de circulation</option><option>Exercice : Chute</option></select><button onclick="vs20Create()">Valider</button><button class="vs-cancel" onclick="document.getElementById('vs20-new').style.display='none'">Annuler</button></div></div>
 <div class="app"><div class="training-banner">Usage non opérationnel &nbsp; · &nbsp; Usage non opérationnel &nbsp; · &nbsp; Usage non opérationnel</div><header class="top"><div class="title"><span class="sim-mark">S</span> &nbsp; Saisie du bilan<small style="padding-left:34px">♟ &nbsp; Identité : <span id="headIdentity">NR</span> &nbsp;•&nbsp; FORMATION</small></div><div class="header-tools">
 <button class="iconbtn-svg" onclick="showInfo('Traduction')" title="Traduction" aria-label="Traduction">
@@ -611,13 +614,13 @@ body.anatomy-screen-lock .main:has(.vs24-e-screen) .section, body.anatomy-screen
 <button class="iconbtn-svg" onclick="save()" title="Sauvegarder" aria-label="Sauvegarder">
 <svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="7"></circle><path d="M12 9v4l2.8 1.6"></path></svg>
 </button>
-<button class="quit-mini" onclick="show('home')" title="Quitter le simulateur">Quitter</button>
+<button class="quit-mini" onclick="show('home')" title="Retour à l’accueil du simulateur">← Retour</button>
 </div></header><div class="notice">V29 · FORMATION FICTIVE · AUCUNE TRANSMISSION RÉELLE</div>
 <span id="victimTag" style="display:none"></span><section class="home sy-home" id="home">
   <div class="sy-welcome"><span class="sy-round-logo">S</span><div><strong id="sy-welcome-name">Bienvenue · Formation</strong><small>VSAV EN FORMATION · DONNÉES FICTIVES</small></div></div>
   <div class="sy-home-status"><strong>Interventions actives</strong><span class="sy-dot"></span><div id="sy-current-case">Aucune intervention en cours</div><span id="caseLabel" style="display:none"></span><button id="sy-resume" class="sy-resume hidden" onclick="loadSaved()">Reprendre le bilan fictif</button></div>
   <div class="sy-home-actions"><button class="sy-green" onclick="vs20New(true)">SSO / SMP</button><button class="sy-blue" onclick="vs20New(false)">Nouveau bilan</button></div>
-  <button class="sy-quit" onclick="vs23Quit()" title="Quitter le simulateur">← Quitter</button>
+  <button class="sy-quit" data-vs-exit onclick="vs23Quit()" title="Quitter le simulateur">Quitter</button>
   <span class="sy-training-label">SIMULATION · AUCUN ENVOI AU SAMU</span>
 </section>
 <section id="editor" class="hidden"><div class="layout"><nav class="rail" id="rail"></nav><main class="main"><div class="sim-toolbar"><button title="Traduction simulée" onclick="showInfo('Traduction')">文</button><button title="Documents simulés" onclick="showInfo('Documents')">♧</button><button title="Moniteur simulé" onclick="showInfo('DGT7')">▣</button><button title="Résumé" onclick="showInfo('Vue d’ensemble')">◉</button><button title="Horodatage fictif" onclick="stamp()">◷</button></div><div class="screen-heading"><div class="screen-title" id="panelTitle">Bilan circonstanciel</div><button id="rasButton" class="ras" onclick="ras()" title="Valider les éléments non renseignés de la rubrique, second appui pour annuler">✓ RAS</button></div><div id="panel"></div></main></div><footer class="bottom"><button class="primary" onclick="showTransmission()">Transmission</button><button class="orange" onclick="goTab('surveillance')">Surveillances</button></footer></section></div>
@@ -993,7 +996,30 @@ function openTestTab(t,subtab){document.getElementById('vs20-login').style.displ
 function renderTestNavigationDisabled(){const home=document.getElementById('home');if(!home||document.getElementById('vs21-guide'))return;const holder=document.createElement('div');holder.id='vs21-guide';holder.style.cssText='margin:14px 0;padding:12px;background:#292832;border:1px solid #5b5264;border-radius:6px';holder.innerHTML='<h3 style="margin:4px 0 8px;font-size:15px">Accès rapide aux écrans de test</h3><p class="muted" style="font-size:12px">Ouvrez un bilan fictif, ou accédez directement à chaque rubrique.</p>';const grid=document.createElement('div');grid.style.cssText='display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px';for(const [key,short,name] of pages){const b=document.createElement('button');b.textContent=short+' · '+name;b.style.cssText='padding:9px 2px;background:#41404e;color:#fff;border:1px solid #696572;border-radius:4px;font-size:11px';b.onclick=()=>openTestTab(key);grid.appendChild(b)}holder.appendChild(grid);home.appendChild(holder)}
 
 
-function vs23Quit(){if(confirm('Quitter la simulation ?')){ if(history.length>1){history.back()}else{document.getElementById('vs20-splash').style.display='flex';show('home');}}}
+const vsEmbedded=window.parent!==window;
+const vsPortalSource=(()=>{
+ if(vsEmbedded)return true;
+ if(new URLSearchParams(location.search).get('from')==='portal')return true;
+ try{const ref=new URL(document.referrer),base=new URL('../',location.href).pathname;return ref.origin===location.origin&&(ref.pathname===base||ref.pathname===base+'index.html');}catch(_){return false;}
+})();
+document.querySelectorAll('[data-vs-exit]').forEach(b=>{b.textContent=vsPortalSource?'← Retour au portail':'Quitter';b.title=vsPortalSource?'Retour au portail':'Quitter le simulateur';});
+function vs23Exit(){
+ if(vsEmbedded){
+  try{const b=window.parent.document.getElementById('vsav-sim-close');if(b){b.click();return;}}catch(_){}
+  window.parent.postMessage({type:'vsav:close'},location.origin);return;
+ }
+ if(vsPortalSource){location.assign('../index.html');return;}
+ const exit=document.createElement('div');exit.setAttribute('role','dialog');
+ exit.style.cssText='position:fixed;inset:0;z-index:99999;background:#111b2c;color:white;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;gap:14px;font:600 16px system-ui';
+ const h=document.createElement('h2');h.textContent='Simulateur quitté';
+ const note=document.createElement('p');note.textContent='Tu peux fermer cet onglet ou revenir à l’écran d’accueil.';
+ const reopen=document.createElement('button');reopen.className='vs-exit-control';reopen.type='button';reopen.textContent='Rouvrir le simulateur';reopen.onclick=()=>exit.remove();
+ exit.append(h,note,reopen);document.body.appendChild(exit);
+ const standalone=window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+ if(!standalone){if(history.length>1)history.back();else try{window.close();}catch(_){}}
+}
+function vs23Quit(){if(confirm(vsPortalSource?'Retourner au portail ?':'Quitter la simulation ?'))vs23Exit();}
+if(vsEmbedded)window.parent.postMessage({type:'vsav:navigation-ready'},location.origin);
 function vs23HomeRefresh(){let has=false;try{has=!!localStorage.getItem('vsav_simulation_v15')}catch(e){};let b=document.getElementById('sy-resume');if(b)b.classList.toggle('hidden',!has)}
 document.body.classList.add("vs23-home-mode");render();vs23HomeRefresh();
 </script></body></html>
