@@ -448,6 +448,44 @@ body.mode-portal{
     }
   }
 }
+/* Finitions métalliques de la maquette : éléments interactifs inchangés. */
+#portal .title{
+  margin-top:calc(env(safe-area-inset-top,0px) + clamp(38px, 5.6dvh, 58px));
+  width:min(88vw,680px);
+  max-height:27dvh;
+  transform:none;
+  object-fit:contain;
+}
+.refreshBtn{width:64px;height:44px;left:12px}
+.beacon-face{position:relative;display:block;width:100%;aspect-ratio:132/77;isolation:isolate}
+.beacon-face img{display:block;width:100%;height:100%;object-fit:contain}
+.beacon-lamp{position:absolute;top:24%;width:24%;height:35%;border-radius:50%;pointer-events:none;opacity:0;background:radial-gradient(ellipse,#efffff 0%,#8ce9ff 22%,#137eff 49%,transparent 73%);mix-blend-mode:screen;filter:drop-shadow(0 0 7px #2199ff)}
+.beacon-lamp-left{left:24%}
+.beacon-lamp-right{right:24%}
+.refreshBtn.loading .beacon-lamp-left{animation:portalBeaconFlash .9s linear infinite}
+.refreshBtn.loading .beacon-lamp-right{animation:portalBeaconFlash .9s .45s linear infinite}
+@keyframes portalBeaconFlash{0%,44%,100%{opacity:0}10%,31%{opacity:1}}
+.refreshBtn:active .beacon-face{transform:scale(.96)}
+.logoutTopBtn img{height:clamp(48px,12vw,60px);width:auto}
+.onlineBadge{
+  left:84px;min-height:36px;margin-top:4px;
+  color:#fff5e3;border:1px solid #ac7652;
+  background:linear-gradient(160deg,#49362a,#201911 42%,#100e0c 75%,#302219);
+  box-shadow:inset 0 1px 2px #e6b98780,inset 0 -2px 3px #ad500c85,0 3px 4px #0009;
+  text-shadow:0 1px 2px #000;
+}
+.onlineBadge.isOpen{border-color:#f6a14c;background:linear-gradient(160deg,#694326,#21160f)}
+.onlineDot{background:#70f69a;box-shadow:0 0 7px #48f743,0 0 15px #48f74370}
+@media(max-width:420px){
+  .refreshBtn{width:58px;left:10px}
+  .onlineBadge{left:76px;padding:0 9px;min-height:34px;font-size:11px}
+}
+@media(max-width:350px){
+  .onlineBadge{gap:5px;font-size:10px;padding:0 7px}
+}
+@media(prefers-reduced-motion:reduce){
+  .refreshBtn.loading .beacon-lamp{animation:none;opacity:.65}
+}
 /* Respecter l'attribut hidden même avec display:flex déclaré. */
 .onlineBadge[hidden], .onlinePanel[hidden] {display:none!important;}
 
@@ -461,8 +499,8 @@ body.mode-portal{
     height:30px;
   }
   .onlineBadge{
-    left: 68px;
-    padding: 0 10px;
+    left: 76px;
+    padding: 0 9px;
     font-size: 11px;
   }
   .onlinePanel{
@@ -479,14 +517,11 @@ body.mode-portal{
 <body class="mode-login">
 
 <button class="refreshBtn" id="refreshBtn" onclick="refreshPage()" aria-label="Rafraîchir">
-  <svg class="lightbarIcon" viewBox="0 0 120 60" aria-hidden="true">
-    <rect class="barShell" x="10" y="14" width="100" height="24" rx="6"/>
-    <rect class="mod modBlue modLeftBlue" x="16" y="18" width="28" height="16" rx="3"/>
-    <rect class="mod modWhite modMidWhite" x="46" y="18" width="28" height="16" rx="3"/>
-    <rect class="mod modBlue modRightBlue" x="76" y="18" width="28" height="16" rx="3"/>
-    <rect class="barFoot" x="22" y="40" width="76" height="4" rx="2"/>
-    <rect class="barFoot" x="54" y="44" width="12" height="5" rx="2.5" opacity=".8"/>
-  </svg>
+  <span class="beacon-face" aria-hidden="true">
+    <img src="portal-header-v2/gyrophare.webp" alt="">
+    <span class="beacon-lamp beacon-lamp-left"></span>
+    <span class="beacon-lamp beacon-lamp-right"></span>
+  </span>
 </button>
 
 <!-- LOGIN -->
@@ -513,10 +548,10 @@ body.mode-portal{
 <!-- PORTAIL -->
 <main class="wrap" id="portal" style="display:none;">
   <button id="logoutBtnPortal" class="logoutTopBtn" aria-label="Déconnexion">
-    <img src="deconnexion.png" alt="Déconnexion">
+    <img src="portal-header-v2/sortir.webp" alt="Déconnexion">
   </button>
 
-  <img class="title" src="titre.png" alt="Bienvenue sur CS Consenvoye">
+  <img class="title" src="portal-header-v2/logo.webp" alt="Bienvenue sur CS Consenvoye">
 
   <div id="onlineBadge" class="onlineBadge" hidden>
     <span class="onlineDot"></span>
@@ -1234,8 +1269,8 @@ document.addEventListener("click", (e) => {
 }
 @media (min-width:550px) and (max-aspect-ratio:4/3) {
   #portal .title {
-    max-height: 25dvh;
-    transform: scale(1.12);
+    max-height: 24dvh;
+    transform:none;
   }
 }
 #portal .vsav-menu-dots {
