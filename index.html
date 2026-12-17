@@ -1282,6 +1282,7 @@ document.addEventListener("click", (e) => {
   border: 0;
   background: #0f1014;
 }
+#vsav-sim-close[hidden] { display:none !important; }
 #vsav-sim-close {
   position: absolute;
   z-index: 2;
@@ -1543,7 +1544,7 @@ document.addEventListener("click", (e) => {
   });
   document.getElementById('logoutBtnPortal')?.addEventListener('click',()=>closeRtn(true));
 
-  const SIMULATOR_VERSION = '28';
+  const SIMULATOR_VERSION = '30';
   const ICON = 'simulateur-vsav/icone_simulateur_vsav.png';
   const SIMULATOR = 'simulateur-vsav/simulateur.html?v='
     + SIMULATOR_VERSION;
@@ -1636,7 +1637,7 @@ document.addEventListener("click", (e) => {
     function prepareRevisionsMenu(){
       if (!revisionsFrame.hasAttribute('src') ||
           !new URL(revisionsFrame.src).pathname.endsWith('/revisions.html')) {
-        revisionsFrame.src = 'revisions.html?v=interface-10';
+        revisionsFrame.src = 'revisions.html?v=interface-11';
       }
     }
     function setRevisionsPending(pending){
@@ -1660,7 +1661,7 @@ document.addEventListener("click", (e) => {
       revisionsScreen.style.display = 'none';
       revisionsScreen.setAttribute('aria-hidden', 'true');
       if (revisionsFrame.getAttribute('src') === 'fiches-formateur.html?v=30') {
-        revisionsFrame.src = 'revisions.html?v=interface-10';
+        revisionsFrame.src = 'revisions.html?v=interface-11';
       }
       // Conserver l'iframe et la session RTN. Ne jamais recharger le portail.
       try{history.replaceState({page:'portal'}, '', location.pathname + '?portal=1');}catch(_){}
@@ -1721,7 +1722,7 @@ document.addEventListener("click", (e) => {
     };
     window.__returnRtnToSecourisme = () => {
       if (!revisionsOpened) return;
-      const menuUrl = new URL('revisions.html?v=interface-10#secourisme',location.href);
+      const menuUrl = new URL('revisions.html?v=interface-11#secourisme',location.href);
       if (revisionsFrame.src !== menuUrl.href) revisionsFrame.src = menuUrl.href;
     };
     function getFormateurVisit(frameWindow) {
@@ -1792,7 +1793,7 @@ document.addEventListener("click", (e) => {
       if (!revisionsOpened || frameWindow !== revisionsFrame.contentWindow) return false;
       const visit = getFormateurVisit(frameWindow);
       if (visit?.session === session && Array.isArray(summaries)) visit.summaries = Promise.resolve(summaries);
-      revisionsFrame.src = 'revisions.html?v=interface-10';
+      revisionsFrame.src = 'revisions.html?v=interface-11';
       return true;
     };
     function showAnatomie() {
@@ -1972,6 +1973,7 @@ document.addEventListener("click", (e) => {
       if (portal.style.display === 'none') return;
       if (opened) return;
 
+      back.hidden = false;
       frame.src = SIMULATOR;
       screen.setAttribute('aria-hidden', 'false');
       opened = true;
@@ -1985,6 +1987,11 @@ document.addEventListener("click", (e) => {
 
     link.addEventListener('click', open);
     back.addEventListener('click', () => close(true));
+    window.addEventListener('message', event => {
+      if(!opened || event.origin!==location.origin || event.source!==frame.contentWindow)return;
+      if(event.data?.type==='vsav:navigation-ready')back.hidden=true;
+      if(event.data?.type==='vsav:close')close(true);
+    });
 
     window.addEventListener('popstate', () => {
       if (pushInProgress) {
