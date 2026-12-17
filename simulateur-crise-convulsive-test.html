@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Crise convulsive · CS Consenvoye</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101b2b;color:#eff4fc;font:16px/1.5 system-ui,sans-serif}main{max-width:1180px;margin:auto;padding:20px}header{display:flex;align-items:center;gap:15px;margin-bottom:24px}.emblem{font-size:30px;border:1px solid #57677c;border-radius:12px;padding:8px 13px;color:#ffb5a6}small,.sub{color:#9eafc6}h1{font-size:clamp(23px,4vw,36px);margin:0;letter-spacing:-.7px}h2{font-size:19px;margin:0 0 4px}p{margin:5px 0 12px}.tabs,.controls,.phases{display:flex;gap:8px;flex-wrap:wrap}button,select{cursor:pointer;color:#e8f0fc;border:1px solid #445570;background:#24334a;padding:10px 14px;border-radius:9px;font:inherit;font-weight:650}button[aria-pressed=true],button.primary{background:#b62d3a;border-color:#ef8790;color:white}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:3px}.phases{margin:18px 0}.phases button{flex:1;min-width:105px;font-size:14px}.grid{display:grid;grid-template-columns: minmax(0, .85fr) minmax(0,1.3fr);gap:14px}.panel{background:#18263a;border:1px solid #36465c;border-radius:15px;overflow:hidden;padding:15px;min-width:0}.panel canvas{display:block;width:100%;height:auto;border-radius:10px;background:#0e1929}.brain canvas{margin-top:10px}#patient{margin-top:12px}.signs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}.sign{border:1px solid #45566d;background:#22334a;border-radius:9px;padding:8px 10px;min-height:77px}.sign b{font-size:14px;display:block}.sign span{font-size:12px;color:#bac9dc}.sign.on{border-color:#e48c78;background:#47303b}.sign.on span{color:#ffcfbf}.footer{margin-top:14px}.time{display:flex;align-items:center;justify-content:space-between;font-variant-numeric:tabular-nums}.clock{font-size:30px;font-weight:800}.progress{width:100%;accent-color:#e85b65;margin:10px 0 17px}.controls{align-items:center}#alert{color:#ffd2c9;background:#602c3b;border:1px solid #f47e87;padding:10px 15px;border-radius:8px;margin:10px 0}#alert[hidden]{display:none}.notes{margin-top:14px;color:#c7d4e5}details{margin-top:14px}a{color:#b4d7ff}footer{margin-top:18px;font-size:12px;color:#a6b6cc}summary{cursor:pointer}@media(max-width:720px){main{padding:10px}.grid{grid-template-columns:1fr}.patient-panel{grid-row:1}.signs{grid-template-columns:repeat(2,1fr)}.panel{padding:12px}.clock{font-size:24px}.phases button{min-width:80px}}
+</style></head>
+<body><main>
+<header><div class="emblem">✚</div><div><small>Centre de secours de Consenvoye · Simulation neurologique</small><h1>Crise convulsive</h1></div></header>
+<div class="tabs"><button id="ordinary" aria-pressed="true">Crise tonico-clonique</button><button id="status" aria-pressed="false">État de mal épileptique</button></div>
+<div class="phases" id="phases"><button data-t="0">Début</button><button data-t="8">Phase tonique</button><button data-t="25">Phase clonique</button><button data-t="65">Récupération</button></div>
+<div class="grid">
+<section class="panel brain"><h2>Activité cérébrale</h2><p class="sub" id="braintext">Activité électrique anormale et synchronisée.</p><canvas id="brain" width="510" height="340" aria-label="Représentation schématique de l'activité cérébrale"></canvas><p class="sub" style="margin-top:14px">Activité électrique · représentation illustrative, non diagnostique</p><canvas id="eeg" width="510" height="110" aria-label="Tracé schématique de l'activité électrique"></canvas></section>
+<section class="panel patient-panel"><h2 id="heading">Tableau clinique — Phase tonique</h2><p id="description" class="sub"></p><canvas id="patient" width="710" height="400" aria-label="Victime allongée avec mouvements et repères cliniques"></canvas><div class="signs" id="signs"></div></section>
+</div>
+<section class="panel footer"><div class="time"><div><small>Temps simulé</small><div class="clock" id="time">00:00</div></div><div id="phase" style="font-weight:700"></div></div><input class="progress" type="range" id="slider" min="0" max="90" value="8" step=".1" aria-label="Temps simulé"><div class="controls"><button id="play" class="primary">▶ Lecture</button><button id="reset">↺ Recommencer</button><label for="speed">Vitesse</label><select id="speed"><option value=".5">×0,5</option><option value="1" selected>×1</option><option value="2">×2</option><option value="4">×4</option><option value="10">×10</option></select><button id="labels" aria-pressed="true">Repères visibles</button><button id="fullscreen">Plein écran</button></div><div id="alert" hidden>Convulsions prolongées : état de mal convulsif. Urgence médicale.</div><p class="notes" id="action"></p></section>
+<details class="panel"><summary>Repères formateur et sources</summary><p>Scénario schématique : les durées, la posture et les signes varient d'une victime à l'autre. La récupération est volontairement condensée, et la cyanose et la perte d'urines sont montrées comme des signes possibles, non systématiques. La simulation ne représente pas un EEG réel.</p><p><a href="https://fpmns.fr/assets/doc/Recommandations_PS/R%C3%A9f%C3%A9rences%20techniques%20nationales%20PSE_juillet%202026.pdf.pdf#page=192">RTN PSE juillet 2026 — 06PR04</a> · <a href="https://medicalguidelines.msf.org/fr/viewport/CG/francais/convulsions-16689374.html">MSF — Crises tonico-cloniques et état de mal convulsif</a>. BSP 200.2 : concordance à vérifier avant validation formateur.</p></details>
+<footer>Prototype pédagogique hors portail — non validé pour la formation opérationnelle.</footer>
+</main><script>
+"use strict";
+const $=id=>document.getElementById(id), pc=$("patient").getContext("2d"),bc=$("brain").getContext("2d"),ec=$("eeg").getContext("2d");
+let t=8, playing=false, mode="ordinary", labels=true,last=0,frame=0,lastPhase="";
+const phases={
+ start:{title:"Début de la crise",desc:"Perte de connaissance brutale. La victime est déjà au sol dans ce scénario.",signs:[["Conscience","Perdue",1],["Tonus","Contraction débutante",1],["Respiration","Peut se bloquer",1]],brain:"Décharge cérébrale anormale généralisée."},
+ tonic:{title:"Phase tonique",desc:"Contraction musculaire soutenue : les mâchoires se serrent, le corps se raidit et la respiration peut être bloquée.",signs:[["Conscience","Perdue",1],["Tonus","Rigidité soutenue",1],["Respiration","Blocpnée possible",1],["Mâchoires","Contractées",1],["Cyanose","Possible",1],["Morsure de langue","Possible",0]],brain:"Activité cérébrale anormale, généralisée et synchronisée."},
+ clonic:{title:"Phase clonique",desc:"Secousses musculaires involontaires et bilatérales, qui s'espacent progressivement dans ce scénario.",signs:[["Conscience","Perdue",1],["Mouvements","Secousses répétées",1],["Respiration","Perturbée",1],["Cyanose","Possible",1],["Salivation","Possible",0],["Perte d’urines","Possible",0]],brain:"Activité anormale rythmique, puis décroissante dans ce scénario."},
+ post:{title:"Phase résolutive / post-critique",desc:"Les secousses cessent. Le tonus diminue, la respiration peut reprendre bruyamment ; le réveil est progressif.",signs:[["Conscience","Altérée puis récupération",1],["Tonus","Relâchement",0],["Respiration","Reprise possible, à vérifier",1],["Fatigue","Fréquente",0],["Confusion","Possible",0],["Perte d’urines","Possible",0]],brain:"Fin des décharges convulsives de ce scénario, récupération progressive."}
+};
+function phase(){return t<3?"start":t<20?"tonic":mode==="status"||t<60?"clonic":"post"}
+function mm(n){return String(Math.floor(n/60)).padStart(2,"0")+":"+String(Math.floor(n%60)).padStart(2,"0")}
+function ellipse(c,x,y,rx,ry,col,angle=0){c.beginPath();c.ellipse(x,y,rx,ry,angle,0,Math.PI*2);c.fillStyle=col;c.fill()}
+function line(c,a,b,width,color){c.beginPath();c.moveTo(...a);c.lineTo(...b);c.strokeStyle=color;c.lineWidth=width;c.lineCap="round";c.stroke()}
+function path(c,d,fill,stroke,width=1){let p=new Path2D(d);if(fill){c.fillStyle=fill;c.fill(p)}if(stroke){c.strokeStyle=stroke;c.lineWidth=width;c.stroke(p)}}
+function grad(c,x,y,x2,y2,colors){let g=c.createLinearGradient(x,y,x2,y2);colors.forEach((v,i)=>g.addColorStop(i/(colors.length-1),v));return g}
+function limb(c,points,widths,cols){for(let i=0;i<points.length-1;i++){line(c,points[i],points[i+1],widths[i]+3,"#1b2435");line(c,points[i],points[i+1],widths[i],cols[i]);} }
+function label(c,txt,x,y,px,py){if(!labels)return;c.font="bold 14px system-ui";let w=c.measureText(txt).width+18;let bx=Math.max(9,Math.min(x,710-w-9));line(c,[bx+w/2,y+24],[px,py],1.2,"#f7b19e");ellipse(c,px,py,3,3,"#ffb19b");c.fillStyle="#24364e";c.fillRect(bx,y,w,26);c.strokeStyle="#745964";c.strokeRect(bx,y,w,26);c.fillStyle="#fff";c.fillText(txt,bx+9,y+18)}
+function drawPatient(k){
+ let c=pc;c.clearRect(0,0,710,400);let bg=grad(c,0,0,0,400,["#1b2b40","#111c2c"]);c.fillStyle=bg;c.fillRect(0,0,710,400);
+ c.strokeStyle="#263951";c.lineWidth=1;for(let i=0;i<710;i+=44){c.beginPath();c.moveTo(i,0);c.lineTo(i,400);c.stroke()}for(let i=0;i<400;i+=44){c.beginPath();c.moveTo(0,i);c.lineTo(710,i);c.stroke()}
+ ellipse(c,349,219,287,100,"#101a27");ellipse(c,348,216,255,86,"#273a4e");
+ let rigidity=k==="tonic"?1:k==="start"?.45:0;
+ let amp=k==="clonic"? (mode==="status"?1: Math.max(.18,1-(t-20)/45)):0;
+ let wave=amp*Math.sin((mode==="status"?t*2.7:Math.max(0,t-20)*2.8-(t-20)*(t-20)*.021)*Math.PI*2);
+ let skin=grad(c,0,130,0,270,["#e1ae90","#bf8268","#9f654f"]);
+ let cloth=grad(c,0,140,0,260,["#6d8fa7","#42667d","#304e66"]);
+ let trousers=grad(c,0,155,0,260,["#6a7280","#424b5c","#323b4d"]);
+ let breath=k==="post"?2.5*Math.sin(t*2.4):0;
+ for(let side of [-1,1]){
+ let shoulder=[233,200+side*35], elbow=[290-rigidity*15+wave*8,200+side*(64-rigidity*19+wave*15)], wrist=[358-rigidity*11+wave*18,200+side*(65-rigidity*28+wave*19)];
+ limb(c,[shoulder,elbow,wrist],[30,22],[cloth,skin]);ellipse(c,wrist[0]+7,wrist[1],15,10,skin,side*.13);if(rigidity){for(let i=0;i<3;i++)line(c,[wrist[0]+7+i*2,wrist[1]-side*5],[wrist[0]+10+i*2,wrist[1]+side*3],1,"#9d705c")}
+ let hip=[367,200+side*22],knee=[465-wave*12,200+side*(26+rigidity*1+wave*24)],ankle=[563+wave*8,200+side*(39-rigidity*14+wave*26)];
+ limb(c,[hip,knee,ankle],[45,33],[trousers,trousers]);ellipse(c,ankle[0]+15,ankle[1],26,15,"#263448",side*.15);ellipse(c,ankle[0]+23,ankle[1],12,11,"#35465c");
+ }
+ c.save();c.translate(0,200);c.scale(1,1+breath/60);c.translate(0,-200);
+ path(c,"M204 171 Q222 153 261 153 Q306 161 355 163 Q378 169 386 187 L389 221 Q377 240 350 241 Q307 238 261 247 Q225 247 204 229 Z",cloth,"#213a50",2);path(c,"M245 158 Q265 191 245 244",null,"#84a2b3",1.3);path(c,"M328 165 L327 239",null,"#304d65",2);path(c,"M220 174 Q234 200 220 225",null,"#99a9b5",2);c.restore();
+ path(c,"M181 182 L218 184 L218 217 L181 218 Z",skin,"#754d41",1.5);
+ c.save();c.translate(151,200);c.rotate(-.05+wave*.035);
+ ellipse(c,0,0,48,37,"#392e31");ellipse(c,5,0,40,33,skin);ellipse(c,-1,-34,10,6,skin);ellipse(c,-1,34,10,6,skin);
+ path(c,"M-36 -19 Q-32 -36 -1 -34 Q12 -29 15 -22 Q-7 -26 -19 -14 L-25 16 Q-30 20 -35 19Z","#423234");path(c,"M-7 -22 Q-1 -18 4 -21 M-7 22 Q-1 18 4 21",null,"#674838",2);
+ path(c,"M8 -4 L16 0 L8 4",null,"#89584a",1.7);
+ let blue=k==="clonic"||k==="tonic"&&t>9;let mouth=blue?"#826c94":"#915456";
+ ellipse(c,26,0,3.8,k==="post"?9:6,mouth);if(k==="tonic")line(c,[27,-7],[27,7],1.5,"#5a3b46");
+ c.restore();
+ if(k==="tonic"){label(c,"Mâchoires contractées",85,61,177,200);label(c,"Respiration bloquée (possible)",270,40,270,179);label(c,"Rigidité musculaire",437,318,479,222);if(t>9)label(c,"Cyanose possible",21,321,177,202)}
+ else if(k==="clonic"){label(c,"Secousses des membres",460,53,489,177);label(c,"Cyanose possible",21,320,177,201);label(c,"Respiration perturbée",224,52,280,185)}
+ else if(k==="post"){label(c,"Relâchement des muscles",390,318,474,221);label(c,"Respiration à vérifier",235,48,274,180);label(c,"Réveil progressif",22,320,150,200)}
+ else label(c,"Perte de connaissance",58,48,151,192);
+ c.font="12px system-ui";c.fillStyle="#a4b8cb";c.fillText("Vue de dessus · schéma pédagogique",15,384);
+}
+function drawBrain(k){let c=bc;c.clearRect(0,0,510,340);c.fillStyle="#101c2d";c.fillRect(0,0,510,340);ellipse(c,255,166,171,147,"#192d47");let shape="M253 55 C209 23 169 43 159 69 C116 69 102 104 118 130 C93 146 99 180 121 195 C110 234 138 263 175 260 C189 293 230 291 254 271 C282 291 321 287 335 258 C376 260 400 230 389 193 C412 164 404 146 388 130 C404 97 383 73 351 70 C342 41 290 24 253 55Z";
+ path(c,shape,grad(c,100,60,400,280,["#d2a59c","#af7f91","#805d7d"]),"#edc0b3",2.5);
+ path(c,"M253 59 C240 93 266 112 250 140 C238 163 267 190 252 213 C240 232 246 255 254 271",null,"#553d6b",3);
+ for(let i=0;i<6;i++){let y=80+i*31;path(c,"M"+(150+(i%2)*18)+" "+y+" Q185 "+(y-24)+" 200 "+y+" T242 "+(y+5),null,"#80566f",4);path(c,"M"+(267+(i%2)*4)+" "+(y+4)+" Q300 "+(y-19)+" 321 "+y+" T"+(365-(i%2)*13)+" "+(y+6),null,"#80566f",4)}
+ let nodes=[[170,100],[217,82],[288,89],[340,112],[143,163],[198,151],[270,157],[365,175],[164,222],[227,232],[302,225],[345,230]];
+ let intensity=k==="post"?.15:k==="start"?.65:k==="tonic"?.85:Math.max(.35,mode==="status"?.95:1-(t-20)/50);
+ c.save();c.clip(new Path2D(shape));for(let i=0;i<nodes.length;i++){let n=nodes[i],p=.5+.5*Math.sin(t*(k==="tonic"?7:5)+i*.12);for(let j=i+1;j<nodes.length;j++){let m=nodes[j];if(Math.hypot(n[0]-m[0],n[1]-m[1])<91)line(c,n,m,1.1,"rgba(255,230,149,"+(intensity*.28+p*.09)+")")}c.shadowColor="#ffdc72";c.shadowBlur=6+10*p*intensity;ellipse(c,n[0],n[1],3+3*p*intensity,3+3*p*intensity,"rgba(255,220,117,"+(.25+intensity*.65)+")")}c.restore();
+ c.font="13px system-ui";c.fillStyle="#c7d6ed";c.fillText("Schéma d’activité neuronale",15,322);
+}
+function drawEeg(k){let c=ec;c.clearRect(0,0,510,110);c.fillStyle="#111e30";c.fillRect(0,0,510,110);for(let i=0;i<510;i+=17)line(c,[i,0],[i,110],.5,"#2d4056");for(let i=0;i<110;i+=17)line(c,[0,i],[510,i],.5,"#2d4056");c.beginPath();for(let x=0;x<510;x++){let q=x*.16+t*9;let y=55+(k==="tonic"?18*Math.sin(q*2.2)+8*Math.sin(q*3.1):k==="clonic"?22*Math.pow(Math.sin(q*0.52),3)+9*Math.sin(q*2):4*Math.sin(q*.8)+3*Math.sin(q*2.7));x?c.lineTo(x,y):c.moveTo(x,y)}c.strokeStyle="#83f2b1";c.lineWidth=1.6;c.stroke()}
+function render(){let k=phase(),info=phases[k];if(lastPhase!==k){lastPhase=k;$("heading").textContent="Tableau clinique — "+info.title;$("description").textContent=info.desc;$("braintext").textContent=info.brain;$("signs").replaceChildren(...info.signs.map(s=>{let e=document.createElement("div");e.className="sign"+(s[2]?" on":"");let b=document.createElement("b"),sp=document.createElement("span");b.textContent=s[0];sp.textContent=s[1];e.append(b,sp);return e}));document.querySelectorAll("[data-t]").forEach((b,i)=>b.setAttribute("aria-pressed",String(k===["start","tonic","clonic","post"][i])));$("action").textContent=k==="post"?"À la fin des secousses : vérifier les voies aériennes et la respiration, adapter les gestes d’urgence, poursuivre le bilan.":"Pendant les convulsions : protéger la tête, écarter les objets dangereux, ne pas retenir les mouvements et ne rien mettre dans la bouche. Chronométrer.";}
+ $("time").textContent=mm(t);$("phase").textContent=info.title;$("slider").value=t;$("alert").hidden=!(mode==="status"&&t>=300);drawPatient(k);drawBrain(k);drawEeg(k)}
+function stop(){playing=false;cancelAnimationFrame(frame);$("play").textContent="▶ Lecture"}
+function tick(now){if(!playing)return;let dt=last?Math.min(.10,(now-last)/1000):0;last=now;t=Math.min(Number($("slider").max),t+dt*Number($("speed").value));render();if(t>=Number($("slider").max)){stop();return}frame=requestAnimationFrame(tick)}
+$("play").onclick=()=>{if(playing){stop();return}if(t>=+$("slider").max)t=0;playing=true;last=0;$("play").textContent="❚❚ Pause";frame=requestAnimationFrame(tick)};
+$("reset").onclick=()=>{stop();t=0;render()};$("slider").oninput=e=>{t=+e.target.value;render()};
+function changeMode(m){stop();mode=m;t=0;$("ordinary").setAttribute("aria-pressed",String(m==="ordinary"));$("status").setAttribute("aria-pressed",String(m==="status"));$("slider").max=m==="status"?330:90;let b=document.querySelector('[data-t="65"]');b.textContent=m==="status"?"Crise prolongée (5 min)":"Récupération";lastPhase="";render()}
+$("ordinary").onclick=()=>changeMode("ordinary");$("status").onclick=()=>changeMode("status");
+document.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{stop();t=mode==="status"&&b.dataset.t==="65"?300:+b.dataset.t;render()});
+$("labels").onclick=()=>{labels=!labels;$("labels").setAttribute("aria-pressed",String(labels));$("labels").textContent=labels?"Repères visibles":"Repères masqués";render()};
+$("fullscreen").onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch(e){$("fullscreen").textContent="Plein écran indisponible"}};render();
+</script></body></html>
