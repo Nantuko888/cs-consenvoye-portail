@@ -539,18 +539,18 @@ body.mode-portal{
   </div>
 
   <section class="grid" aria-label="Menu">
-    <a class="btn" href="organigramme.html"><img src="organigramme.png" alt="Organigramme"></a>
-    <a class="btn" href="equipes.html"><img src="equipes.png" alt="Équipes"></a>
-    <a class="btn" href="planning.html"><img src="planning.png" alt="Planning"></a>
-    <a class="btn" href="desinfection-vsav.html"><img src="désinfection VSAV.png" alt="Désinfection VSAV"></a>
-    <a class="btn" href="https://nantuko888.github.io/Entretien-CS-Consenvoye-/"><img src="entretien.png" alt="Entretien"></a>
-    <a class="btn" href="ticket-carburant.html"><img src="tickets carburant.png" alt="Tickets carburant"></a>
-    <a class="btn" href="documents.html"><img src="documents.png" alt="Documents"></a>
-    <a class="btn" href="informations.html"><img src="informations.png" alt="Informations"></a>
-    <a class="btn" href="#" id="btnAdmin"><img src="admin.png" alt="Admin"></a>
-    <a class="btn" href="construction.html"><img src="book.png" alt="Book"></a>
-    <a class="btn" href="amicale.html"><img src="amicale.png" alt="Amicale"></a>
-    <a class="btn" href="gardes-postees-v5.html?from=portal"><img src="gardes postées.png" alt="Gardes postées"></a>
+    <a class="btn" href="organigramme.html"><img src="portal-tiles-v2/organigramme.webp" alt="Organigramme"></a>
+    <a class="btn" href="equipes.html"><img src="portal-tiles-v2/equipes.webp" alt="Équipes"></a>
+    <a class="btn" href="planning.html"><img src="portal-tiles-v2/planning.webp" alt="Planning"></a>
+    <a class="btn" href="desinfection-vsav.html"><img src="portal-tiles-v2/desinfection.webp" alt="Désinfection VSAV"></a>
+    <a class="btn" href="https://nantuko888.github.io/Entretien-CS-Consenvoye-/"><img src="portal-tiles-v2/entretien.webp" alt="Entretien"></a>
+    <a class="btn" href="ticket-carburant.html"><img src="portal-tiles-v2/carburant.webp" alt="Tickets carburant"></a>
+    <a class="btn" href="documents.html"><img src="portal-tiles-v2/documents.webp" alt="Documents"></a>
+    <a class="btn" href="informations.html"><img src="portal-tiles-v2/informations.webp" alt="Informations"></a>
+    <a class="btn" href="#" id="btnAdmin"><img src="portal-tiles-v2/admin.webp" alt="Admin"></a>
+    <a class="btn" href="construction.html"><img src="portal-tiles-v2/book.webp" alt="Book"></a>
+    <a class="btn" href="amicale.html"><img src="portal-tiles-v2/amicale.webp" alt="Amicale"></a>
+    <a class="btn" href="gardes-postees-v5.html?from=portal"><img src="portal-tiles-v2/gardes-postees.webp" alt="Gardes postées"></a>
   </section>
 </main>
 
@@ -1308,13 +1308,18 @@ document.addEventListener("click", (e) => {
 }
 #vsav-pages .vsav-page:nth-child(2) .btn img {
   display: block;
-  width: 70%;
-  height: 70%;
+  width: 100%;
+  height: 100%;
   object-fit: contain;
 }
-/* Compenser le cadre transparent plus étroit de l’icône VSAV. */
-#vsav-pages .vsav-page:nth-child(2) a.btn img {
-  transform: translateY(-0.3%) scale(0.965);
+#portal .vsav-page .grid > .btn img {
+  display:block;
+  width:100%;
+  height:100%;
+  object-fit:contain;
+}
+#portal .vsav-page .grid > .btn:active img {
+  transform:scale(.97);
 }
 
 
@@ -1545,7 +1550,7 @@ document.addEventListener("click", (e) => {
   document.getElementById('logoutBtnPortal')?.addEventListener('click',()=>closeRtn(true));
 
   const SIMULATOR_VERSION = '30';
-  const ICON = 'simulateur-vsav/icone_simulateur_vsav.png';
+  const ICON = 'portal-tiles-v2/simulateur-tablette.webp';
   const SIMULATOR = 'simulateur-vsav/simulateur.html?v='
     + SIMULATOR_VERSION;
 
@@ -1604,7 +1609,7 @@ document.addEventListener("click", (e) => {
     rtnLink.title = 'Révisions';
     rtnLink.setAttribute('aria-label', 'Révisions');
     const rtnIcon=document.createElement('img');
-    rtnIcon.src='icone-revisions.png';
+    rtnIcon.src='portal-tiles-v2/revisions.webp';
     rtnIcon.alt='Révisions';
     rtnIcon.draggable=false;
     rtnLink.appendChild(rtnIcon);
