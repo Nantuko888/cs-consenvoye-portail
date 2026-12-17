@@ -147,6 +147,23 @@ html,body{height:auto;min-height:100%;overflow:auto;background:#061426}
  const capIcon=intro.querySelector('svg:not(#firstAidHeading)');
  const inPreview=document.documentElement.hasAttribute('data-preview');
  const back=document.getElementById('back');
+ const embedded=window.parent!==window;
+ const portalSource=(()=>{
+  if(embedded)return true;
+  if(new URLSearchParams(location.search).get('from')==='portal')return true;
+  try{const ref=new URL(document.referrer),base=new URL('./',location.href).pathname;return ref.origin===location.origin&&(ref.pathname===base||ref.pathname===base+'index.html');}catch(_){return false;}
+ })();
+ function quitRevisions(){
+  const exit=document.createElement('div');
+  exit.setAttribute('role','dialog');
+  exit.style.cssText='position:fixed;inset:0;z-index:9999;background:#071629;color:white;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;gap:18px;font:600 16px system-ui';
+  const heading=document.createElement('h2');heading.textContent='Révisions quittées';
+  const note=document.createElement('p');note.textContent='Tu peux fermer cet onglet ou revenir à l’écran d’accueil.';
+  const reopen=document.createElement('button');reopen.className='return';reopen.type='button';reopen.textContent='Rouvrir les révisions';reopen.onclick=()=>exit.remove();
+  exit.append(heading,note,reopen);document.body.appendChild(exit);
+  const standalone=window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+  if(!standalone){if(history.length>1)history.back();else try{window.close();}catch(_){}}
+ }
  const trainer=document.getElementById('open-formateur');
  const renewGoogle=document.getElementById('renew-formateur-google');
  const actions=document.getElementById('revisions-actions');
@@ -201,7 +218,7 @@ html,body{height:auto;min-height:100%;overflow:auto;background:#061426}
   capIcon.toggleAttribute('hidden',view!=='revisions');
   document.getElementById('firstAidHeading').toggleAttribute('hidden',view==='revisions');
   document.getElementById('headingText').textContent=cfg.title;
-  document.getElementById('backText').textContent=cfg.back;
+  document.getElementById('backText').textContent=view==='revisions'&&!portalSource?'Quitter':cfg.back;
   back.hidden=inPreview&&view==='revisions';checkTrainer();
  }
  function navigateView(view){
@@ -282,7 +299,7 @@ html,body{height:auto;min-height:100%;overflow:auto;background:#061426}
     window.parent.postMessage({type:'revisions:close-menu'},window.location.origin);
     return;
   }
-  window.location.href='index.html';
+  if(portalSource)window.location.href='index.html';else quitRevisions();
  });
 })();
 </script>
