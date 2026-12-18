@@ -202,7 +202,7 @@
     <div class="loaderBox"><div class="loaderSpinner"></div></div>
   </div>
 
-  <div class="wrap" id="pageWrap" style="display:none;">
+  <div class="wrap" id="pageWrap">
     <div class="topbar">
       <div class="topTitleWrap">
         <div class="title">🤝 Amicale</div>
@@ -381,6 +381,9 @@ function jsonp(params){
     const callbackName = "cb_" + Date.now() + "_" + Math.floor(Math.random() * 100000);
     const script = document.createElement("script");
     const url = new URL(API);
+    // Les lectures et la vérification d’accès ne doivent jamais bloquer indéfiniment.
+    const isRead = params.view === "auth_check" || /_list$|_actives$|_archives$/.test(params.view || "");
+    const timer = isRead ? setTimeout(() => { cleanup(); reject(new Error("Le service ne répond pas. Réessaie.")); }, 15000) : null;
 
     window[callbackName] = function(data){
       cleanup();
@@ -388,6 +391,7 @@ function jsonp(params){
     };
 
     function cleanup(){
+      if (timer !== null) clearTimeout(timer);
       try { delete window[callbackName]; } catch(e){}
       if (script.parentNode) script.parentNode.removeChild(script);
     }
@@ -410,12 +414,17 @@ function jsonp(params){
 }
 
 document.addEventListener("click", (e) => {
+  const retry = e.target.closest("[data-retry-section]");
+  if (retry) { loadSection(retry.dataset.retrySection, true); return; }
   const btn = e.target.closest("[data-box]");
   if (!btn) return;
   const id = btn.getAttribute("data-box");
   if (!id) return;
   const box = document.getElementById(id);
-  if (box) box.classList.toggle("open");
+  if (box) {
+    const opened = box.classList.toggle("open");
+    if (opened) loadSection(id.replace(/^(acc_|admin-)/, ""));
+  }
 });
 
 function parseAnyDate(value){
@@ -644,15 +653,14 @@ function renderTourneesMember(){
 }
 
 function renderMemberView(){
-  const html = [
-    sectionShell("acc_reunions", "hdr-reunions", "📅", "Réunions", renderReunions()),
-    sectionShell("acc_cr", "hdr-cr", "📝", "Comptes-rendus de réunion", renderCR()),
-    sectionShell("acc_projets", "hdr-projets", "🧩", "Projets", renderSimpleBlocks(state.projets, "Projet", "projet")),
-    sectionShell("acc_evenements", "hdr-evenements", "🎉", "Événements", renderSimpleBlocks(state.evenements, "Événement", "evenement")),
-    sectionShell("acc_tournees", "hdr-cal", "📘", "Tournées calendriers", renderTourneesMember())
+  const initial = '<div class="empty" role="status">Les données s’affichent à l’ouverture de la rubrique.</div>';
+  document.getElementById("sections").innerHTML = [
+    sectionShell("acc_reunions", "hdr-reunions", "📅", "Réunions", initial),
+    sectionShell("acc_cr", "hdr-cr", "📝", "Comptes-rendus de réunion", initial),
+    sectionShell("acc_projets", "hdr-projets", "🧩", "Projets", initial),
+    sectionShell("acc_evenements", "hdr-evenements", "🎉", "Événements", initial),
+    sectionShell("acc_tournees", "hdr-cal", "📘", "Tournées calendriers", initial)
   ].join("");
-
-  document.getElementById("sections").innerHTML = html;
 }
 
 /* ===== ADMIN ===== */
@@ -817,36 +825,52 @@ function renderAdminView(){
 
 /* ===== LOAD ===== */
 
+const sectionConfig = {
+  reunions: { requests:[["amicale_reunions_list","reunions"]], member:renderReunions, admin:"adminReunionsList", drawAdmin:()=>renderAdminList("adminReunionsList",state.reunions,"reunions") },
+  cr: { requests:[["amicale_cr_list","comptesRendus"]], member:renderCR, admin:"adminCRList", drawAdmin:()=>renderAdminList("adminCRList",state.comptesRendus,"cr") },
+  projets: { requests:[["amicale_projets_list","projets"]], member:()=>renderSimpleBlocks(state.projets,"Projet","projet"), admin:"adminProjetsList", drawAdmin:()=>renderAdminList("adminProjetsList",state.projets,"projets") },
+  evenements: { requests:[["amicale_evenements_list","evenements"]], member:()=>renderSimpleBlocks(state.evenements,"Événement","evenement"), admin:"adminEvenementsList", drawAdmin:()=>renderAdminList("adminEvenementsList",state.evenements,"evenements") },
+  tournees: { requests:[["amicale_tournees_actives","tourneesActives"],["amicale_tournees_archives","tourneesArchives"]], member:renderTourneesMember, admin:"adminTourneesWrap", drawAdmin:()=>{document.getElementById("adminTourneesWrap").innerHTML=renderAdminTournees()} }
+};
+const loadedSections = new Set(), pendingSections = new Map();
+let authPromise;
+function sectionMessage(key, text, retry=false){
+  const cfg = sectionConfig[key];
+  const html = '<div class="empty" role="status">'+escapeHtml(text)+(retry?' <button class="btn2 btnMini" type="button" data-retry-section="'+key+'">Réessayer</button>':'')+'</div>';
+  document.querySelector("#acc_"+key+" .accordionContent").innerHTML=html;
+  document.getElementById(cfg.admin).innerHTML=html;
+}
+async function loadSection(key, force=false){
+  const cfg=sectionConfig[key];
+  if (!cfg) return;
+  if (pendingSections.has(key)) return pendingSections.get(key);
+  if (loadedSections.has(key) && !force) return;
+  const task=(async()=>{
+    sectionMessage(key, state.auth ? "Chargement…" : "Vérification de l’accès…");
+    try {
+      if (!(await authPromise)) return;
+      sectionMessage(key,"Chargement…");
+      const responses=await Promise.all(cfg.requests.map(([view])=>jsonp({view,actorEmail:getCurrentEmail()})));
+      responses.forEach((result,i)=>{
+        if (!result || result.ok===false || !Array.isArray(result.items)) throw new Error(result?.error || "Données indisponibles.");
+      });
+      responses.forEach((result,i)=>{state[cfg.requests[i][1]]=result.items});
+      document.querySelector("#acc_"+key+" .accordionContent").innerHTML=cfg.member();
+      cfg.drawAdmin();
+      loadedSections.add(key);
+    } catch(err) {
+      loadedSections.delete(key);
+      sectionMessage(key,err?.message || "Données indisponibles.",true);
+    }
+  })();
+  pendingSections.set(key,task);
+  try { await task; } finally { pendingSections.delete(key); }
+}
+
+// Après une modification, rafraîchir seulement les rubriques déjà consultées.
 async function loadAll(){
-  try{
-    showLoader(true);
-    showStatus("info", "Chargement de la page Amicale...");
-
-    const [reunions, cr, projets, evenements, tourneesActives, tourneesArchives] = await Promise.all([
-      jsonp({ view:"amicale_reunions_list", actorEmail:getCurrentEmail() }),
-      jsonp({ view:"amicale_cr_list", actorEmail:getCurrentEmail() }),
-      jsonp({ view:"amicale_projets_list", actorEmail:getCurrentEmail() }),
-      jsonp({ view:"amicale_evenements_list", actorEmail:getCurrentEmail() }),
-      jsonp({ view:"amicale_tournees_actives", actorEmail:getCurrentEmail() }),
-      jsonp({ view:"amicale_tournees_archives", actorEmail:getCurrentEmail() })
-    ]);
-
-    state.reunions = Array.isArray(reunions.items) ? reunions.items : [];
-    state.comptesRendus = Array.isArray(cr.items) ? cr.items : [];
-    state.projets = Array.isArray(projets.items) ? projets.items : [];
-    state.evenements = Array.isArray(evenements.items) ? evenements.items : [];
-    state.tourneesActives = Array.isArray(tourneesActives.items) ? tourneesActives.items : [];
-    state.tourneesArchives = Array.isArray(tourneesArchives.items) ? tourneesArchives.items : [];
-
-    renderMemberView();
-    renderAdminView();
-
-    showStatus("ok", state.adminMode ? "Mode administration activé." : "Mode consultation.");
-    showLoader(false);
-  }catch(err){
-    showLoader(false);
-    showStatus("err", err?.message || String(err));
-  }
+  const keys=Object.keys(sectionConfig).filter(key=>loadedSections.has(key) || pendingSections.has(key) || document.getElementById("admin-"+key)?.classList.contains("open"));
+  await Promise.all(keys.map(async key=>{if(pendingSections.has(key)) await pendingSections.get(key); return loadSection(key,true)}));
 }
 
 /* ===== ACTIONS ===== */
@@ -1089,36 +1113,35 @@ async function archiveTournee(id, btn){
   }
 }
 
-(async function init(){
-  showLoader(true);
-  try{
-    const access = await checkAmicaleAccess();
-
+renderMemberView();
+showLoader(false);
+showStatus("info","Vérification de l’accès…");
+authPromise=(async function init(){
+  try {
+    const access=await checkAmicaleAccess();
     if (!access.ok) {
-      document.getElementById("denyBox").style.display = "block";
-      showLoader(false);
-      return;
+      document.getElementById("pageWrap").style.display="none";
+      document.getElementById("denyBox").style.display="block";
+      return false;
     }
-
-    state.auth = access.auth || null;
-    document.getElementById("pageWrap").style.display = "block";
-
-    const canAdmin = Number(state.auth?.amicale_admin || 0) === 1 || String(state.auth?.role || "").toLowerCase() === "admin";
-    const lock = document.getElementById("amicaleLock");
-
+    state.auth=access.auth || null;
+    const canAdmin=Number(state.auth?.amicale_admin || 0)===1 || String(state.auth?.role || "").toLowerCase()==="admin";
+    const lock=document.getElementById("amicaleLock");
     if (canAdmin && lock) {
-      lock.style.display = "inline-flex";
-      lock.addEventListener("click", function(){
-        setAdminMode(!state.adminMode);
-      });
+      lock.style.display="inline-flex";
+      lock.addEventListener("click",()=>setAdminMode(!state.adminMode));
     }
-
     setAdminMode(false);
-    await loadAll();
-
-  } catch (err) {
-    document.getElementById("denyBox").style.display = "block";
-    showLoader(false);
+    return true;
+  } catch(err) {
+    showStatus("err","Impossible de vérifier l’accès. Réessaie.");
+    const retry=document.createElement("button");
+    retry.className="btn2 btnMini";
+    retry.type="button";
+    retry.textContent="Réessayer";
+    retry.onclick=()=>location.reload();
+    document.getElementById("statusBox").append(" ",retry);
+    return false;
   }
 })();
 </script>
