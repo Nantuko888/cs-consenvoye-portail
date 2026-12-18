@@ -246,7 +246,8 @@ html,body{height:auto;min-height:100%;overflow:auto;background:#061426}
  function close(){modal.classList.remove('open');modal.hidden=true;}
  document.querySelectorAll('[data-module]').forEach(b=>b.addEventListener('click',()=>{
   if(['secourisme','simulateurs','coeur'].includes(b.dataset.module)){navigateView(b.dataset.module);return;}
-  const simulatorPaths={'crise-convulsive':'simulateur-crise-convulsive-test.html?from=revisions&v=10j',avc:'simulateur-avc/?from=revisions&v=12','cycle-cardiaque':'coeur-ecg-test.html?from=revisions','laboratoire-ecg':'essai-ecg-20261213-v6.html?from=revisions'};
+  // Règle commune aux simulateurs présents et futurs : état normal à chaque ouverture et retour historique, jamais de scénario mémorisé.
+  const simulatorPaths={'crise-convulsive':'simulateur-crise-convulsive-test.html?from=revisions&v=normal-1',avc:'simulateur-avc/?from=revisions&v=normal-1','cycle-cardiaque':'coeur-ecg-test.html?from=revisions&v=normal-1','laboratoire-ecg':'essai-ecg-20261213-v6.html?from=revisions&v=normal-1'};
   if(simulatorPaths[b.dataset.module]){
    if(inPreview||window.parent===window){document.getElementById('modalTitle').textContent='Simulateur de secourisme';document.getElementById('modalText').textContent='Ouvre ce module depuis le portail CS Consenvoye.';modal.hidden=false;modal.classList.add('open');document.getElementById('closeModal').focus();return;}
    window.location.href=simulatorPaths[b.dataset.module];return;
