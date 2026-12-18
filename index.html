@@ -521,12 +521,15 @@ body.mode-portal #portal {
   min-height: 0;
   overflow: clip;
   height: var(--portal-visible-height, 100dvh);
-  padding-bottom: max(8px, env(safe-area-inset-bottom, 0px));
+  /* La hauteur stable protège le menu même pendant la restauration Android. */
+  height: min(100svh, var(--portal-visible-height, 100dvh));
+  padding-bottom: max(20px, calc(env(safe-area-inset-bottom, 0px) + 10px));
 }
 body.mode-portal #portal .title {
   flex: 0 0 auto;
   margin-top: calc(env(safe-area-inset-top, 0px) + clamp(38px, 5.2dvh, 58px));
   height: min(24dvh, calc(var(--portal-visible-height, 100dvh) * .24));
+  height: min(23svh, calc(var(--portal-visible-height, 100dvh) * .23));
   max-height: none;
   object-fit: contain;
 }
@@ -580,22 +583,46 @@ body.mode-portal #portal .vsav-menu-dots {
 body.mode-portal #portal > .grid { margin-bottom: 29px; }
 </style>
 <script>
-/* Dimensionner dès le premier affichage, après pliage/dépliage et rotation. */
+/* Ajustement centralisé au chargement et à chaque restauration du portail. */
 (function(){
   const root=document.documentElement;
-  let previous=0;
-  function fit(){
+  let previous=0, frame=0, timers=[];
+  function fit(reset=false){
     const visual=window.visualViewport;
-    const h=Math.floor(Math.min(window.innerHeight || Infinity, visual?.height || Infinity));
-    if(Number.isFinite(h)&&h>0&&h!==previous){
+    const sizes=[window.innerHeight,visual?.height,root.clientHeight].filter(h=>Number.isFinite(h)&&h>0);
+    if(!sizes.length)return;
+    const h=Math.floor(Math.min(...sizes));
+    if(h!==previous){
       previous=h;
       root.style.setProperty("--portal-visible-height",h+"px");
     }
+    if(reset&&document.body?.classList.contains("mode-portal")){
+      if(window.scrollY)window.scrollTo(0,0);
+      // Ne pas déplacer la page horizontale, ni empêcher le défilement sur un écran très bas.
+      document.querySelectorAll("#portal .vsav-page").forEach(page=>{
+        if(page.scrollTop && page.scrollHeight<=page.clientHeight+1)page.scrollTop=0;
+      });
+    }
   }
+  function refit(reset=false){
+    fit(reset);
+    if(frame)cancelAnimationFrame(frame);
+    timers.forEach(clearTimeout);
+    frame=requestAnimationFrame(()=>{
+      frame=requestAnimationFrame(()=>{frame=0;fit(reset);});
+    });
+    // Android peut restaurer les dimensions en plusieurs étapes après un retour arrière.
+    timers=[80,240,600,1200,2400].map(ms=>setTimeout(()=>fit(reset),ms));
+  }
+  window.__refitPortal=()=>refit(true);
   fit();
-  window.addEventListener("resize",fit,{passive:true});
-  window.addEventListener("pageshow",fit,{passive:true});
-  window.visualViewport?.addEventListener("resize",fit,{passive:true});
+  window.addEventListener("resize",()=>refit(),{passive:true});
+  window.addEventListener("pageshow",()=>refit(true),{passive:true});
+  window.addEventListener("popstate",()=>refit(true),{passive:true});
+  window.addEventListener("focus",()=>refit(true),{passive:true});
+  window.addEventListener("orientationchange",()=>refit(true),{passive:true});
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)refit(true);});
+  window.visualViewport?.addEventListener("resize",()=>refit(),{passive:true});
 })();
 </script>
 </head>
@@ -733,6 +760,7 @@ function showPortal(){
   document.body.classList.add("mode-portal");
   $loginBox.style.display = "none";
   $portal.style.display = "flex";
+  window.__refitPortal?.();
   showRefreshBtn();
   markPortalUrl_();
 }
