@@ -584,11 +584,12 @@ body.mode-portal{
     <a class="btn" href="informations.html"><img src="portal-tiles-v2/informations.webp" alt="Informations"></a>
     <a class="btn" href="#" id="btnAdmin"><img src="portal-tiles-v2/admin.webp" alt="Admin"></a>
     <a class="btn" href="construction.html"><img src="portal-tiles-v2/book.webp" alt="Book"></a>
-    <a class="btn" href="amicale.html?v=direct-1"><img src="portal-tiles-v2/amicale.webp" alt="Amicale"></a>
+    <a class="btn" href="amicale.html?v=session30-1"><img src="portal-tiles-v2/amicale.webp" alt="Amicale"></a>
     <a class="btn" href="gardes-postees-v5.html?from=portal"><img src="portal-tiles-v2/gardes-postees.webp" alt="Gardes postées"></a>
   </section>
 </main>
 
+<script src="amicale-session.js?v=1"></script>
 <script>
 /* CONFIG */
 const GOOGLE_CLIENT_ID = "690765229829-6m73boc7cn4lhkvjel8aa2vo96e83f0t.apps.googleusercontent.com";
@@ -772,6 +773,7 @@ function hideChecking(){
 
 /* Déconnexion */
 function doLogout(){
+  window.CSAmicaleSession?.logout(API);
   window.ffForgetFormateurSession?.();
   localStorage.removeItem(LS_KEY);
   sessionStorage.removeItem(RTN_TOKEN_KEY);
@@ -848,7 +850,10 @@ async function handleCredentialResponse(response){
   const previouslyAuthorized = portalValidatedEmail === email
     && sessionStorage.getItem('cs_formation_v1') === '1';
   const portalAllowed = previouslyAuthorized ? true : await checkAndShow_(email);
-  if (portalAllowed) window.__warmFormateur?.(true);
+  if (portalAllowed) {
+    window.CSAmicaleSession?.warm(API,response.credential,email);
+    window.__warmFormateur?.(true);
+  }
   if (portalAllowed && typeof window.__rtnResumeAfterGoogle === 'function') {
     window.__rtnResumeAfterGoogle();
   }
@@ -869,6 +874,8 @@ async function handleCredentialResponse(response){
         localStorage.setItem("cs_role_v1", String(res.role || "").trim().toLowerCase());
         setFormationAccess_(res.formation);
         portalValidatedEmail = saved;
+        const amicaleCredential=sessionStorage.getItem(RTN_TOKEN_KEY);
+        if(amicaleCredential)window.CSAmicaleSession?.warm(API,amicaleCredential,saved);
         window.__warmFormateur?.();
         hideSync();
         window.__resumeAnatomieRequest?.();
@@ -876,6 +883,7 @@ async function handleCredentialResponse(response){
       }
 
       hideSync();
+      window.CSAmicaleSession?.logout(API);
       localStorage.removeItem(LS_KEY);
       localStorage.removeItem("cs_role_v1");
       localStorage.removeItem("cs_online_badge_cache_v1");

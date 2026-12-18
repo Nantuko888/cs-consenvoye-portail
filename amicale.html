@@ -324,6 +324,7 @@
     </div>
   </div>
 
+<script src="amicale-session.js?v=1"></script>
 <script>
 const API = "https://script.google.com/macros/s/AKfycbzPHCDdW7wkFCVkMOL_2srZmdnjZ1QKmToUFtqIZBPjSUNtOwM-Ac7ua0w9dhCv3oI/exec";
 const EMAIL_KEY = "cs_portail_email_v1";
@@ -394,11 +395,16 @@ function amicaleValidToken(){
 }
 let amicaleGoogleLoading;
 function amicaleShowLogin(tryAuto=true){
+  state.auth=null;
+  document.getElementById("memberView").style.display="none";
+  document.getElementById("adminPanel").style.display="none";
+  document.getElementById("amicaleLock").style.display="none";
+  document.getElementById("statusBox").className="status info";
   if(document.getElementById("amicaleGoogleBox"))return;
   const box=document.createElement("div");
   box.id="amicaleGoogleBox";
   box.className="status show info";
-  box.textContent=tryAuto?"Récupération de ta connexion Google au portail… Si Google demande une confirmation, utilise le bouton ci-dessous.":"Pour sécuriser l’accès à l’Amicale, confirme à nouveau ta connexion Google :";
+  box.textContent="Confirme ton compte Google pour activer ta session Amicale de 30 jours sur cet appareil.";
   const host=document.createElement("div");
   host.style.marginTop="10px";
   box.appendChild(host);
@@ -429,21 +435,37 @@ function amicaleShowLogin(tryAuto=true){
   }).catch(()=>{host.textContent="Connexion Google indisponible. Retourne au portail puis reconnecte-toi."});
 }
 
+function amicaleLoginRequired(auto=true){
+  amicaleShowLogin(auto);
+  const err=new Error("Connexion Google nécessaire.");
+  err.code="AMICALE_LOGIN_REQUIRED";
+  return err;
+}
 async function jsonp(params){
-  const credential=amicaleValidToken();
-  if(!credential){amicaleShowLogin();throw new Error("Connexion Google nécessaire.");}
-  const controller=new AbortController();
-  const timer=setTimeout(()=>controller.abort(),30000);
+  const sessions=window.CSAmicaleSession;
+  if(!sessions)throw Error("Module de connexion indisponible. Recharge la page.");
   try{
-    const result=await fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=UTF-8"},body:JSON.stringify({...params,credential}),credentials:"omit",redirect:"follow",signal:controller.signal});
-    if(!result.ok)throw Error("Le service Amicale ne répond pas.");
-    const data=await result.json();
-    if(data?.reauth){sessionStorage.removeItem(AMICALE_GOOGLE_KEY);amicaleShowLogin(false);throw Error("Connexion Google à renouveler.");}
+    const saved=sessions.get(getCurrentEmail());
+    if(saved){
+      const data=await sessions.post(API,{...params,session:saved.token});
+      if(!data?.reauth)return data;
+      sessions.remove(saved.token);
+    }
+    const credential=amicaleValidToken();
+    if(!credential)throw amicaleLoginRequired();
+    const data=await sessions.post(API,{...params,credential});
+    if(data?.reauth){
+      sessionStorage.removeItem(AMICALE_GOOGLE_KEY);
+      throw amicaleLoginRequired(false);
+    }
+    if(data?.ok && data.session && !sessions.save(data.session,getCurrentEmail())){
+      throw Error("Impossible de conserver la session sur cet appareil.");
+    }
     return data;
   }catch(err){
     if(err?.name==="AbortError")throw Error("Le service Amicale ne répond pas. Réessaie.");
     throw err;
-  }finally{clearTimeout(timer);}
+  }
 }
 
 document.addEventListener("click", (e) => {
@@ -1167,6 +1189,7 @@ authPromise=(async function init(){
     setAdminMode(false);
     return true;
   } catch(err) {
+    if(err?.code==="AMICALE_LOGIN_REQUIRED")return false;
     showStatus("err","Impossible de vérifier l’accès. Réessaie.");
     const retry=document.createElement("button");
     retry.className="btn2 btnMini";
