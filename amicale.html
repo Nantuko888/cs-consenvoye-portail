@@ -389,16 +389,16 @@ function amicaleTokenPayload(token){
 function amicaleValidToken(){
   const token=sessionStorage.getItem(AMICALE_GOOGLE_KEY)||"";
   const p=amicaleTokenPayload(token);
-  if(!p||p.exp*1000<Date.now()+15000||String(p.email||"").toLowerCase()!==getCurrentEmail())return "";
+  if(!p||!(Number(p.exp)*1000>Date.now()+15000)||p.aud!==AMICALE_GOOGLE_CLIENT_ID||String(p.email||"").trim().toLowerCase()!==getCurrentEmail())return "";
   return token;
 }
 let amicaleGoogleLoading;
-function amicaleShowLogin(){
+function amicaleShowLogin(tryAuto=true){
   if(document.getElementById("amicaleGoogleBox"))return;
   const box=document.createElement("div");
   box.id="amicaleGoogleBox";
   box.className="status show info";
-  box.textContent="Pour sécuriser l’accès à l’Amicale, renouvelle ta connexion Google :";
+  box.textContent=tryAuto?"Récupération de ta connexion Google au portail… Si Google demande une confirmation, utilise le bouton ci-dessous.":"Pour sécuriser l’accès à l’Amicale, confirme à nouveau ta connexion Google :";
   const host=document.createElement("div");
   host.style.marginTop="10px";
   box.appendChild(host);
@@ -415,14 +415,17 @@ function amicaleShowLogin(){
   amicaleGoogleLoading.then(()=>{
     google.accounts.id.initialize({client_id:AMICALE_GOOGLE_CLIENT_ID,callback:res=>{
       const token=res.credential,p=amicaleTokenPayload(token);
-      if(!p||String(p.email||"").toLowerCase()!==getCurrentEmail()){
+      if(!p||p.aud!==AMICALE_GOOGLE_CLIENT_ID||!(Number(p.exp)*1000>Date.now()+15000)||String(p.email||"").trim().toLowerCase()!==getCurrentEmail()){
         showStatus("err","Choisis le même compte Google que celui du portail.");
         return;
       }
       sessionStorage.setItem(AMICALE_GOOGLE_KEY,token);
       location.reload();
-    },auto_select:false});
+    },auto_select:tryAuto,login_hint:getCurrentEmail(),use_fedcm_for_button:true,button_auto_select:true});
     google.accounts.id.renderButton(host,{type:"standard",theme:"outline",text:"continue_with",size:"large"});
+    // Réutiliser la session Google existante si le navigateur l’autorise.
+    // Le bouton reste disponible si une confirmation explicite est exigée.
+    if(tryAuto){try{google.accounts.id.prompt();}catch(_){}}
   }).catch(()=>{host.textContent="Connexion Google indisponible. Retourne au portail puis reconnecte-toi."});
 }
 
@@ -435,7 +438,7 @@ async function jsonp(params){
     const result=await fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=UTF-8"},body:JSON.stringify({...params,credential}),credentials:"omit",redirect:"follow",signal:controller.signal});
     if(!result.ok)throw Error("Le service Amicale ne répond pas.");
     const data=await result.json();
-    if(data?.reauth){amicaleShowLogin();throw Error("Connexion Google à renouveler.");}
+    if(data?.reauth){sessionStorage.removeItem(AMICALE_GOOGLE_KEY);amicaleShowLogin(false);throw Error("Connexion Google à renouveler.");}
     return data;
   }catch(err){
     if(err?.name==="AbortError")throw Error("Le service Amicale ne répond pas. Réessaie.");
