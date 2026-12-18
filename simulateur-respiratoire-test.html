@@ -36,7 +36,7 @@ main{padding:4px;gap:4px}header h1{font-size:19px}.panel{padding:5px}.panels{gap
 <section class="panel"><h2 id="zoomTitle">Échanges gazeux</h2><p class="sub" id="detail"></p><div class="visual zoom"><canvas id="detailCanvas" width="640" height="320" aria-label="Comparaison anatomique normale et situation simulée"></canvas></div><div class="signs"><h3>Signes cliniques possibles</h3><div id="signs" class="signs"></div></div></section></div>
 <section class="monitor" aria-label="Constantes illustratives"><div class="metric"><small>FR</small><strong id="fr" class="value">16</strong> <span>/min</span></div><div class="metric"><small>SpO₂</small><strong id="spo" class="value">98</strong> <span>%</span></div><div class="metric"><small>FC</small><strong id="fc" class="value">76</strong> <span>/min</span></div><div class="wave"><small>Respiration – volume relatif (schéma)</small><canvas id="wave" width="700" height="65"></canvas></div><button id="play" aria-label="Mettre en pause">Ⅱ</button><div class="speeds"><button data-speed=".5">×0,5</button><button data-speed="1" class="active">×1</button><button data-speed="2">×2</button></div></section>
 <section class="toolbar"><button id="restart">↻ Recommencer</button><div class="severity"><label for="severity">Intensité simulée</label><input id="severity" type="range" min="0" max="100" value="55"><output id="level">Modérée</output></div><button id="fullscreen">⛶ Plein écran</button></section>
-<div class="foot"><span>Simulation pédagogique · constantes fictives · V2</span><button id="refs" style="padding:5px 9px;font-size:11px">Repères formateur</button></div>
+<div class="foot"><span>Simulation pédagogique · constantes fictives · V3</span><button id="refs" style="padding:5px 9px;font-size:11px">Repères formateur</button></div>
 </main><dialog id="info"><h2>Repères formateur</h2><p>Les vues anatomiques sont des illustrations générées, à visée pédagogique, et ne modélisent pas quantitativement les pathologies. Les constantes et l’intensité sont des exemples inventés pour visualiser une évolution possible. Elles ne constituent ni un outil de diagnostic, ni un protocole, ni un modèle physiologique validé.</p><p>Repères documentaires : <a href="https://www.securite-civile.interieur.gouv.fr/sites/securitecivile/files/medias/documents/2026-09/Logigrammes%20PSE.pdf">Logigrammes PSE 2026</a> · <a href="https://www.ameli.fr/assure/sante/themes/asthme-adulte/asthme-symptomes-diagnostic/crises-asthme-exacerbation-asthme-aigu-grave">Ameli – asthme</a> · <a href="https://www.msdmanuals.com/fr/professional">Manuel MSD professionnel</a>.</p><button id="close">Fermer</button></dialog>
 <script>
 'use strict';
@@ -110,20 +110,48 @@ function detailSketch(v){let c=D;c.clearRect(0,0,640,320);let g=c.createLinearGr
 
 function loaded(img){return img.complete&&img.naturalWidth>0}
 const shot=document.createElement('canvas');shot.width=600;shot.height=520;const shotCtx=shot.getContext('2d');
+
+// Pre-render the breathing deformation into a small lazy frame cache.
+// The source image remains photographic; the lower pulmonary contour follows the diaphragm.
+const BREATH_STEPS=24, breathingFrames=new Map();
+let breathPixels=null,bx=null,by=null,expand=null;
+function prepareBreath(){
+ const base=document.createElement('canvas');base.width=600;base.height=450;
+ const ctx=base.getContext('2d',{willReadFrequently:true});ctx.drawImage(torsoPhoto,0,0,600,450);
+ breathPixels=ctx.getImageData(0,0,600,450).data;
+ breathingFrames.set(0,base);
+ bx=Float32Array.from({length:600},(_,x)=>Math.min(1,Math.exp(-(((x-210)/72)**2))+Math.exp(-(((x-390)/72)**2))));
+ by=Float32Array.from({length:450},(_,y)=>Math.exp(-(((y-329)/79)**2))*Math.sin(Math.PI*y/449)/Math.sin(Math.PI*329/449));
+ expand=Float32Array.from({length:450},(_,y)=>.035*Math.sin(Math.PI*y/449));
+}
+function diaphragmFrame(a){
+ if(!breathPixels)prepareBreath();
+ const frame=Math.max(0,Math.min(BREATH_STEPS,Math.round(a*BREATH_STEPS)));
+ if(breathingFrames.has(frame))return breathingFrames.get(frame);
+ const level=frame/BREATH_STEPS,w=600,h=450;
+ const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
+ const ctx=canvas.getContext('2d'),im=ctx.createImageData(w,h),out=im.data,src=breathPixels;
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  const gain=42*level*bx[x];
+  let sy=y;for(let j=0;j<4;j++)sy=Math.max(0,Math.min(h-1,y-gain*by[Math.round(sy)]));
+  const sx=Math.max(0,Math.min(w-1,300+(x-300)/(1+level*expand[Math.round(sy)])));
+  const x0=sx|0,y0=sy|0,x1=Math.min(w-1,x0+1),y1=Math.min(h-1,y0+1),fx=sx-x0,fy=sy-y0;
+  const i=(y*w+x)*4,p=(y0*w+x0)*4,q=(y0*w+x1)*4,r=(y1*w+x0)*4,t=(y1*w+x1)*4;
+  for(let k=0;k<3;k++)out[i+k]=(src[p+k]*(1-fx)+src[q+k]*fx)*(1-fy)+(src[r+k]*(1-fx)+src[t+k]*fx)*fy;
+  out[i+3]=255;
+ }
+ ctx.putImageData(im,0,0);breathingFrames.set(frame,canvas);return canvas;
+}
+
 function mainDraw(v,insp){
  if(!loaded(torsoPhoto)){mainSketch(v,insp);return}
  let c=B,k=mode==='normal'?0:s;
  c.clearRect(0,0,600,520);c.fillStyle='#182531';c.fillRect(0,0,600,520);
  const amp=mode==='obstruct'?1-k*.93:mode==='asthma'?1-k*.32:mode==='oap'?1-k*.28:1;
- // Deform the actual anatomical illustration progressively across horizontal bands:
- // upper trachea stays fixed, chest expands and the diaphragm descends.
- const a=v*amp,iw=torsoPhoto.naturalWidth,ih=torsoPhoto.naturalHeight,strip=10;
- function vertical(y){let t=y/450;return 35+y+a*16*Math.sin(Math.PI*t)*Math.pow(t,.85)}
- for(let y=0;y<450;y+=strip){
-  let h=Math.min(strip,450-y),t=(y+h/2)/450,stretch=1+a*.035*Math.sin(Math.PI*t);
-  let dy=vertical(y),dh=vertical(y+h)-dy;
-  c.drawImage(torsoPhoto,0,y/450*ih,iw,h/450*ih,300-300*stretch,dy,600*stretch,dh+.55);
- }
+ // Real anatomical warp: the domes flatten downward while the costal attachments
+ // and the upper trachea stay approximately fixed.
+ const a=v*amp;
+ c.drawImage(diaphragmFrame(a),0,35);
  if(mode==='pneumo'&&k>.02){
   shotCtx.clearRect(0,0,600,520);shotCtx.drawImage($('body'),0,0);
   const p=new Path2D('M 335 115 C 380 110 429 160 451 225 Q 474 280 465 347 Q 459 389 447 410 Q 420 393 392 380 Q 358 368 339 362 Q 312 328 315 288 Q 325 264 338 243 L 335 115 Z');
@@ -145,8 +173,8 @@ function mainDraw(v,insp){
  // Compact annotations are positioned on the rendered anatomy, not the rim.
  c.fillStyle='rgba(15,28,40,.76)';c.fillRect(10,8,121,25);label(c,'Trachée',70,25,14);
  path(c,'M 130 21 L 291 76',null,'rgba(206,225,234,.9)',1.1);
- c.fillStyle='rgba(15,28,40,.76)';c.fillRect(222,482,156,26);label(c,'Diaphragme',300,499,15);
- path(c,'M 300 482 L 300 '+(405+a*10),null,'rgba(236,215,193,.8)',1.1);
+ c.fillStyle='rgba(15,28,40,.76)';c.fillRect(222,482,156,26);label(c,insp?'Diaphragme ↓':'Diaphragme ↑',300,499,15);
+ path(c,'M 300 482 L 300 '+(376+a*20),null,'rgba(236,215,193,.8)',1.1);
 }
 function drawCell(c,img,rows,row,col,destX,v,opacity=1){
  const sw=img.naturalWidth/2,sh=img.naturalHeight/rows;
