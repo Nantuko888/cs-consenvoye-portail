@@ -376,41 +376,71 @@ function getCurrentEmail(){
   return (localStorage.getItem(EMAIL_KEY) || "").trim().toLowerCase();
 }
 
-function jsonp(params){
-  return new Promise((resolve, reject) => {
-    const callbackName = "cb_" + Date.now() + "_" + Math.floor(Math.random() * 100000);
-    const script = document.createElement("script");
-    const url = new URL(API);
-    // Les lectures et la vérification d’accès ne doivent jamais bloquer indéfiniment.
-    const isRead = params.view === "auth_check" || /_list$|_actives$|_archives$/.test(params.view || "");
-    const timer = isRead ? setTimeout(() => { cleanup(); reject(new Error("Le service ne répond pas. Réessaie.")); }, 15000) : null;
 
-    window[callbackName] = function(data){
-      cleanup();
-      resolve(data);
-    };
+const AMICALE_GOOGLE_KEY = "cs_rtn_google_credential_v1";
+const AMICALE_GOOGLE_CLIENT_ID = "690765229829-6m73boc7cn4lhkvjel8aa2vo96e83f0t.apps.googleusercontent.com";
 
-    function cleanup(){
-      if (timer !== null) clearTimeout(timer);
-      try { delete window[callbackName]; } catch(e){}
-      if (script.parentNode) script.parentNode.removeChild(script);
-    }
-
-    script.onerror = function(){
-      cleanup();
-      reject(new Error("Erreur JSONP"));
-    };
-
-    url.searchParams.set("callback", callbackName);
-    url.searchParams.set("_ts", Date.now());
-
-    Object.keys(params || {}).forEach(k => {
-      url.searchParams.set(k, params[k]);
-    });
-
-    script.src = url.toString();
-    document.body.appendChild(script);
+function amicaleTokenPayload(token){
+  try{
+    const p=token.split(".")[1].replace(/-/g,"+").replace(/_/g,"/");
+    return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(p+"=".repeat((4-p.length%4)%4)),c=>c.charCodeAt(0))));
+  }catch(_){return null;}
+}
+function amicaleValidToken(){
+  const token=sessionStorage.getItem(AMICALE_GOOGLE_KEY)||"";
+  const p=amicaleTokenPayload(token);
+  if(!p||p.exp*1000<Date.now()+15000||String(p.email||"").toLowerCase()!==getCurrentEmail())return "";
+  return token;
+}
+let amicaleGoogleLoading;
+function amicaleShowLogin(){
+  if(document.getElementById("amicaleGoogleBox"))return;
+  const box=document.createElement("div");
+  box.id="amicaleGoogleBox";
+  box.className="status show info";
+  box.textContent="Pour sécuriser l’accès à l’Amicale, renouvelle ta connexion Google :";
+  const host=document.createElement("div");
+  host.style.marginTop="10px";
+  box.appendChild(host);
+  document.getElementById("statusBox").after(box);
+  amicaleGoogleLoading=amicaleGoogleLoading||new Promise((resolve,reject)=>{
+    if(window.google?.accounts?.id){resolve();return;}
+    const script=document.createElement("script");
+    script.src="https://accounts.google.com/gsi/client";
+    script.async=true;
+    script.onload=resolve;
+    script.onerror=reject;
+    document.head.appendChild(script);
   });
+  amicaleGoogleLoading.then(()=>{
+    google.accounts.id.initialize({client_id:AMICALE_GOOGLE_CLIENT_ID,callback:res=>{
+      const token=res.credential,p=amicaleTokenPayload(token);
+      if(!p||String(p.email||"").toLowerCase()!==getCurrentEmail()){
+        showStatus("err","Choisis le même compte Google que celui du portail.");
+        return;
+      }
+      sessionStorage.setItem(AMICALE_GOOGLE_KEY,token);
+      location.reload();
+    },auto_select:false});
+    google.accounts.id.renderButton(host,{type:"standard",theme:"outline",text:"continue_with",size:"large"});
+  }).catch(()=>{host.textContent="Connexion Google indisponible. Retourne au portail puis reconnecte-toi."});
+}
+
+async function jsonp(params){
+  const credential=amicaleValidToken();
+  if(!credential){amicaleShowLogin();throw new Error("Connexion Google nécessaire.");}
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),30000);
+  try{
+    const result=await fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=UTF-8"},body:JSON.stringify({...params,credential}),credentials:"omit",redirect:"follow",signal:controller.signal});
+    if(!result.ok)throw Error("Le service Amicale ne répond pas.");
+    const data=await result.json();
+    if(data?.reauth){amicaleShowLogin();throw Error("Connexion Google à renouveler.");}
+    return data;
+  }catch(err){
+    if(err?.name==="AbortError")throw Error("Le service Amicale ne répond pas. Réessaie.");
+    throw err;
+  }finally{clearTimeout(timer);}
 }
 
 document.addEventListener("click", (e) => {
@@ -480,7 +510,7 @@ async function checkAmicaleAccess(){
   const email = getCurrentEmail();
   if (!email) return { ok:false };
 
-  const auth = await jsonp({ view: "auth_check", email });
+  const auth = await jsonp({ view: "amicale_auth" });
   if (!auth || !auth.ok) return { ok:false };
 
   if (Number(auth.amical || 0) !== 1 && String(auth.role || "").toLowerCase() !== "admin") {
