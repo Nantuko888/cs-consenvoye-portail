@@ -42,14 +42,14 @@ main{padding:4px;gap:4px}header h1{font-size:19px}.panel{padding:5px}.panels{gap
 }
 @media(orientation:landscape) and (max-height:520px){.panel:nth-child(2)>.zoom-head{grid-column:1/-1;grid-row:1}.zoom-head #guideToggle{font-size:10px;padding:4px 6px}.panel:nth-child(2)>.guide-card{grid-column:2;grid-row:3;align-self:stretch;padding:5px;gap:4px;display:flex;flex-direction:column;justify-content:center}.guide-title{font-size:11px}.guide-card p{font-size:10px;line-height:1.2}.guide-steps{display:none}.guide-nav button{padding:3px 4px;font-size:10px;flex:1}}
 @media(max-height:650px) and (max-width:590px) and (orientation:portrait){.guide-card p{font-size:9.5px;line-height:1.12}.guide-title{font-size:10px}.guide-card .guide-nav button{font-size:9px}.panel:nth-child(2).explaining #detail{display:none}.panel:nth-child(2).explaining{grid-template-rows:auto 0 minmax(0,1fr)}}
-</style></head><body><main>
+.gas-step .metric:nth-child(2){border:1px solid #79ccf5;border-radius:6px;padding:3px 9px;background:#1f4055}.gas-step .metric:nth-child(2) small{color:#a7e4ff}.gas-step #guideText{line-height:1.28}@media(max-width:590px) and (orientation:portrait){.gas-step .metric:nth-child(2){padding:2px 4px}.gas-step #guideText{font-size:9.5px;line-height:1.12}}</style></head><body><main>
 <header><button id="back">← Retour</button><h1>FONCTION RESPIRATOIRE</h1><select id="scenario" aria-label="Situation respiratoire"><option value="normal">Respiration normale</option><option value="asthma">Crise d’asthme</option><option value="bpco">BPCO stable</option><option value="bpcoEx">Exacerbation de BPCO</option><option value="oap">Œdème aigu du poumon (OAP)</option><option value="embol">Embolie pulmonaire</option><option value="pneumo">Pneumothorax</option><option value="obstruct">Obstruction des voies aériennes</option></select></header>
 <div class="panels"><section class="panel"><h2>Mécanique respiratoire</h2><p class="sub" id="mechanism"></p><div class="visual"><canvas id="body" width="600" height="520" aria-label="Schéma animé du thorax, des poumons et du diaphragme"></canvas></div><div class="phase" id="phase">Inspiration</div><div class="legend"><span><i style="background:#6addff"></i>Flux d’air</span><span><i style="background:#da826d"></i>Diaphragme</span><span id="affected"></span></div></section>
-<section class="panel"><div class="zoom-head"><h2 id="zoomTitle">Échanges gazeux</h2><button id="guideToggle" aria-pressed="false" hidden>Explications</button></div><p class="sub" id="detail"></p><div class="visual zoom"><canvas id="detailCanvas" width="640" height="320" aria-label="Comparaison anatomique normale et situation simulée"></canvas></div><div class="signs" id="clinicalSigns"><h3>Signes cliniques possibles</h3><div id="signs" class="signs"></div></div><aside class="guide-card" id="guidePanel" hidden><div class="guide-title"><span class="guide-count" id="guideCount">1/5</span><span id="guideTitle"></span></div><p id="guideText"></p><div class="guide-nav"><button id="guidePrev" aria-label="Étape précédente">← Préc.</button><div class="guide-steps" id="guideSteps"></div><button id="guideNext">Suivant →</button></div></aside></section></div>
+<section class="panel"><div class="zoom-head"><h2 id="zoomTitle">Échanges gazeux</h2><button id="guideToggle" aria-pressed="false" hidden>Explications</button></div><p class="sub" id="detail"></p><div class="visual zoom"><canvas id="detailCanvas" width="640" height="320" aria-label="Comparaison anatomique normale et situation simulée"></canvas></div><div class="signs" id="clinicalSigns"><h3>Signes cliniques possibles</h3><div id="signs" class="signs"></div></div><aside class="guide-card" id="guidePanel" hidden><div class="guide-title"><span class="guide-count" id="guideCount">1/6</span><span id="guideTitle"></span></div><p id="guideText"></p><div class="guide-nav"><button id="guidePrev" aria-label="Étape précédente">← Préc.</button><div class="guide-steps" id="guideSteps"></div><button id="guideNext">Suivant →</button></div></aside></section></div>
 <section class="monitor" aria-label="Constantes illustratives"><div class="metric"><small>FR</small><strong id="fr" class="value">16</strong> <span>/min</span></div><div class="metric"><small>SpO₂</small><strong id="spo" class="value">98</strong> <span>%</span></div><div class="metric"><small>FC</small><strong id="fc" class="value">76</strong> <span>/min</span></div><div class="wave"><small>Respiration – volume relatif (schéma)</small><canvas id="wave" width="700" height="65"></canvas></div><button id="play" aria-label="Mettre en pause">Ⅱ</button><div class="speeds"><button data-speed=".5">×0,5</button><button data-speed="1" class="active">×1</button><button data-speed="2">×2</button></div></section>
 <section class="toolbar"><button id="restart">↻ Recommencer</button><div class="severity"><label for="severity">Intensité simulée</label><input id="severity" type="range" min="0" max="100" value="55"><output id="level">Modérée</output></div><button id="fullscreen">⛶ Plein écran</button></section>
-<div class="foot"><span>Simulation pédagogique · constantes fictives · V5</span><button id="refs" style="padding:5px 9px;font-size:11px">Repères formateur</button></div>
-</main><dialog id="info"><h2>Repères formateur</h2><p>Les vues anatomiques sont des illustrations générées, à visée pédagogique, et ne modélisent pas quantitativement les pathologies. Les constantes et l’intensité sont des exemples inventés pour visualiser une évolution possible. Elles ne constituent ni un outil de diagnostic, ni un protocole, ni un modèle physiologique validé.</p><p>Repères documentaires : <a href="https://www.securite-civile.interieur.gouv.fr/sites/securitecivile/files/medias/documents/2026-09/Logigrammes%20PSE.pdf">Logigrammes PSE 2026</a> · <a href="https://www.ameli.fr/assure/sante/themes/asthme-adulte/asthme-symptomes-diagnostic/crises-asthme-exacerbation-asthme-aigu-grave">Ameli – asthme</a> · <a href="https://www.msdmanuals.com/fr/professional">Manuel MSD professionnel</a> · <a href="https://www.has-sante.fr/jcms/p_3528903">HAS – exacerbation de BPCO</a>.</p><button id="close">Fermer</button></dialog>
+<div class="foot"><span>Simulation pédagogique · constantes fictives · V6</span><button id="refs" style="padding:5px 9px;font-size:11px">Repères formateur</button></div>
+</main><dialog id="info"><h2>Repères formateur</h2><p>Les vues anatomiques sont des illustrations générées, à visée pédagogique, et ne modélisent pas quantitativement les pathologies. Les constantes et l’intensité sont des exemples inventés pour visualiser une évolution possible. Elles ne constituent ni un outil de diagnostic, ni un protocole, ni un modèle physiologique validé.</p><p>Repères documentaires : <a href="https://www.securite-civile.interieur.gouv.fr/sites/securitecivile/files/medias/documents/2026-09/Logigrammes%20PSE.pdf">Logigrammes PSE 2026</a> · <a href="https://www.ameli.fr/assure/sante/themes/asthme-adulte/asthme-symptomes-diagnostic/crises-asthme-exacerbation-asthme-aigu-grave">Ameli – asthme</a> · <a href="https://www.msdmanuals.com/fr/professional">Manuel MSD professionnel</a> · <a href="https://www.has-sante.fr/jcms/p_3528903">HAS – exacerbation de BPCO</a> · <a href="https://www.msdmanuals.com/fr/professional/troubles-pulmonaires/%C3%A9preuves-fonctionnelles-respiratoires-efr/mesure-des-%C3%A9changes-gazeux">MSD – échanges gazeux</a>.</p><button id="close">Fermer</button></dialog>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -72,22 +72,23 @@ const guideTopics=[
  {title:'Les alvéoles et l’emphysème',text:'Certaines parois alvéolaires sont détruites : les petites cavités fusionnent, la surface d’échange diminue et le poumon perd de son élasticité.'},
  {title:'Le piégeage de l’air',text:'L’air entre, mais ressort difficilement. Une quantité excessive reste dans les poumons à la fin de l’expiration : observe la courbe au-dessus de son niveau de référence.'},
  {title:'Le diaphragme aplati',text:'Les poumons distendus maintiennent le diaphragme plus bas et plus plat. Ses mouvements sont réduits ; inspirer demande davantage d’effort.'},
+ {title:'O₂, CO₂ et saturation',text:'Si la ventilation alvéolaire devient insuffisante, le CO₂ peut s’accumuler dans le sang (hypercapnie). La SpO₂ ne mesure que l’oxygénation ; elle peut être correcte malgré une PaCO₂ élevée (gaz du sang). Une hausse aiguë du CO₂ peut provoquer une acidose respiratoire.'},
  {title:'Ce que constate le secouriste',text:''}
 ];
-let guideOpen=new URLSearchParams(location.search).get('guide')==='1',guideStep=0;
+let guideOpen=new URLSearchParams(location.search).get('guide')==='1',guideStep=Math.max(0,Math.min(guideTopics.length-1,(Number(new URLSearchParams(location.search).get('step'))||1)-1));
 function guideActive(){return isBPCO()&&guideOpen}
 function updateGuide(){
  const active=guideActive(),valid=isBPCO();
  $('guideToggle').hidden=!valid;$('guideToggle').textContent=active?'Animation seule':'Explications';$('guideToggle').setAttribute('aria-pressed',String(active));
- $('guidePanel').hidden=!active;$('clinicalSigns').hidden=active;$('guidePanel').closest('.panel').classList.toggle('explaining',active);
+ $('guidePanel').hidden=!active;$('clinicalSigns').hidden=active;document.body.classList.toggle('gas-step',active&&guideStep===4);$('guidePanel').closest('.panel').classList.toggle('explaining',active);
  if(!active)return;
  const step=guideTopics[guideStep];$('guideCount').textContent=(guideStep+1)+'/'+guideTopics.length;$('guideTitle').textContent=step.title;
- $('guideText').textContent=guideStep===4?(mode==='bpcoEx'?'Par rapport à son état habituel, le patient est plus essoufflé, peut davantage tousser ou expectorer ; fréquence respiratoire et cardiaque peuvent augmenter. La saturation peut diminuer.':'L’essoufflement et la toux peuvent être habituels. Le bilan s’apprécie par rapport à l’état de base du patient, qui varie d’une personne à l’autre.'):step.text;
- $('guidePrev').disabled=guideStep===0;$('guideNext').textContent=guideStep===4?'Terminer':'Suivant →';
+ $('guideText').textContent=guideStep===guideTopics.length-1?(mode==='bpcoEx'?'Par rapport à son état habituel, le patient est plus essoufflé, peut davantage tousser ou expectorer ; fréquence respiratoire et cardiaque peuvent augmenter. La saturation peut diminuer.':'L’essoufflement et la toux peuvent être habituels. Le bilan s’apprécie par rapport à l’état de base du patient, qui varie d’une personne à l’autre.'):step.text;
+ $('guidePrev').disabled=guideStep===0;$('guideNext').textContent=guideStep===guideTopics.length-1?'Terminer':'Suivant →';
  document.querySelectorAll('#guideSteps button').forEach((b,i)=>{b.classList.toggle('active',i===guideStep);b.setAttribute('aria-current',i===guideStep?'step':'false')});
 }
 function changeGuide(n){guideStep=Math.max(0,Math.min(guideTopics.length-1,n));updateGuide()}
-$('guideToggle').onclick=()=>{guideOpen=!guideOpen;updateGuide()};$('guidePrev').onclick=()=>changeGuide(guideStep-1);$('guideNext').onclick=()=>{if(guideStep===4){guideOpen=false;guideStep=0;updateGuide()}else changeGuide(guideStep+1)};
+$('guideToggle').onclick=()=>{guideOpen=!guideOpen;updateGuide()};$('guidePrev').onclick=()=>changeGuide(guideStep-1);$('guideNext').onclick=()=>{if(guideStep===guideTopics.length-1){guideOpen=false;guideStep=0;updateGuide()}else changeGuide(guideStep+1)};
 guideTopics.forEach((v,i)=>{let b=document.createElement('button');b.textContent=i+1;b.setAttribute('aria-label',v.title);b.onclick=()=>changeGuide(i);$('guideSteps').append(b)});
 
 function refresh(){mode=$('scenario').value;const d=scenarios[mode];$('mechanism').textContent=d.mechanism;$('zoomTitle').textContent=d.title;$('detail').textContent=d.detail;$('signs').replaceChildren(...d.signs.map(v=>{let e=document.createElement('div');e.className='sign';e.textContent=v;return e}));$('affected').textContent=d.label?'● '+d.label:'';$('affected').style.color='#f1ab83';$('severity').disabled=mode==='normal';updateMetrics();updateGuide();}
@@ -191,7 +192,7 @@ function guideBody(c,a){
  if(guideStep===0){glowZone(c,240,214,47,45);glowZone(c,360,214,47,45)}
  else if(guideStep===1){glowZone(c,220,305,94,86);glowZone(c,380,305,94,86)}
  else if(guideStep===2){glowZone(c,216,278,86,125);glowZone(c,383,278,86,125)}
- else if(guideStep===3){glowZone(c,210,370+a*32,92,42);glowZone(c,390,370+a*32,92,42)}
+ else if(guideStep===3){glowZone(c,210,370+a*32,92,42);glowZone(c,390,370+a*32,92,42)}else if(guideStep===4){glowZone(c,220,305,94,86);glowZone(c,380,305,94,86)}
 }
 function copdFocus(){
  const c=D;c.clearRect(0,0,640,320);c.fillStyle='#152331';c.fillRect(0,0,640,320);
@@ -242,7 +243,46 @@ function drawCell(c,img,rows,row,col,destX,v,opacity=1){
  c.save();c.globalAlpha=opacity;c.beginPath();c.rect(destX+3,4,314,265);c.clip();
  c.drawImage(img,col*sw+1,row*sh+1,sw-2,sh-2,destX+160-w*scale/2,136-h*scale/2,w*scale,h*scale);c.restore();
 }
+
+function gasArrow(c,x1,y1,x2,y2,color,opacity=1){
+ c.save();c.globalAlpha=opacity;c.strokeStyle=color;c.fillStyle=color;c.lineWidth=3.6;c.lineCap='round';c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke();
+ const angle=Math.atan2(y2-y1,x2-x1);c.beginPath();c.moveTo(x2,y2);c.lineTo(x2-11*Math.cos(angle-.46),y2-11*Math.sin(angle-.46));c.lineTo(x2-11*Math.cos(angle+.46),y2-11*Math.sin(angle+.46));c.closePath();c.fill();
+ const f=(phase*2.1)%1;c.shadowColor=color;c.shadowBlur=6;ellipse(c,x1+(x2-x1)*f,y1+(y2-y1)*f,4,4,color);c.restore();
+}
+function gasExchangeFocus(){
+ const c=D;c.clearRect(0,0,640,320);c.fillStyle='#152331';c.fillRect(0,0,640,320);
+ const oxy='#83dfff',co2='#ffb46e';
+ for(let i=0;i<2;i++){
+  const x=160+i*320,affected=i===1;
+  label(c,affected?'BPCO : hypoventilation':'Ventilation efficace',x,20,17,affected?'#ffd0bb':'#e5eef5');
+  // Air space and small airway in cross-section; gas directions are independent of blood colour.
+  let sac='M '+(x-22)+' 61 L '+(x-22)+' 86 C '+(x-110)+' 75 '+(x-119)+' 143 '+(x-76)+' 178 C '+(x-38)+' 206 '+(x+45)+' 206 '+(x+79)+' 178 C '+(x+119)+' 143 '+(x+107)+' 76 '+(x+22)+' 86 L '+(x+22)+' 61 Z';
+  let tissue=grad(c,x,143,112,['#dca79e','#aa6970','#753f50']);
+  path(c,sac,tissue,'#e1a79d',2);
+  let inner='M '+(x-11)+' 64 L '+(x-11)+' 98 C '+(x-85)+' 87 '+(x-101)+' 139 '+(x-66)+' 168 C '+(x-33)+' 191 '+(x+35)+' 191 '+(x+66)+' 168 C '+(x+101)+' 139 '+(x+87)+' 87 '+(x+11)+' 98 L '+(x+11)+' 64 Z';
+  path(c,inner,affected?'#273945':'#193744','#cf978e',1.2);
+  label(c,'Alvéole',x,122,15,'#e8ddd7');
+  if(affected){
+   // Greater CO2 burden is illustrative; not a measured concentration.
+   for(let j=0;j<5;j++){let px=x-62+(j*29)%124,py=137+(j*17)%30;ellipse(c,px,py,4,4,'rgba(255,180,110,.48)')}
+  }
+  let blood=c.createLinearGradient(x-105,0,x+105,0);blood.addColorStop(0,'#743347');blood.addColorStop(1,'#b45d59');
+  c.beginPath();c.roundRect(x-110,200,220,36,17);c.fillStyle=blood;c.fill();c.strokeStyle='#d38a82';c.lineWidth=1.5;c.stroke();
+  for(let j=0;j<7;j++){let px=x-91+((phase*27+j*34)%182);ellipse(c,px,217,9,5,'#d5847f','#efaaaa',.7)}
+  label(c,'Sang',x,250,13,'#c7d7e2');
+  gasArrow(c,x-40,142,x-40,210,oxy);label(c,'O₂',x-57,163,15,oxy);
+  gasArrow(c,x+39,210,x+39,140,co2);label(c,'CO₂',x+65,170,15,co2);
+  gasArrow(c,x,95,x,affected?63:36,co2,affected?.42:1);
+  label(c,affected?'CO₂ moins évacué':'CO₂ expiré',x+69,50,12,co2);
+  label(c,affected?'SpO₂ 95 %':'SpO₂ 98 %',x,274,19,oxy);
+  label(c,affected?'PaCO₂ 55 mmHg':'PaCO₂ 40 mmHg',x,296,18,affected?co2:'#e4c4a4');
+ }
+ path(c,'M 320 12 L 320 299',null,'#526878',1.3);
+ label(c,'Exemples fictifs indépendants du moniteur',320,314,13,'#b7c8d5');
+}
+
 function copdDetail(){
+ if(guideActive()&&guideStep===4){gasExchangeFocus();return}
  const c=D;c.clearRect(0,0,640,320);c.fillStyle='#152331';c.fillRect(0,0,640,320);
  if(!loaded(copdPhoto)){label(c,'Chargement de l’illustration…',320,160,20);return}
  if(guideActive()&&guideStep<2){copdFocus();return}
