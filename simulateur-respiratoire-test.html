@@ -320,6 +320,7 @@ function detailDraw(v){
 function cycle(q){let ratio=respiratoryRatio();return q<ratio?.5-.5*Math.cos(PI*q/ratio):.5+.5*Math.cos(PI*(q-ratio)/(1-ratio))}
 function drawWave(){W.clearRect(0,0,700,65);W.strokeStyle='#425566';W.lineWidth=1;for(let y of [15,35,55]){W.beginPath();W.moveTo(0,y);W.lineTo(700,y);W.stroke()}W.beginPath();W.strokeStyle='#7ed6fa';W.lineWidth=2.5;for(let x=0;x<700;x++){let q=((phase-(700-x)/160)%1+1)%1,amp=mode==='obstruct'?1-s*.96:mode==='asthma'?.72:mode==='bpco'?.48:mode==='bpcoEx'?.35:1,retained=mode==='bpco'?.22+.14*s:mode==='bpcoEx'?.38+.15*s:0,y=55-44*(retained+amp*cycle(q));x?W.lineTo(x,y):W.moveTo(x,y)}W.stroke();if(guideActive()&&guideStep===2){W.save();let retained=mode==='bpco'?.22+.14*s:.38+.15*s,y=55-44*retained;W.fillStyle='rgba(238,175,104,.14)';W.fillRect(0,y,700,55-y);W.setLineDash([6,5]);W.strokeStyle='#efb46f';W.beginPath();W.moveTo(0,55);W.lineTo(700,55);W.stroke();W.restore()}}
 function tick(now){let dt=Math.min(.05,(now-last)/1000||0);last=now;if(running)phase+=dt*speed*simFR/60;let q=phase%1,ratio=respiratoryRatio(),v=cycle(q);if(mode==='obstruct'&&s>.94)v=0;$('phase').textContent=mode==='obstruct'&&s>.94?'Passage d’air bloqué':q<ratio?'Inspiration · entrée d’air':isBPCO()?'Expiration prolongée · air piégé':'Expiration · sortie d’air';mainDraw(v,q<ratio);detailDraw(v);drawWave();requestAnimationFrame(tick)}
-const initialMode=new URLSearchParams(location.search).get('mode');if(initialMode&&scenarios[initialMode])$('scenario').value=initialMode;
+$('scenario').value='normal';
 refresh();requestAnimationFrame(tick);
-</script></body></html>
+</script></body><script>/* Contrat simulateurs : démarrage normal, sans mémoriser le scénario ; réinitialisation si restauration par l’historique. */
+window.addEventListener('pageshow',event=>{if(event.persisted)location.reload()});</script></html>
