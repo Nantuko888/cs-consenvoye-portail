@@ -1,13 +1,4 @@
-<!doctype html>
-<html lang="fr">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <title>Accès admin — CS Consenvoye</title>
-
-  <link rel="stylesheet" href="cs-theme.css">
-
-  <style>
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Accès admin — CS Consenvoye</title><link rel="stylesheet" href="cs-theme.css"><style>
     .adminWrap{
       max-width:980px;
       margin:0 auto;
@@ -400,568 +391,78 @@
         font-size:12px;
       }
     }
-  </style>
-<script src="portal-navigation.js?v=1"></script>
-</head>
-
-<body>
-  <div class="bg"></div>
-
-  <div id="loader" class="loaderOverlay">
-    <div class="loaderBox">
-      <div class="loaderSpinner"></div>
-    </div>
-  </div>
-
-  <div class="wrap">
-    <div class="topbar">
-      <div class="title">🔑 Gestion des accès</div>
-      <button class="btn" onclick="PortalNav.back('admin.html')">Retour</button>
-    </div>
-
-    <div class="adminWrap">
-      <div class="dashboard">
-        <div class="dashboardTitle">Accès global</div>
-        <div class="dashboardSmall">
-          Tri hiérarchique du plus important au moins important : Admin, Admin amical, Amical, Portail.
-        </div>
-      </div>
-
-      <div id="statusBox" class="status info"></div>
-
-      <div class="card">
-        <div class="cardTitle">Agents</div>
-
-        <div class="toolbar">
-          <button class="btn2 btnSecondary" type="button" onclick="loadData()">Actualiser</button>
-        </div>
-
-        <div id="accessList"></div>
-      </div>
-
-      <div class="card">
-        <div class="cardTitle">Ajouter un agent</div>
-
-        <div class="collapsible level-neutre" id="addAgentBox">
-          <div class="collapsibleHeader" onclick="toggleCollapseById('addAgentBox')">
-            <div class="cardHeaderGrid">
-              <div class="chevron">▶</div>
-              <div class="headerMain">
-                <div class="agentName">Nouvel agent</div>
-                <div class="summarySwitches">
-                  <div class="miniSwitch"><span>Ajouter</span></div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div class="collapsibleContent">
-            <div class="detailsGrid">
-              <div class="field">
-                <label class="label" for="new_nom">Nom</label>
-                <input class="input" id="new_nom" type="text" placeholder="Nom affiché">
-              </div>
-
-              <div class="field">
-                <label class="label" for="new_email">Adresse mail</label>
-                <input class="input" id="new_email" type="email" placeholder="adresse@mail.com">
-              </div>
-
-              <div class="field">
-                <label class="label" for="new_role">Rôle</label>
-                <select class="select" id="new_role">
-                  <option value="agent">agent</option>
-                  <option value="admin">admin</option>
-                </select>
-              </div>
-            </div>
-
-            <div class="switchGrid">
-              <div class="switchBox">
-                <label class="switchLabel">
-                  <span>Accès Portail</span>
-                  <input id="new_portail" type="checkbox" checked>
-                </label>
-              </div>
-
-              <div class="switchBox">
-                <label class="switchLabel">
-                  <span>Accès Amical</span>
-                  <input id="new_amical" type="checkbox">
-                </label>
-              </div>
-
-              <div class="switchBox">
-                <label class="switchLabel">
-                  <span>Accès Admin amical</span>
-                  <input id="new_admin_amical" type="checkbox">
-                </label>
-              </div>
-            </div>
-
-            <div class="agentActions">
-              <button class="btn2 btnPrimary" type="button" onclick="createAgent(this)">Créer l’agent</button>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-<script>
-const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzPHCDdW7wkFCVkMOL_2srZmdnjZ1QKmToUFtqIZBPjSUNtOwM-Ac7ua0w9dhCv3oI/exec";
-const EMAIL_KEY = "cs_portail_email_v1";
-
-const state = {
-  actorEmail: "",
-  items: []
-};
-
-function showLoader(v){
-  document.getElementById("loader").classList.toggle("show", !!v);
+  
+    .wrap,.adminWrap{max-width:1450px}
+    .matrixScroll{max-width:100%;overflow:auto;overscroll-behavior-x:contain;border:1px solid rgba(255,255,255,.15);border-radius:16px;max-height:70vh}
+    .matrix{border-collapse:separate;border-spacing:0;width:100%;min-width:880px;color:#fff;font-size:14px}
+    .matrix th,.matrix td{text-align:center;padding:10px 7px;border-bottom:1px solid rgba(255,255,255,.11);vertical-align:middle}
+    .matrix th{position:sticky;top:0;z-index:2;background:#44301d;color:white;font-size:13px;font-weight:900}
+    .matrix th:first-child,.matrix td:first-child{position:sticky;left:0;text-align:left;width:150px;min-width:132px}
+    .matrix th:first-child{z-index:3}
+    .matrix td:first-child{z-index:1;background:#29241f;overflow-wrap:anywhere;box-shadow:4px 0 7px #0005}
+    .matrix tr.level-admin td:first-child{background:#562d2a}
+    .matrix tr.level-admin-amical td:first-child{background:#654322}
+    .matrix tr.level-amical td:first-child{background:#254632}
+    .matrix tr.level-portail td:first-child{background:#253c60}
+    .matrix .select{min-width:95px;font-size:13px;padding:7px;min-height:40px}
+    .rightToggle{min-width:45px;min-height:44px;border-radius:12px;border:1px solid #ffffff36;color:#fff;font-weight:900;font-size:17px;cursor:pointer;background:linear-gradient(#a83c36,#772a27)}
+    .rightToggle[aria-pressed=true]{background:linear-gradient(#389f60,#226e44)}
+    .rightToggle:disabled,.matrix button:disabled{opacity:.55;cursor:default}
+    .matrix tr.dirty td{border-bottom-color:#ff9b38}
+    .matrix .btn2{font-size:12px;padding:9px;min-height:42px}
+    .matrixName{font-weight:900;display:block}
+    .matrixEmail{color:#ddd;font-size:10px;display:block;margin-top:3px}
+    .matrixLegend{display:flex;gap:12px;align-items:center;margin-bottom:12px;font-size:13px;font-weight:800;flex-wrap:wrap}
+    .flag{display:inline-block;padding:6px 9px;border-radius:9px;color:white;font-weight:900}
+    .flag.yes{background:#287b49}.flag.no{background:#a33b37}
+    #search{max-width:350px;flex:1}
+    .matrixActions{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+    .editDialog{background:#30261c;color:#fff;border:1px solid #c17a3e;border-radius:18px;max-width:min(90vw,540px);width:100%;padding:20px;box-shadow:var(--shadow)}
+    .editDialog::backdrop{background:#000a}
+    .editDialog h2{margin-top:0}
+    .matrixEmpty{padding:16px;text-align:center}
+    @media(max-width:600px){.adminWrap{padding:8px}.card{padding:10px}.matrixScroll{max-height:65vh}.matrix td:first-child,.matrix th:first-child{max-width:140px}}
+  </style><script src="portal-navigation.js?v=1"></script></head><body><div class="bg"></div><div id="loader" class="loaderOverlay"><div class="loaderBox"><div class="loaderSpinner"></div></div></div><div class="wrap"><div class="topbar"><div class="title">🔑 Gestion des accès</div><button class="btn" onclick="PortalNav.back('admin.html')">Retour</button></div><div class="adminWrap"><div class="dashboard"><div class="dashboardTitle">Accès global</div><div class="dashboardSmall">Autorisations synchronisées avec l’onglet Acces de Google Sheets.</div></div><div id="statusBox" class="status info" role="status"></div><div id="loginCard" class="card" hidden><div id="googleButton"></div></div><div id="matrixCard" class="card" hidden><div class="toolbar"><input id="search" class="input" type="search" placeholder="Rechercher un agent" aria-label="Rechercher un agent"><button id="refresh" class="btn2 btnSecondary" onclick="load()">Actualiser</button><button id="add" class="btn2 btnPrimary" onclick="edit(null)">+ Ajouter un agent</button></div><div class="matrixLegend"><span class="flag yes">1 · Autorisé</span><span class="flag no">0 · Refusé</span><span>Fais défiler le tableau pour voir tous les droits.</span></div><div id="accessList"></div></div></div></div><dialog class="editDialog" id="editor"><h2 id="editTitle"></h2><form id="editForm"><label class="field"><span class="label">Nom</span><input id="editNom" class="input" required maxlength="200"></label><label class="field"><span class="label">Adresse mail</span><input id="editEmail" class="input" required type="email"></label><label class="field"><span class="label">Rôle</span><select id="editRole" class="select"><option value="agent">Agent</option><option value="admin">Admin</option></select></label><div id="editRights" class="switchGrid"></div><div id="editError" role="alert"></div><div class="agentActions"><button id="editSave" class="btn2 btnPrimary" type="submit">Enregistrer</button><button class="btn2 btnSecondary" type="button" onclick="document.getElementById('editor').close()">Annuler</button><button id="delete" class="btn2 btnDanger" type="button" onclick="del()">Supprimer</button></div></form></dialog><script>
+const API="https://script.google.com/macros/s/AKfycbzPHCDdW7wkFCVkMOL_2srZmdnjZ1QKmToUFtqIZBPjSUNtOwM-Ac7ua0w9dhCv3oI/exec";
+const GOOGLE_CLIENT_ID="690765229829-6m73boc7cn4lhkvjel8aa2vo96e83f0t.apps.googleusercontent.com";
+const KEY="cs_rtn_google_credential_v1", EMAIL="cs_portail_email_v1";
+const RIGHTS=[["portail","Portail"],["amical","Amicale"],["gardes_postees","Gardes postées"],["adminAmical","Admin Amicale"],["formation","Formation"],["formateur","Formateur"]];
+const $=id=>document.getElementById(id);
+let rows=[],busy=false,editing=null,credential="",googleReady=false;
+const currentEmail=()=>String(localStorage.getItem(EMAIL)||"").trim().toLowerCase();
+function esc(v){return String(v??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");}
+function status(type,msg){$("statusBox").className="status show "+type;$("statusBox").textContent=msg;}
+function payload(token){try{let p=token.split(".")[1].replace(/-/g,"+").replace(/_/g,"/");return JSON.parse(atob(p));}catch(_){return null;}}
+function valid(token){let p=payload(token);return !!(p&&p.aud===GOOGLE_CLIENT_ID&&p.exp*1000>Date.now()+15000&&String(p.email).toLowerCase()===currentEmail());}
+function setBusy(v){busy=v;$("loader").classList.toggle("show",v);$("refresh").disabled=v;$("add").disabled=v||!credential;document.querySelectorAll(".matrix button,.matrix select").forEach(el=>{el.disabled=v||!credential||el.dataset.lock==="1"});}
+function authRequired(){credential="";$("matrixCard").hidden=true;$("loginCard").hidden=false;status("info","Confirme ton compte Google pour gérer les autorisations.");if(!googleReady){if(window.google?.accounts?.id){google.accounts.id.initialize({client_id:GOOGLE_CLIENT_ID,callback:res=>{if(!valid(res.credential)){status("err","Choisis le même compte que celui du portail.");return;}credential=res.credential;sessionStorage.setItem(KEY,credential);$("loginCard").hidden=true;load();}});google.accounts.id.renderButton($("googleButton"),{theme:"outline",size:"large",text:"continue_with"});googleReady=true;}else{const s=document.createElement("script");s.src="https://accounts.google.com/gsi/client";s.onload=authRequired;s.onerror=()=>status("err","Connexion Google indisponible. Actualise la page.");document.head.appendChild(s);}}}
+async function request(view,extra={}){
+  if(!valid(credential)){authRequired();throw Error("Confirmation Google nécessaire.");}
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),30000);
+  try{const response=await fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=UTF-8"},body:JSON.stringify({view,credential,...extra}),credentials:"omit",signal:controller.signal});
+    if(!response.ok)throw Error("Service indisponible.");
+    const r=await response.json();if(r.reauth){authRequired();throw Error("Confirmation Google nécessaire.");}if(!r.ok)throw Error(r.error||"Opération impossible.");return r;
+  }finally{clearTimeout(timer);}
 }
-
-function showStatus(type, message){
-  const box = document.getElementById("statusBox");
-  box.className = "status show " + type;
-  box.textContent = message || "";
+function rank(o){return o.role==="admin"?4:o.adminAmical?3:o.amical?2:o.portail?1:0;}
+function dirty(r){return JSON.stringify(r.before)!==JSON.stringify(r.item);}
+function render(){
+  const prev=$("accessList").querySelector(".matrixScroll");const scrollLeft=prev?.scrollLeft||0,scrollTop=prev?.scrollTop||0;
+  const q=$("search").value.trim().toLowerCase();
+  const shown=rows.map((r,i)=>({r,i})).filter(({r})=>(r.item.nom+" "+r.item.email).toLowerCase().includes(q));
+  $("accessList").innerHTML=shown.length?'<div class="matrixScroll"><table class="matrix"><thead><tr><th>Agent</th><th>Rôle</th>'+RIGHTS.map(([k,l])=>'<th>'+esc(l)+'</th>').join("")+'<th>Actions</th></tr></thead><tbody>'+shown.map(({r,i})=>{
+    const a=r.item, own=r.before.email===currentEmail(),level=["neutre","portail","amical","admin-amical","admin"][rank(a)];
+    return '<tr class="level-'+level+(dirty(r)?" dirty":"")+'"><td><span class="matrixName">'+esc(a.nom||a.email)+'</span><span class="matrixEmail">'+esc(a.email)+'</span></td><td><select class="select" aria-label="Rôle de '+esc(a.nom)+'" onchange="roleChange('+i+',this.value)" '+(own?'disabled data-lock="1"':'')+'><option value="agent" '+(a.role==="agent"?"selected":"")+'>Agent</option><option value="admin" '+(a.role==="admin"?"selected":"")+'>Admin</option></select></td>'+RIGHTS.map(([k,l])=>'<td><button class="rightToggle" aria-label="'+esc(a.nom+" : "+l)+'" aria-pressed="'+(a[k]===1)+'" onclick="toggle('+i+',\''+k+'\')" '+(own&&k==="portail"?'disabled data-lock="1"':'')+'>'+a[k]+'</button></td>').join("")+'<td><div class="matrixActions"><button class="btn2 btnPrimary" onclick="save('+i+')" '+(dirty(r)?"":"disabled data-lock=\"1\"")+'>Enregistrer</button><button class="btn2 btnSecondary" onclick="edit('+i+')">Modifier</button></div></td></tr>';
+  }).join("")+'</tbody></table></div>':'<div class="matrixEmpty">Aucun agent trouvé.</div>';
+  const scroll=$('accessList').querySelector('.matrixScroll');if(scroll){scroll.scrollLeft=scrollLeft;scroll.scrollTop=scrollTop;}
 }
-
-function setButtonSaving(btn, saving, savingText = "Enregistrement..."){
-  if (!btn) return;
-  if (saving) {
-    btn.dataset.originalText = btn.textContent;
-    btn.textContent = savingText;
-    btn.classList.add("saving");
-    btn.disabled = true;
-  } else {
-    btn.textContent = btn.dataset.originalText || btn.textContent;
-    btn.classList.remove("saving");
-    btn.disabled = false;
-  }
-}
-
-function escapeHtml(v){
-  return String(v == null ? "" : v)
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#039;");
-}
-
-function getCurrentEmail(){
-  return (localStorage.getItem(EMAIL_KEY) || "").trim().toLowerCase();
-}
-
-function jsonp(params){
-  return new Promise((resolve, reject) => {
-    const callbackName = "cb_" + Date.now() + "_" + Math.floor(Math.random() * 100000);
-    const script = document.createElement("script");
-    const url = new URL(SCRIPT_URL);
-
-    window[callbackName] = function(data){
-      cleanup();
-      resolve(data);
-    };
-
-    function cleanup(){
-      try { delete window[callbackName]; } catch(e){}
-      if (script.parentNode) script.parentNode.removeChild(script);
-    }
-
-    script.onerror = function(){
-      cleanup();
-      reject(new Error("Erreur de chargement JSONP"));
-    };
-
-    url.searchParams.set("callback", callbackName);
-    url.searchParams.set("_ts", Date.now());
-
-    Object.keys(params || {}).forEach(k => {
-      url.searchParams.set(k, params[k]);
-    });
-
-    script.src = url.toString();
-    document.body.appendChild(script);
-  });
-}
-
-async function checkAdmin(){
-  state.actorEmail = getCurrentEmail();
-
-  if (!state.actorEmail) {
-    showStatus("err", "Aucun email admin détecté.");
-    return false;
-  }
-
-  const r = await jsonp({
-    view: "auth_check",
-    email: state.actorEmail
-  });
-
-  if (!r || !r.ok) {
-    showStatus("err", "Utilisateur non autorisé.");
-    return false;
-  }
-
-  if (String(r.role || "").toLowerCase() !== "admin") {
-    showStatus("err", "Accès refusé : admin uniquement.");
-    return false;
-  }
-
-  return true;
-}
-
-function toggleCollapseById(id){
-  const box = document.getElementById(id);
-  if (!box) return;
-  box.classList.toggle("open");
-}
-
-function toggleCard(id){
-  const box = document.getElementById(id);
-  if (!box) return;
-  box.classList.toggle("open");
-}
-
-function bindSummarySync(card){
-  const summaryPortail = card.querySelector(".summary-portail");
-  const summaryAmical = card.querySelector(".summary-amical");
-  const summaryAdminAmical = card.querySelector(".summary-admin-amical");
-
-  const detailPortail = card.querySelector(".field-portail");
-  const detailAmical = card.querySelector(".field-amical");
-  const detailAdminAmical = card.querySelector(".field-admin-amical");
-
-  if (summaryPortail && detailPortail) {
-    summaryPortail.addEventListener("change", () => {
-      detailPortail.checked = summaryPortail.checked;
-    });
-    detailPortail.addEventListener("change", () => {
-      summaryPortail.checked = detailPortail.checked;
-    });
-  }
-
-  if (summaryAmical && detailAmical) {
-    summaryAmical.addEventListener("change", () => {
-      detailAmical.checked = summaryAmical.checked;
-    });
-    detailAmical.addEventListener("change", () => {
-      summaryAmical.checked = detailAmical.checked;
-    });
-  }
-
-  if (summaryAdminAmical && detailAdminAmical) {
-    summaryAdminAmical.addEventListener("change", () => {
-      detailAdminAmical.checked = summaryAdminAmical.checked;
-    });
-    detailAdminAmical.addEventListener("change", () => {
-      summaryAdminAmical.checked = detailAdminAmical.checked;
-    });
-  }
-}
-
-function getAccessLevel(item){
-  const role = String(item.role || "").toLowerCase();
-  const portail = Number(item.portail || 0) === 1;
-  const amical = Number(item.amical || 0) === 1;
-  const adminAmical = Number(item.adminAmical || 0) === 1;
-
-  if (role === "admin") {
-    return { rank: 4, cls: "level-admin", label: "admin" };
-  }
-  if (portail && amical && adminAmical) {
-    return { rank: 3, cls: "level-admin-amical", label: "admin amical" };
-  }
-  if (portail && amical) {
-    return { rank: 2, cls: "level-amical", label: "amical" };
-  }
-  if (portail) {
-    return { rank: 1, cls: "level-portail", label: "portail" };
-  }
-  return { rank: 0, cls: "level-neutre", label: "neutre" };
-}
-
-function renderList(){
-  const zone = document.getElementById("accessList");
-  const items = Array.isArray(state.items) ? state.items : [];
-
-  if (!items.length) {
-    zone.innerHTML = '<div class="empty">Aucun agent trouvé.</div>';
-    return;
-  }
-
-  let html = "";
-
-  items.forEach((item, index) => {
-    const name = item.nom || item.email || "Sans nom";
-    const role = (item.role || "agent").toLowerCase();
-    const portail = Number(item.portail || 0) === 1;
-    const amical = Number(item.amical || 0) === 1;
-    const adminAmical = Number(item.adminAmical || 0) === 1;
-    const level = getAccessLevel(item);
-
-    html += `
-      <div class="collapsible access-card ${level.cls}" id="accessCard_${index}" data-original-email="${escapeHtml(item.email || "")}">
-        <div class="collapsibleHeader" onclick="toggleCard('accessCard_${index}')">
-          <div class="cardHeaderGrid">
-            <div class="chevron">▶</div>
-
-            <div class="headerMain">
-              <div class="agentName">${escapeHtml(name)}</div>
-
-              <div class="summarySwitches">
-                <label class="miniSwitch" onclick="event.stopPropagation()">
-                  <input class="summary-portail" type="checkbox" ${portail ? "checked" : ""}>
-                  <span>Portail</span>
-                </label>
-
-                <label class="miniSwitch" onclick="event.stopPropagation()">
-                  <input class="summary-amical" type="checkbox" ${amical ? "checked" : ""}>
-                  <span>Amical</span>
-                </label>
-
-                <label class="miniSwitch" onclick="event.stopPropagation()">
-                  <input class="summary-admin-amical" type="checkbox" ${adminAmical ? "checked" : ""}>
-                  <span>Adm. amical</span>
-                </label>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="collapsibleContent">
-          <div class="detailsGrid">
-            <div class="field">
-              <label class="label">Nom</label>
-              <input class="input field-nom" type="text" value="${escapeHtml(item.nom || "")}">
-            </div>
-
-            <div class="field">
-              <label class="label">Adresse mail</label>
-              <input class="input field-email" type="email" value="${escapeHtml(item.email || "")}">
-            </div>
-
-            <div class="field">
-              <label class="label">Rôle</label>
-              <select class="select field-role">
-                <option value="agent" ${role === "agent" ? "selected" : ""}>agent</option>
-                <option value="admin" ${role === "admin" ? "selected" : ""}>admin</option>
-              </select>
-            </div>
-          </div>
-
-          <div class="switchGrid">
-            <div class="switchBox">
-              <label class="switchLabel">
-                <span>Accès Portail</span>
-                <input class="field-portail" type="checkbox" ${portail ? "checked" : ""}>
-              </label>
-            </div>
-
-            <div class="switchBox">
-              <label class="switchLabel">
-                <span>Accès Amical</span>
-                <input class="field-amical" type="checkbox" ${amical ? "checked" : ""}>
-              </label>
-            </div>
-
-            <div class="switchBox">
-              <label class="switchLabel">
-                <span>Accès Admin amical</span>
-                <input class="field-admin-amical" type="checkbox" ${adminAmical ? "checked" : ""}>
-              </label>
-            </div>
-          </div>
-
-          <div class="hint">Tri automatique par niveau d’accès. Les cartes les plus importantes remontent en haut.</div>
-
-          <div class="agentActions">
-            <button class="btn2 btnPrimary" type="button" onclick="saveCard(this)">Enregistrer</button>
-            <button class="btn2 btnDanger" type="button" onclick="deleteCard(this)">Supprimer</button>
-          </div>
-        </div>
-      </div>
-    `;
-  });
-
-  zone.innerHTML = html;
-  document.querySelectorAll(".access-card").forEach(bindSummarySync);
-}
-
-async function loadData(){
-  try{
-    showLoader(true);
-    showStatus("info", "Chargement des accès...");
-
-    const r = await jsonp({
-      view: "acces_list",
-      actorEmail: state.actorEmail
-    });
-
-    if (!r || !r.ok) {
-      showStatus("err", (r && r.error) ? r.error : "Erreur de chargement.");
-      showLoader(false);
-      return;
-    }
-
-    const items = Array.isArray(r.items) ? r.items : [];
-    state.items = items
-      .map(it => ({
-        email: it.email || "",
-        role: (it.role || "agent").toLowerCase(),
-        nom: it.nom || "",
-        portail: Number(it.portail || 0),
-        amical: Number(it.amical || 0),
-        adminAmical: Number(it.adminAmical ?? it.admin_amical ?? 0)
-      }))
-      .sort((a, b) => {
-        const la = getAccessLevel(a);
-        const lb = getAccessLevel(b);
-
-        if (lb.rank !== la.rank) return lb.rank - la.rank;
-
-        const an = (a.nom || a.email || "").toLowerCase();
-        const bn = (b.nom || b.email || "").toLowerCase();
-        return an.localeCompare(bn, "fr", { sensitivity: "base" });
-      });
-
-    renderList();
-    showStatus("ok", "Accès chargés.");
-    showLoader(false);
-
-  }catch(err){
-    showLoader(false);
-    showStatus("err", err?.message || String(err));
-  }
-}
-
-async function saveCard(btn){
-  const card = btn.closest(".access-card");
-  if (!card) return;
-
-  const originalEmail = (card.dataset.originalEmail || "").trim().toLowerCase();
-  const email = (card.querySelector(".field-email")?.value || "").trim().toLowerCase();
-  const nom = (card.querySelector(".field-nom")?.value || "").trim();
-  const role = (card.querySelector(".field-role")?.value || "agent").trim().toLowerCase();
-  const portail = card.querySelector(".field-portail")?.checked ? 1 : 0;
-  const amical = card.querySelector(".field-amical")?.checked ? 1 : 0;
-  const adminAmical = card.querySelector(".field-admin-amical")?.checked ? 1 : 0;
-
-  try{
-    setButtonSaving(btn, true);
-    showStatus("info", "Enregistrement...");
-
-    const r = await jsonp({
-      view: "acces_save",
-      actorEmail: state.actorEmail,
-      originalEmail,
-      email,
-      nom,
-      role,
-      portail,
-      amical,
-      adminAmical
-    });
-
-    if (!r || !r.ok) {
-      showStatus("err", (r && r.error) ? r.error : "Erreur d'enregistrement.");
-      setButtonSaving(btn, false);
-      return;
-    }
-
-    showStatus("ok", "Accès enregistré.");
-    await loadData();
-
-  }catch(err){
-    showStatus("err", err?.message || String(err));
-  } finally {
-    setButtonSaving(btn, false);
-  }
-}
-
-async function deleteCard(btn){
-  const card = btn.closest(".access-card");
-  if (!card) return;
-
-  const email = (card.dataset.originalEmail || "").trim().toLowerCase();
-  if (!email) return;
-
-  try{
-    showStatus("info", "Suppression...");
-
-    const r = await jsonp({
-      view: "acces_delete",
-      actorEmail: state.actorEmail,
-      email
-    });
-
-    if (!r || !r.ok) {
-      showStatus("err", (r && r.error) ? r.error : "Erreur de suppression.");
-      return;
-    }
-
-    showStatus("ok", "Accès supprimé.");
-    await loadData();
-
-  }catch(err){
-    showStatus("err", err?.message || String(err));
-  }
-}
-
-async function createAgent(btn){
-  const nom = (document.getElementById("new_nom")?.value || "").trim();
-  const email = (document.getElementById("new_email")?.value || "").trim().toLowerCase();
-  const role = (document.getElementById("new_role")?.value || "agent").trim().toLowerCase();
-  const portail = document.getElementById("new_portail")?.checked ? 1 : 0;
-  const amical = document.getElementById("new_amical")?.checked ? 1 : 0;
-  const adminAmical = document.getElementById("new_admin_amical")?.checked ? 1 : 0;
-
-  try{
-    setButtonSaving(btn, true, "Création...");
-    showStatus("info", "Création de l’agent...");
-
-    const r = await jsonp({
-      view: "acces_save",
-      actorEmail: state.actorEmail,
-      originalEmail: "",
-      email,
-      nom,
-      role,
-      portail,
-      amical,
-      adminAmical
-    });
-
-    if (!r || !r.ok) {
-      showStatus("err", (r && r.error) ? r.error : "Erreur de création.");
-      setButtonSaving(btn, false);
-      return;
-    }
-
-    document.getElementById("new_nom").value = "";
-    document.getElementById("new_email").value = "";
-    document.getElementById("new_role").value = "agent";
-    document.getElementById("new_portail").checked = true;
-    document.getElementById("new_amical").checked = false;
-    document.getElementById("new_admin_amical").checked = false;
-
-    showStatus("ok", "Agent créé.");
-    await loadData();
-
-  }catch(err){
-    showStatus("err", err?.message || String(err));
-  } finally {
-    setButtonSaving(btn, false, "Créer l’agent");
-  }
-}
-
-(async function init(){
-  const ok = await checkAdmin();
-  if (!ok) return;
-  await loadData();
-})();
-</script>
-</body>
-</html>
+function toggle(i,k){if(busy)return;rows[i].item[k]=1-rows[i].item[k];render();}
+function roleChange(i,v){rows[i].item.role=v;render();}
+async function load(force=false){if(busy)return;if(!force&&rows.some(dirty)&&!confirm("Abandonner les modifications non enregistrées ?"))return;setBusy(true);try{const r=await request("access_matrix_list");rows=r.items.map(a=>({item:{...a},before:{...a}})).sort((a,b)=>rank(b.item)-rank(a.item)||a.item.nom.localeCompare(b.item.nom,"fr"));$("matrixCard").hidden=false;$("loginCard").hidden=true;render();status("ok",rows.length+" agents chargés.");}catch(e){status("err",e.message);}finally{setBusy(false);}}
+async function save(i){if(busy)return;const r=rows[i];setBusy(true);try{const res=await request("access_matrix_save",{originalEmail:r.before.email,before:r.before,item:r.item});r.before={...res.item};r.item={...res.item};render();status("ok","Accès enregistré dans Sheets : "+r.item.nom);}catch(e){status("err",e.message);}finally{setBusy(false);}}
+function edit(i){editing=i;const r=i===null?{email:"",nom:"",role:"agent",portail:1,amical:0,gardes_postees:0,adminAmical:0,formation:0,formateur:0}:rows[i].item;const own=i!==null&&rows[i].before.email===currentEmail();$("editTitle").textContent=i===null?"Ajouter un agent":"Modifier l’agent";$("editNom").value=r.nom;$("editEmail").value=r.email;$("editEmail").disabled=own;$("editRole").value=r.role;$("editRole").disabled=own;$("editRights").innerHTML=RIGHTS.map(([k,l])=>'<div class="switchBox"><label class="switchLabel">'+esc(l)+'<input type="checkbox" id="edit_'+k+'" '+(r[k]===1?"checked":"")+' '+(own&&k==="portail"?"disabled":"")+'></label></div>').join("");$("delete").hidden=i===null||own;$("editor").showModal();}
+async function saveEdit(event){event.preventDefault();if(busy)return;const item={nom:$("editNom").value.trim(),email:$("editEmail").value.trim().toLowerCase(),role:$("editRole").value};RIGHTS.forEach(([k])=>item[k]=$("edit_"+k).checked?1:0);let r=editing===null?null:rows[editing];setBusy(true);$("editSave").disabled=true;try{const res=await request("access_matrix_save",{originalEmail:r?.before.email||"",before:r?.before,item});if(r){r.before={...res.item};r.item={...res.item};}else rows.push({before:{...res.item},item:{...res.item}});$("editor").close();render();status("ok","Accès enregistré dans Sheets.");}catch(e){$("editError").textContent=e.message;}finally{$("editSave").disabled=false;setBusy(false);}}
+async function del(){const r=rows[editing];if(!r||!confirm("Supprimer définitivement l’accès de "+r.item.nom+" ?"))return;setBusy(true);try{await request("access_matrix_delete",{originalEmail:r.before.email,before:r.before});rows.splice(editing,1);$("editor").close();render();status("ok","Agent supprimé.");}catch(e){$("editError").textContent=e.message;}finally{setBusy(false);}}
+$("search").addEventListener("input",render);$("editForm").addEventListener("submit",saveEdit);$("editor").addEventListener("close",()=>{$("editError").textContent="";});window.addEventListener("beforeunload",e=>{if(rows.some(dirty)){e.preventDefault();e.returnValue="";}});
+credential=sessionStorage.getItem(KEY)||"";if(!currentEmail()){status("err","Connecte-toi au portail avant de gérer les accès.");}else if(valid(credential))load(true);else authRequired();
+</script></body></html>
