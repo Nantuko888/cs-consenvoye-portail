@@ -1808,9 +1808,14 @@ document.addEventListener("click", (e) => {
     revisionsScreen.setAttribute('aria-label', 'Choix des révisions');
     revisionsScreen.setAttribute('aria-hidden', 'true');
     revisionsScreen.style.cssText = 'position:fixed;inset:0;z-index:20000;display:none;background:#0b1425;';
-    const revisionsFrame = document.createElement('iframe');
-    revisionsFrame.title = 'Révisions — choix des thèmes';
-    revisionsFrame.style.cssText = 'width:100%;height:100%;border:0;display:block;';
+    const REVISIONS_ROOT = 'revisions.html?v=suap-2';
+    function createRevisionsFrame(){
+      const frame = document.createElement('iframe');
+      frame.title = 'Révisions — choix des thèmes';
+      frame.style.cssText = 'width:100%;height:100%;border:0;display:block;';
+      return frame;
+    }
+    let revisionsFrame = createRevisionsFrame();
     const revisionsPending = document.createElement('div');
     revisionsPending.hidden = true;
     revisionsPending.style.cssText = 'position:absolute;inset:auto 12px max(12px,env(safe-area-inset-bottom)) 12px;max-width:440px;margin:auto;padding:8px 12px;border-radius:12px;background:#172b44;color:white;text-align:center;';
@@ -1826,11 +1831,28 @@ document.addEventListener("click", (e) => {
     let revisionsCheck = null;
     let formateurVisit = null;
     let formateurWarm = null;
+    function resetRevisionsMenu(){
+      // Un nouveau contexte de navigation empêche l'historique Android
+      // de restaurer un ancien écran SUAP/Formateur à l'ouverture suivante.
+      const previous = revisionsFrame;
+      revisionsFrame = createRevisionsFrame();
+      revisionsFrame.inert = Boolean(revisionsCheck);
+      revisionsFrame.src = REVISIONS_ROOT;
+      previous.replaceWith(revisionsFrame);
+    }
     function prepareRevisionsMenu(){
-      if (!revisionsFrame.hasAttribute('src') ||
-          !new URL(revisionsFrame.src).pathname.endsWith('/revisions.html')) {
-        revisionsFrame.src = 'revisions.html?v=suap-2';
+      const root = new URL(REVISIONS_ROOT, location.href);
+      if (!revisionsFrame.hasAttribute('src')) {
+        revisionsFrame.src = REVISIONS_ROOT;
+        return;
       }
+      if (revisionsFrame.src !== root.href) { resetRevisionsMenu(); return; }
+      // L'attribut src peut rester correct alors que l'historique de l'iframe
+      // a restauré en réalité un sous-menu. Vérifier également l'URL active.
+      try {
+        const live = new URL(revisionsFrame.contentWindow.location.href);
+        if (live.href !== 'about:blank' && live.href !== root.href) resetRevisionsMenu();
+      } catch (_) { resetRevisionsMenu(); }
     }
     function setRevisionsPending(pending){
       revisionsFrame.inert = pending;
@@ -1852,13 +1874,13 @@ document.addEventListener("click", (e) => {
       setRevisionsPending(false);
       revisionsScreen.style.display = 'none';
       revisionsScreen.setAttribute('aria-hidden', 'true');
-      if (/^(fiches-formateur|documentation-suap)\.html/.test(revisionsFrame.getAttribute('src')||'')) {
-        revisionsFrame.src = 'revisions.html?v=suap-2';
-      }
-      // Conserver l'iframe et la session RTN. Ne jamais recharger le portail.
+      if(wasVisible)resetRevisionsMenu();
+      // Ne pas remonter dans l'historique commun du portail et des iframes :
+      // history.back() pourrait ressusciter une ancienne page de révisions.
+      // Les sessions Google/RTN restent conservées dans le portail.
       try{
-        if(wasVisible&&history.state?.revisionsOpen)history.back();
-        else if(location.hash==='#revisions')history.replaceState({page:'portal'}, '', location.pathname + '?portal=1');
+        if(history.state?.revisionsOpen || location.hash==='#revisions')
+          history.replaceState({page:'portal'}, '', location.pathname + '?portal=1');
       }catch(_){}
       if(wasVisible)requestAnimationFrame(()=>{
         if(revisionsOpened || revisionsCheck || portal.style.display==='none')return;
@@ -2087,7 +2109,11 @@ document.addEventListener("click", (e) => {
     window.__resumeAnatomieRequest();
     rtnLink.addEventListener('click', openRevisions);
     window.addEventListener('popstate', () => {
-      if (revisionsOpened && (!history.state || !history.state.revisionsOpen)) closeRevisions();
+      if ((revisionsOpened || revisionsCheck) && (!history.state || !history.state.revisionsOpen)) closeRevisions();
+      else if (!revisionsOpened && !revisionsCheck && (history.state?.revisionsOpen || location.hash==='#revisions')) {
+        // Une ancienne entrée d'historique ne doit pas rouvrir l'iframe fermée.
+        try { history.replaceState({page:'portal'}, '', location.pathname + '?portal=1'); } catch (_) {}
+      }
     });
     document.getElementById('logoutBtnPortal')?.addEventListener('click', closeRevisions);
 
