@@ -1829,7 +1829,7 @@ document.addEventListener("click", (e) => {
     function prepareRevisionsMenu(){
       if (!revisionsFrame.hasAttribute('src') ||
           !new URL(revisionsFrame.src).pathname.endsWith('/revisions.html')) {
-        revisionsFrame.src = 'revisions.html?v=suap-1';
+        revisionsFrame.src = 'revisions.html?v=suap-2';
       }
     }
     function setRevisionsPending(pending){
@@ -1853,7 +1853,7 @@ document.addEventListener("click", (e) => {
       revisionsScreen.style.display = 'none';
       revisionsScreen.setAttribute('aria-hidden', 'true');
       if (/^(fiches-formateur|documentation-suap)\.html/.test(revisionsFrame.getAttribute('src')||'')) {
-        revisionsFrame.src = 'revisions.html?v=suap-1';
+        revisionsFrame.src = 'revisions.html?v=suap-2';
       }
       // Conserver l'iframe et la session RTN. Ne jamais recharger le portail.
       try{
@@ -1917,7 +1917,7 @@ document.addEventListener("click", (e) => {
     };
     window.__returnRtnToSecourisme = () => {
       if (!revisionsOpened) return;
-      const menuUrl = new URL('revisions.html?v=suap-1#secourisme',location.href);
+      const menuUrl = new URL('revisions.html?v=suap-2#secourisme',location.href);
       if (revisionsFrame.src !== menuUrl.href) revisionsFrame.src = menuUrl.href;
     };
     function getFormateurVisit(frameWindow) {
@@ -1984,16 +1984,30 @@ document.addEventListener("click", (e) => {
           !portalValidatedEmail) return;
       revisionsFrame.src = 'fiches-formateur.html?v=30';
     };
+    window.__prepareSuap = (frameWindow, session) => {
+      const visit = getFormateurVisit(frameWindow);
+      if (!visit || visit.session !== session) return;
+      visit.suap ||= ffFormationBridge('suap_list',{session}).then(
+        data => formateurVisit === visit && Array.isArray(data?.documents) ? data : null, () => null
+      );
+    };
+    window.__takeSuap = frameWindow => {
+      const visit = getFormateurVisit(frameWindow);
+      if (!visit) return null;
+      const result = {session:visit.session,documents:visit.suap};
+      visit.suap = null;
+      return result;
+    };
     window.__openSuapFromRevisions = async frameWindow => {
       if (!revisionsOpened || frameWindow !== revisionsFrame.contentWindow || !portalValidatedEmail) return;
       const state = await window.__checkFormateurFromRevisions(frameWindow);
-      if (state.session && revisionsOpened && frameWindow === revisionsFrame.contentWindow) revisionsFrame.src = 'documentation-suap.html?v=1';
+      if (state.session && revisionsOpened && frameWindow === revisionsFrame.contentWindow) { window.__prepareSuap(frameWindow,state.session); revisionsFrame.src = 'documentation-suap.html?v=2'; }
     };
     window.__returnFormateurToRevisions = (frameWindow, session, summaries) => {
       if (!revisionsOpened || frameWindow !== revisionsFrame.contentWindow) return false;
       const visit = getFormateurVisit(frameWindow);
       if (visit?.session === session && Array.isArray(summaries)) visit.summaries = Promise.resolve(summaries);
-      revisionsFrame.src = 'revisions.html?v=suap-1#resources';
+      revisionsFrame.src = 'revisions.html?v=suap-2#resources';
       return true;
     };
     function showAnatomie() {
