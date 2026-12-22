@@ -77,17 +77,33 @@ function sendSync(payload){return new Promise((resolve,reject)=>{const req=token
 function notifyFlushed(){if(flushRequested&&!syncBusy&&!state.pending.length&&!state.lastPending){flushRequested=false;window.parent.postMessage({type:"rtn:reading:flushed"},location.origin)}}
 async function sync(){if(!accountScope||syncBusy)return;if(!navigator.onLine){syncError="hors ligne";statusText();return;}clearTimeout(syncTimer);syncBusy=true;syncError="";statusText();
   const batch=state.pending.slice(0,200),sent=new Set(batch.map(x=>x.uid)),lastSent=state.lastPending&&state.last?copy(state.last):null;
-  try{const response=await sendSync({changes:batch,last:lastSent});if(!response||!response.records||typeof response.records!=="object")throw Error("Réponse incorrecte");
+  try{const response=await sendSync({changes:batch,last:lastSent});if(!response||!response.records||typeof response.records!=="object"||Array.isArray(response.records))throw Error("Réponse incorrecte");
+    const localRecords=copy(state.records),localLast=state.last,currentLastPending=state.lastPending&&(!lastSent||JSON.stringify(localLast)!==JSON.stringify(lastSent));
+    // Keep an account-scoped recovery snapshot before accepting a remote change.
+    const remoteRecords={};for(const f of items)if(response.records[f.id])remoteRecords[f.id]=sanitizeRecord(f,response.records[f.id]);
     state.pending=state.pending.filter(c=>!sent.has(c.uid));
-    const localLast=state.last,currentLastPending=state.lastPending&&(!lastSent||JSON.stringify(localLast)!==JSON.stringify(lastSent));
-    state.records={};for(const f of items)if(response.records[f.id])state.records[f.id]=sanitizeRecord(f,response.records[f.id]);
+    state.records=remoteRecords;
     state.pending.forEach(replay);
-    state.last=currentLastPending?localLast:validLast(response.last);state.lastPending=currentLastPending;
-    syncOK=true;syncRetry=0;
+    // A missing or older acknowledgement must never erase progress. Merge only
+    // within the same reset generation; an explicit newer reset stays authoritative.
+    let restored=false,resetConflict=false;
+    for(const f of items){
+      const local=localRecords[f.id];if(!local||!(local.status||local.seen.length||local.resetToken))continue;
+      const remote=state.records[f.id];
+      if(remote&&local.resetToken!==remote.resetToken){resetConflict=true;continue;}
+      const merged=remote?{status:Math.max(remote.status,local.status),seen:[...new Set([...remote.seen,...local.seen])],readAt:remote.readAt||local.readAt,acqAt:remote.acqAt||local.acqAt,resetToken:remote.resetToken}:local;
+      const changed=!remote||merged.status!==remote.status||merged.seen.length!==remote.seen.length||merged.readAt!==remote.readAt||merged.acqAt!==remote.acqAt;
+      if(changed){state.records[f.id]=merged;enqueue(f,!remote&&!!local.resetToken,"");restored=true;}
+    }
+    const serverLast=validLast(response.last);
+    const keepLast=!!localLast&&(currentLastPending||!serverLast||localLast.at>serverLast.at);
+    state.last=keepLast?localLast:serverLast;state.lastPending=keepLast;
+    if(resetConflict){try{localStorage.setItem(KEY+":before-remote-reset",JSON.stringify({records:localRecords,last:localLast,at:Date.now()}));}catch(e){storageOK=false;}}
+    syncOK=true;syncRetry=restored||(keepLast&&!currentLastPending)?Math.min(syncRetry+1,5):0;
     if(response.conflicts)flash("Une fiche a été réinitialisée sur un autre appareil. Progression actualisée.");
     if(current)updateReader();else renderHome();
   }catch(e){syncError=e.message||"Erreur";syncRetry=Math.min(syncRetry+1,5);}
-  finally{syncBusy=false;persist();notifyFlushed();if(state.pending.length||state.lastPending||!syncOK){clearTimeout(syncTimer);syncTimer=setTimeout(sync,syncError?Math.min(60000,3000*2**syncRetry):0);}}
+  finally{syncBusy=false;persist();notifyFlushed();if(state.pending.length||state.lastPending||!syncOK){clearTimeout(syncTimer);syncTimer=setTimeout(sync,syncError||syncRetry?Math.min(60000,3000*2**syncRetry):0);}}
 }
 window.addEventListener("online",()=>{clearTimeout(syncTimer);sync()});
 window.addEventListener("focus",()=>{if(accountScope)sync()});
