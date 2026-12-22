@@ -713,6 +713,39 @@ const RTN_TOKEN_KEY = "cs_rtn_google_credential_v1";
 // E-mail dont les droits ont réellement été contrôlés dans Google Sheets
 // au cours de cette navigation. L'email mémorisé seul ne suffit jamais.
 let portalValidatedEmail = '';
+const REVISION_ACCESS_TTL = 60000;
+let revisionAccessMemo = null, revisionAccessFlight = null;
+function rememberRevisionAccess(email, response){
+  if(email !== portalValidatedEmail)return;
+  revisionAccessMemo=response?.ok===true && typeof response.formation==='boolean'
+    ? {email,allowed:response.formation,at:Date.now()} : null;
+}
+function recentRevisionAccess(email){
+  const m=revisionAccessMemo;
+  return m?.email===email && email===portalValidatedEmail && Date.now()-m.at < (m.allowed?REVISION_ACCESS_TTL:10000) ? m : null;
+}
+function fetchRevisionAccess(email){
+  if(!email||email!==portalValidatedEmail)return Promise.resolve(null);
+  if(revisionAccessFlight?.email===email)return revisionAccessFlight.promise;
+  const flight={email,promise:null};
+  revisionAccessFlight=flight;
+  flight.promise=authCheck(email).then(result=>{
+    if(revisionAccessFlight!==flight||portalValidatedEmail!==email)return null;
+    const allowed=result?.ok===true&&result.formation===true;
+    rememberRevisionAccess(email,{ok:true,formation:allowed});
+    setFormationAccess_(allowed);
+    if(!allowed)window.__revisionAccessRevoked?.(email);
+    return {ok:true,formation:allowed};
+  }).finally(()=>{if(revisionAccessFlight===flight)revisionAccessFlight=null});
+  return flight.promise;
+}
+function warmRevisionAccess(){
+  const email=portalValidatedEmail;
+  if(!email)return;
+  const m=recentRevisionAccess(email);
+  if(m&&Date.now()-m.at<20000)return;
+  fetchRevisionAccess(email).catch(()=>{});
+}
 let anatomieRequested = new URLSearchParams(location.search).get('module') === 'anatomie';
 
 /* DOM */
@@ -771,6 +804,7 @@ function setFormationAccess_(allowed){
 
 function showLogin(){
   portalValidatedEmail = '';
+  revisionAccessMemo = null; revisionAccessFlight = null;
   window.__resetWarmFormateur?.();
   document.body.classList.remove("mode-portal");
   document.body.classList.add("mode-login");
@@ -915,6 +949,7 @@ async function checkAndShow_(email){
       localStorage.setItem("cs_role_v1", String(res.role || "").trim().toLowerCase());
       setFormationAccess_(res.formation);
       portalValidatedEmail = email.trim().toLowerCase();
+      rememberRevisionAccess(portalValidatedEmail,res);
       window.__warmFormateur?.();
 
       hideChecking();
@@ -989,6 +1024,7 @@ async function handleCredentialResponse(response){
         localStorage.setItem("cs_role_v1", String(res.role || "").trim().toLowerCase());
         setFormationAccess_(res.formation);
         portalValidatedEmail = saved;
+        rememberRevisionAccess(portalValidatedEmail,res);
         const amicaleCredential=sessionStorage.getItem(RTN_TOKEN_KEY);
         if(amicaleCredential)window.CSAmicaleSession?.warm(API,amicaleCredential,saved);
         window.__warmFormateur?.();
@@ -1808,7 +1844,7 @@ document.addEventListener("click", (e) => {
     revisionsScreen.setAttribute('aria-label', 'Choix des révisions');
     revisionsScreen.setAttribute('aria-hidden', 'true');
     revisionsScreen.style.cssText = 'position:fixed;inset:0;z-index:20000;display:none;background:#0b1425;';
-    const REVISIONS_ROOT = 'revisions.html?v=suap-2';
+    const REVISIONS_ROOT = 'revisions.html?v=menu-3';
     function createRevisionsFrame(){
       const frame = document.createElement('iframe');
       frame.title = 'Révisions — choix des thèmes';
@@ -1818,13 +1854,14 @@ document.addEventListener("click", (e) => {
     let revisionsFrame = createRevisionsFrame();
     const revisionsPending = document.createElement('div');
     revisionsPending.hidden = true;
-    revisionsPending.style.cssText = 'position:absolute;inset:auto 12px max(12px,env(safe-area-inset-bottom)) 12px;max-width:440px;margin:auto;padding:8px 12px;border-radius:12px;background:#172b44;color:white;text-align:center;';
+    revisionsPending.style.cssText = 'position:absolute;inset:auto 16px max(16px,env(safe-area-inset-bottom)) 16px;max-width:390px;margin:auto;padding:10px 12px;border:1px solid #456780;border-radius:14px;background:#10243a;color:white;text-align:center;box-shadow:0 8px 30px #0005;font:600 13px system-ui;';
     const revisionsStatus = document.createElement('span');
     revisionsStatus.setAttribute('role','status');
     revisionsStatus.textContent = 'Vérification de l’accès… ';
     const revisionsCancel = document.createElement('button');
     revisionsCancel.type = 'button';
-    revisionsCancel.textContent = 'Retour au portail';
+    revisionsCancel.textContent = 'Annuler';
+    revisionsCancel.style.cssText='font:inherit;margin-left:8px;padding:7px 12px;border:1px solid #587b99;border-radius:9px;background:#173650;color:white;cursor:pointer';
     revisionsCancel.onclick = closeRevisions;
     revisionsPending.append(revisionsStatus,revisionsCancel);
     revisionsScreen.append(revisionsFrame,revisionsPending);
@@ -1841,6 +1878,7 @@ document.addEventListener("click", (e) => {
       previous.replaceWith(revisionsFrame);
     }
     function prepareRevisionsMenu(){
+      warmRevisionAccess();
       const root = new URL(REVISIONS_ROOT, location.href);
       if (!revisionsFrame.hasAttribute('src')) {
         revisionsFrame.src = REVISIONS_ROOT;
@@ -1896,6 +1934,11 @@ document.addEventListener("click", (e) => {
     });
     // Retour direct du menu Révisions : ne jamais recharger index.html dans l'iframe.
     window.__closeRevisionsFromMenu=function(){closeRevisions();return true;};
+    window.__revisionAccessRevoked=email=>{
+      if(email===portalValidatedEmail&&revisionsOpened&&!revisionsCheck){
+        window.__resetWarmFormateur();closeRevisions();showDenied();
+      }
+    };
     window.__canOpenRevisionAnatomie = frameWindow =>
       revisionsOpened && frameWindow === revisionsFrame.contentWindow &&
       Boolean(portalValidatedEmail) && sessionStorage.getItem('cs_formation_v1') === '1';
@@ -1939,7 +1982,7 @@ document.addEventListener("click", (e) => {
     };
     window.__returnRtnToSecourisme = () => {
       if (!revisionsOpened) return;
-      const menuUrl = new URL('revisions.html?v=suap-2#secourisme',location.href);
+      const menuUrl = new URL('revisions.html?v=menu-3#secourisme',location.href);
       if (revisionsFrame.src !== menuUrl.href) revisionsFrame.src = menuUrl.href;
     };
     function getFormateurVisit(frameWindow) {
@@ -2029,7 +2072,7 @@ document.addEventListener("click", (e) => {
       if (!revisionsOpened || frameWindow !== revisionsFrame.contentWindow) return false;
       const visit = getFormateurVisit(frameWindow);
       if (visit?.session === session && Array.isArray(summaries)) visit.summaries = Promise.resolve(summaries);
-      revisionsFrame.src = 'revisions.html?v=suap-2#resources';
+      revisionsFrame.src = 'revisions.html?v=menu-3#resources';
       return true;
     };
     function showAnatomie() {
@@ -2047,16 +2090,17 @@ document.addEventListener("click", (e) => {
       if(e)e.preventDefault();
       const email=portalValidatedEmail;
       if(portal.style.display==='none'||revisionsOpened||revisionsCheck||!email)return;
+      const cached=recentRevisionAccess(email);
       const check={};
       revisionsCheck=check;
-      setRevisionsPending(true);
+      setRevisionsPending(!cached);
       if(destination==='menu'){
         prepareRevisionsMenu();
         revisionsScreen.style.display='block';
         revisionsScreen.setAttribute('aria-hidden','false');
       }
       try{
-        const access=await authCheck(email);
+        const access=cached ? {ok:true,formation:cached.allowed} : await fetchRevisionAccess(email);
         if(revisionsCheck!==check)return;
         if(portalValidatedEmail!==email||portal.style.display==='none'){
           closeRevisions();
@@ -2075,6 +2119,7 @@ document.addEventListener("click", (e) => {
         if(destination==='anatomie')showAnatomie();
         else revisionsFrame.contentWindow?.postMessage({type:'formateur:portal-ready'},location.origin);
         history.pushState({revisionsOpen:true},'','#revisions');
+        if(cached)warmRevisionAccess();
       }catch{
         if(revisionsCheck!==check)return;
         closeRevisions();
