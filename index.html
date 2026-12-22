@@ -625,6 +625,7 @@ body.mode-portal #portal > .grid { margin-bottom: 29px; }
   window.visualViewport?.addEventListener("resize",()=>refit(),{passive:true});
 })();
 </script>
+<script src="portal-navigation.js?v=1"></script>
 </head>
 
 <body class="mode-login">
@@ -781,7 +782,7 @@ function showLogin(){
 
 /* Refresh sûr */
 function refreshPage(){
-  window.location.href = window.location.pathname + "?r=" + Date.now();
+  window.location.replace(window.location.pathname + "?r=" + Date.now());
 }
 
 /* JWT email */
@@ -1112,7 +1113,7 @@ document.addEventListener("click", (e) => {
   e.preventDefault();
 
   if(isAdminLocal()){
-    location.href = ADMIN_URL;
+    PortalNav.open(ADMIN_URL);
   }else{
     showDenied();
   }
@@ -1855,7 +1856,10 @@ document.addEventListener("click", (e) => {
         revisionsFrame.src = 'revisions.html?v=interface-13';
       }
       // Conserver l'iframe et la session RTN. Ne jamais recharger le portail.
-      try{history.replaceState({page:'portal'}, '', location.pathname + '?portal=1');}catch(_){}
+      try{
+        if(wasVisible&&history.state?.revisionsOpen)history.back();
+        else if(location.hash==='#revisions')history.replaceState({page:'portal'}, '', location.pathname + '?portal=1');
+      }catch(_){}
       if(wasVisible)requestAnimationFrame(()=>{
         if(revisionsOpened || revisionsCheck || portal.style.display==='none')return;
         if(restoreFocus)rtnLink.focus({preventScroll:true});
@@ -1988,6 +1992,14 @@ document.addEventListener("click", (e) => {
       return true;
     };
     function showAnatomie() {
+      // Depuis Secourisme, conserver la vraie entrée de retour dans l'iframe.
+      try{
+        const frameWindow=revisionsFrame.contentWindow;
+        if(new URL(frameWindow.location.href).pathname.endsWith('/revisions.html')&&frameWindow.PortalNav){
+          frameWindow.PortalNav.open('anatomie.html?v=24');
+          return;
+        }
+      }catch(_){}
       revisionsFrame.src = 'anatomie.html?v=24';
     }
     async function openRevisions(e, destination = 'menu') {

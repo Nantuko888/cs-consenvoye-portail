@@ -38,6 +38,7 @@
     .imageViewer{position:fixed;inset:0;z-index:400;display:none;flex-direction:column;background:rgba(0,0,0,.96);padding:calc(env(safe-area-inset-top) + 12px) 12px calc(env(safe-area-inset-bottom) + 12px)}
     .imageViewer.show{display:flex}.imageViewerTop{display:flex;justify-content:flex-end;margin-bottom:10px}.imageViewerClose{border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.10);color:#fff;border-radius:14px;padding:10px 16px;font:900 16px system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}.imageViewerBody{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}.imageViewerImg{display:block;max-width:100%;max-height:100%;object-fit:contain;border-radius:12px}.evAttachmentBtn{width:100%;padding:0;border:0;cursor:pointer;color:inherit}
   </style>
+<script src="portal-navigation.js?v=1"></script>
 </head>
 <body>
 <div class="bg"></div>
@@ -1451,7 +1452,7 @@ function updateYearDisplay_(){
 }
 
 $("btnBack").onclick=
-  ()=>location.href=BACK_URL;
+  ()=>PortalNav.back(BACK_URL);
 
 $("btnPrev").onclick=
   ()=>{

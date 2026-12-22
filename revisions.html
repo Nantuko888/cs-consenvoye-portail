@@ -121,6 +121,7 @@ html,body{height:auto;min-height:100%;overflow:auto;background:#061426}
 }
 
 </style>
+<script src="portal-navigation.js?v=1"></script>
 </head>
 <body>
 <div class="shell">
@@ -279,7 +280,7 @@ html,body{height:auto;min-height:100%;overflow:auto;background:#061426}
     return;
   }
   if(b.dataset.module==='tableaux'){
-    window.location.href='tableaux-rtn.html?v=interface-1';
+    PortalNav.open('tableaux-rtn.html?v=interface-1');
     return;
   }
   const m=messages[b.dataset.module];if(!m)return;
@@ -302,7 +303,7 @@ html,body{height:auto;min-height:100%;overflow:auto;background:#061426}
     window.parent.postMessage({type:'revisions:close-menu'},window.location.origin);
     return;
   }
-  if(portalSource)window.location.href='index.html';else quitRevisions();
+  if(portalSource)PortalNav.back('index.html');else quitRevisions();
  });
 })();
 </script>

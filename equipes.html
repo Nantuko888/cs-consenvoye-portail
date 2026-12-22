@@ -392,6 +392,7 @@
   }
 </style>
 
+<script src="portal-navigation.js?v=1"></script>
 </head>
 
 <body>
@@ -464,7 +465,7 @@
   const $panelRows = document.getElementById("panelRows");
   const $panelEmpty = document.getElementById("panelEmpty");
 
-  document.getElementById("btnBack").addEventListener("click", () => location.href = BACK_URL);
+  document.getElementById("btnBack").addEventListener("click", () => PortalNav.back(BACK_URL));
   document.getElementById("btnClose").addEventListener("click", closeOverlay);
   $overlay.addEventListener("click", (e) => { if(e.target === $overlay) closeOverlay(); });
 
