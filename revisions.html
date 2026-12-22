@@ -189,7 +189,7 @@ html,body{height:auto;min-height:100%;overflow:auto;background:#061426}
    if(!ffPortalAccount()) return;
    const state=await (window.parent.__checkFormateurFromRevisions?.(window) || ffCheckFormateur());
    if(request===permissionRequest&&(!domains.hidden||!resources.hidden)){
-    if(state.session) window.parent.__prepareFormateur?.(window,state.session);
+    if(state.session) {window.parent.__prepareFormateur?.(window,state.session);if(!resources.hidden)window.parent.__prepareSuap?.(window,state.session);}
     setTrainerControls({allowed:Boolean(state.session),renew:state.needsGoogle});
    }
   }catch(_){
