@@ -1481,7 +1481,7 @@ $('tileChapters').onclick = () => view('chaptersView');
 let readingOverlay=null, readingGeneration=0;
 function closeReading_(){
   readingGeneration++;
-  if(readingOverlay){readingOverlay.remove();readingOverlay=null;}
+  if(readingOverlay){readingOverlay.readingCleanup?.();readingOverlay.remove();readingOverlay=null;}
 }
 async function openReading_(){
   if(!rtnServerReady||!rtnSession){alert('Synchronisation en cours. Réessaie après la vérification de ton accès.');return;}
@@ -1497,8 +1497,28 @@ async function openReading_(){
     const back=document.createElement('button');back.type='button';back.className='btn rtn-standard-control rtn-return-control';back.textContent='← Retour RTN';back.onclick=closeReading_;
     const title=document.createElement('span');title.textContent='Parcours de lecture';title.style.cssText='font-size:12px;font-weight:750;color:#c9d8e8';
     bar.append(back,title);
-    const frame=document.createElement('iframe');frame.title='Mon parcours de lecture RTN';frame.name='rtn-reading-'+scope;frame.src=new URL('parcours-rtn-test.html?v=integration-1',location.href).href;
+    const frame=document.createElement('iframe');frame.title='Mon parcours de lecture RTN';frame.name='rtn-reading-'+scope;frame.src=new URL('parcours-rtn-test.html?v=sync-1',location.href).href;
     layer.append(bar,frame);readingOverlay=layer;document.body.append(layer);
+    let closing=false;
+    back.onclick=()=>{
+      if(closing)return;closing=true;back.disabled=true;back.textContent='Enregistrement…';
+      frame.contentWindow.postMessage({type:'rtn:reading:flush'},location.origin);
+      setTimeout(()=>{if(readingOverlay===layer)closeReading_();},7000);
+    };
+    async function readingMessage(ev){
+      if(ev.origin!==location.origin||ev.source!==frame.contentWindow||readingOverlay!==layer||!rtnServerReady||rtnSession!==session||account!==rtnReadingAccount)return;
+      const msg=ev.data;
+      if(msg?.type==='rtn:reading:flushed'){if(closing)closeReading_();return;}
+      if(msg?.type!=='rtn:reading:sync'||typeof msg.id!=='string'||!/^[a-f0-9]{32}$/.test(msg.id))return;
+      try{
+        const payload=JSON.stringify(msg.payload||{});
+        if(payload.length>100000)throw Error('Progression trop volumineuse');
+        const result=await formationBridge('reading_sync',{session,payload});
+        if(readingOverlay===layer&&rtnSession===session)frame.contentWindow.postMessage({type:'rtn:reading:response',id:msg.id,ok:true,data:result},location.origin);
+      }catch(e){if(readingOverlay===layer)frame.contentWindow.postMessage({type:'rtn:reading:response',id:msg.id,ok:false,error:String(e.message||e)},location.origin);}
+    }
+    window.addEventListener('message',readingMessage);
+    layer.readingCleanup=()=>window.removeEventListener('message',readingMessage);
   }catch(e){alert('Impossible d’ouvrir le parcours de lecture. Réessaie.');}
 }
 $('tileReading').onclick=openReading_;
