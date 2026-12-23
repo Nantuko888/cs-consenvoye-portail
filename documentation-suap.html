@@ -41,6 +41,10 @@ header img{border-radius:8px}#back{box-shadow:0 4px 12px #0003}
 'use strict';
 const categories=[["FACD","Fiche apport de connaissances départementale","0% 0%"],["FPD","Fiche procédure départementale","50% 0%"],["FTD","Fiche technique départementale","100% 0%"],["FTE","Fiche technique","0% 100%"],["NI","Notes d’information","50% 100%"]];
 const $=id=>document.getElementById(id);
+const SUAP_DIRECT_PDFS={"1bT6w47fcgRj29Vb3OnzpVINKK34wn6VC":{"revision":1761553818000,"size":12839308,"parts":[{"url":"suap-pdfs/fiche-01.part-0","length":6500000},{"url":"suap-pdfs/fiche-01.part-1","length":6339308}]},"1eV20-rWHDv3ArrANGO05kVskaYDUXLaC":{"revision":1710850508000,"size":9209834,"url":"suap-pdfs/fiche-02.pdf"},"10g_hRIgkKZyk40WVXgf4uukHqERpysv8":{"revision":1708335566000,"size":11865275,"url":"suap-pdfs/fiche-03.pdf"},"1iN8J_v58uQZJL0xdenRT6JgWj8Ai-0xr":{"revision":1645772950000,"size":1417222,"url":"suap-pdfs/fiche-04.pdf"},"1bTcjB3KOA8BvHq7UR1neO1Wohc_86YY3":{"revision":1640243846000,"size":1638233,"url":"suap-pdfs/fiche-05.pdf"},"1b1Hj57j9AdcU_rnDWO3rJzzX7hWacmET":{"revision":1640243784000,"size":5427124,"url":"suap-pdfs/fiche-06.pdf"},"1n8gsi0X2svztQHs0uNXFoaO-BfGUDS40":{"revision":1640243708000,"size":6979981,"url":"suap-pdfs/fiche-07.pdf"},"1MdnEICuEpXVH_yyu29-B_N5mUutoiWgJ":{"revision":1640243624000,"size":4032257,"url":"suap-pdfs/fiche-08.pdf"},"1zysvLb2UdI9ujwxCHNM84zq5eV7nA5Og":{"revision":1557402810000,"size":2446476,"url":"suap-pdfs/fiche-09.pdf"},"1i5wEBkc-PUdxke9wdAQZFSzSreR8Fvf-":{"revision":1557402724000,"size":4389545,"url":"suap-pdfs/fiche-10.pdf"},"1eSR5W8K9xjGkFOo-TG3JReID4lUvOldD":{"revision":1557402660000,"size":2530376,"url":"suap-pdfs/fiche-11.pdf"},"1PAseT9lNsQ7HUPdcMc9cAl18dluESAaP":{"revision":1557150320000,"size":1285234,"url":"suap-pdfs/fiche-12.pdf"},"15gnfWkqGr_mvoVFQCoMRICwgBGschHiO":{"revision":1557150250000,"size":1780230,"url":"suap-pdfs/fiche-13.pdf"},"19qZ98D-ZPLxGmAl15m-yrkyTHEXeOr2n":{"revision":1557150184000,"size":1796623,"url":"suap-pdfs/fiche-14.pdf"},"1k_gZH55sETFHqoX3HzoQHRDdcYqPFxaW":{"revision":1510924206000,"size":1285372,"url":"suap-pdfs/fiche-15.pdf"},"18LMZE0k1CAiwlyPLd7KeyTY-KkG3GNM5":{"revision":1510924206000,"size":1284859,"url":"suap-pdfs/fiche-16.pdf"},"1dqokIZgeVWAaTXjdecKR5lcCj0KXwTUK":{"revision":1506529334000,"size":1779450,"url":"suap-pdfs/fiche-17.pdf"},"1yXbVyce20aAgB7ycPT5mUw1SJ4FtpDyM":{"revision":1474298184000,"size":1284761,"url":"suap-pdfs/fiche-18.pdf"},"1TGFkVZWPZn1dnnv_0xmD2_GAsof3oE0Z":{"revision":1470378146000,"size":633467,"url":"suap-pdfs/fiche-19.pdf"}};
+function directReference(d){const ref=SUAP_DIRECT_PDFS[d.id];return ref&&Number(d.revision)===ref.revision&&Number(d.size)===ref.size?ref:null;}
+function directPdf(d){const ref=directReference(d);return ref?.url?new URL(ref.url,location.href).href:'';}
+async function directParts(d){const ref=directReference(d);if(!ref?.parts)throw Error('Document indisponible');const blocks=await Promise.all(ref.parts.map(async part=>{const r=await fetch(new URL(part.url,location.href));if(!r.ok)throw Error('Document indisponible');const b=new Uint8Array(await r.arrayBuffer());if(b.length!==part.length)throw Error('Document incomplet');return b}));const bytes=new Uint8Array(ref.size);let offset=0;for(const b of blocks){bytes.set(b,offset);offset+=b.length}if(offset!==bytes.length||String.fromCharCode(...bytes.slice(0,5))!=='%PDF-')throw Error('Document invalide');return bytes;}
 let session='',docs=[],adminAllowed=false,adminMode=false,category='',editing=null,loading=false,ready=false,page=0,pageSize=5;
 function el(tag,cls,txt){const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n}
 function button(txt,fn,cls){const b=el('button',cls,txt);b.type='button';b.onclick=fn;return b}
@@ -56,9 +60,9 @@ function render(){
  const list=el('div','list'),items=docs.filter(d=>d.category===category);root.append(list);
  if(!ready){list.append(el('p','muted',loading?'Chargement des fiches…':'Liste indisponible.'));return}
  if(!items.length){list.append(el('p','muted','Aucun document disponible.'));return}
- if(items.length===1){const d=items[0],size=Number(d.size);if(Number.isSafeInteger(size)&&size>0&&size<=3*PDF_CHUNK){for(let offset=0;offset<size;offset+=PDF_CHUNK)readChunk(d,offset).catch(()=>{})}}
+ if(items.length===1){const d=items[0],size=Number(d.size);if(!directReference(d)&&Number.isSafeInteger(size)&&size>0&&size<=3*PDF_CHUNK)readChunk(d,0).catch(()=>{})}
  const total=Math.ceil(items.length/pageSize);page=Math.min(page,total-1);
- for(const d of items.slice(page*pageSize,(page+1)*pageSize)){const row=el('div','doc-row');const b=button('',()=>openPdf(d),'banner');b.title=d.title;b.addEventListener('pointerdown',()=>{if(Number(d.size)>0)readChunk(d,0).catch(()=>{})},{passive:true});const label=el('span','doc-label');if(d.number)label.append(el('small','',d.number));label.append(el('strong','',d.title));b.append(label,el('span','chevron','›'));row.append(b);if(adminMode){const actions=el('div','admin-actions');actions.append(button('Modifier',()=>openEditor(d)),button('Archiver',()=>archive(d)));row.append(actions)}list.append(row)}
+ for(const d of items.slice(page*pageSize,(page+1)*pageSize)){const row=el('div','doc-row');const b=button('',()=>openPdf(d),'banner');b.title=d.title;b.addEventListener('pointerdown',()=>{if(!directReference(d)&&Number(d.size)>0)readChunk(d,0).catch(()=>{})},{passive:true});const label=el('span','doc-label');if(d.number)label.append(el('small','',d.number));label.append(el('strong','',d.title));b.append(label,el('span','chevron','›'));row.append(b);if(adminMode){const actions=el('div','admin-actions');actions.append(button('Modifier',()=>openEditor(d)),button('Archiver',()=>archive(d)));row.append(actions)}list.append(row)}
  if(total>1){const pager=el('div','pager');const prev=button('‹',()=>{page--;render()}),next=button('›',()=>{page++;render()});prev.disabled=page===0;next.disabled=page===total-1;prev.setAttribute('aria-label','Page précédente');next.setAttribute('aria-label','Page suivante');pager.append(prev,el('span','', (page+1)+' / '+total),next);root.append(pager)}
 }
 function sizePage(){const h=$('view').clientHeight;const next=Math.max(1,Math.min(8,Math.floor((h-84-(adminMode?38:0))/71)));if(next!==pageSize){pageSize=next;page=0;if(category)render()}}
@@ -221,13 +225,14 @@ async function openPdf(d){
  try{
    const size=Number(d.size);if(!Number.isSafeInteger(size)||size<=0||size>100*1024*1024)throw Error('Taille de PDF non prise en charge.');
    const engine=warmPdfEngine();
-   const small=size<=3*PDF_CHUNK;
-   const first=small?readPdfRange(d,0,size,epoch):readChunk(d,0);
-   if(!small){const tail=Math.floor((size-1)/PDF_CHUNK)*PDF_CHUNK;readChunk(d,tail).catch(()=>{});readChunk(d,PDF_CHUNK).catch(()=>{})}
+   const direct=directPdf(d),split=Boolean(directReference(d)?.parts),small=size<=3*PDF_CHUNK;
+   const first=direct?Promise.resolve(null):split?directParts(d):small?readPdfRange(d,0,size,epoch):readChunk(d,0);
+   if(!direct&&!split&&!small){const tail=Math.floor((size-1)/PDF_CHUNK)*PDF_CHUNK;readChunk(d,tail).catch(()=>{});readChunk(d,PDF_CHUNK).catch(()=>{})}
    const [{lib,worker},initial]=await Promise.all([engine,first]);if(epoch!==readerEpoch)return;
    const options={worker,isEvalSupported:false,useSystemFonts:true,standardFontDataUrl:new URL('./pdfjs-suap/standard_fonts/',location.href).href,wasmUrl:new URL('./pdfjs-suap/wasm/',location.href).href,iccUrl:new URL('./pdfjs-suap/iccs/',location.href).href,disableAutoFetch:true,disableStream:true,rangeChunkSize:PDF_CHUNK};
    let task;
-   if(small){task=lib.getDocument({...options,data:initial.slice()})}
+   if(direct){task=lib.getDocument({...options,url:direct,disableAutoFetch:false,disableStream:false,rangeChunkSize:65536})}
+   else if(split||small){task=lib.getDocument({...options,data:initial.slice()})}
    else{
      const transport=new lib.PDFDataRangeTransport(size,initial.slice());
      let aborted=false;
@@ -245,9 +250,10 @@ async function openPdf(d){
 }
 $('reader-download').onclick=async()=>{
  const d=readerFile,epoch=readerEpoch;if(!d)return;
+ const direct=directPdf(d);if(direct){const a=document.createElement('a');a.href=direct;a.download=(d.title||'document')+'.pdf';document.body.appendChild(a);a.click();a.remove();return;}
  $('reader-download').disabled=true;$('reader-status').textContent='Préparation du téléchargement…';
  try{
-   const bytes=await readPdfRange(d,0,Number(d.size),epoch);if(epoch!==readerEpoch)return;
+   const bytes=directReference(d)?.parts?await directParts(d):await readPdfRange(d,0,Number(d.size),epoch);if(epoch!==readerEpoch)return;
    const url=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));const a=document.createElement('a');a.href=url;a.download=(d.title||'document')+'.pdf';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);$('reader-status').textContent='';
  }catch(e){readerError(e,epoch)}finally{if(epoch===readerEpoch)$('reader-download').disabled=false}
 };
