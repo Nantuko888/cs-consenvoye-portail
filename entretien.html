@@ -70,6 +70,7 @@ label.field{display:flex;flex-direction:column;gap:6px;color:#c0d0e0;font-size:1
 .library-search{width:100%;padding:11px;border:1px solid #43607b;border-radius:9px;background:#0b1c2e;color:white;font:inherit}
 @media(max-width:600px){#yearMonths{grid-template-columns:repeat(4,minmax(0,1fr))}.hero{max-height:200px}header h1{font-size:clamp(17px,4.6vw,25px)}header .back{padding:10px 12px}}
 #alertBody{resize:vertical;min-height:180px;line-height:1.55}.alert-preview{border:1px solid #38516e;border-radius:12px;padding:14px;background:#0b1c2e;margin-top:12px}.alert-preview p{white-space:pre-wrap;overflow-wrap:anywhere;color:#e3edf6}.alert-preview strong{display:block;margin-bottom:12px;overflow-wrap:anywhere}#alertForm .toolbar{margin-top:5px}.alert-state{border-left:3px solid #f4bc68;background:#203044;padding:12px;border-radius:8px;margin-bottom:14px;color:#ffe1a8;font-size:14px;line-height:1.4}#alertes .admin-notice{margin:0 0 12px}@media(max-width:600px){.tabs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.schedule-card{border:1px solid #38516e;border-radius:12px;padding:14px;background:#0d2034;margin:0 0 8px}.schedule-toggle{display:flex;align-items:center;gap:12px;font-weight:700;color:#e3edf6;min-height:44px}.schedule-toggle input{width:24px;height:24px;min-height:0;accent-color:#e0525e;flex:none}.schedule-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}.schedule-card p{font-size:13px}.schedule-card p:last-child{margin:0}.history-status{font-size:13px;color:#a8bed2;white-space:normal}.history-status.sent{color:#a7d6b3}
 </style>
 </head>
 <body>
@@ -82,7 +83,7 @@ label.field{display:flex;flex-direction:column;gap:6px;color:#c0d0e0;font-size:1
 <section id="authScreen" hidden><div class="auth-box"><h1>Entretien du CS</h1><p id="authStatus">Connexion au planning…</p><div id="googleButton" hidden></div><button id="retryAuth" class="secondary" hidden>Réessayer</button><a class="back" href="index.html">← Retour au portail</a></div></section>
 <main id="preview" class="demo" hidden>
 <header><div><h1>Entretien du CS</h1><p>CS Consenvoye</p></div><div class="toolbar"><button id="openAdmin" class="secondary iconbtn" type="button" aria-label="Administration" title="Administration"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4M12 15v2"/></svg></button><a class="back" href="index.html">Retour</a></div></header>
-<div class="preview-note"><span>Accès réservé aux essais · alertes agents désactivées</span><button id="refresh" type="button" class="secondary">Actualiser</button></div><div id="globalStatus" role="status" aria-live="polite"></div>
+<div class="preview-note"><span>Accès agents temporairement fermé · alertes désactivées</span><button id="refresh" type="button" class="secondary">Actualiser</button></div><div id="globalStatus" role="status" aria-live="polite"></div>
 <div class="month"><button id="prev" aria-label="Mois précédent">‹</button><span id="month"></span><button id="next" aria-label="Mois suivant">›</button></div>
 <div id="consultation"><img class="hero" src="entretien-equipe.webp" width="1200" height="675" alt="Équipe mixte de pompiers prête à entretenir les locaux et les véhicules">
 <section class="panel"><h2>Équipe d’entretien</h2><div id="teamSummary"></div></section>
@@ -121,17 +122,19 @@ label.field{display:flex;flex-direction:column;gap:6px;color:#c0d0e0;font-size:1
 </section>
 <section id="alertes" class="admin-tab panel" hidden>
 <h2>Alertes mensuelles</h2>
-<div class="alert-state">Mode test : les envois aux agents et les rappels automatiques restent désactivés.</div>
+<div id="alertState" class="alert-state">Accès agents temporairement fermé. Aucun rappel automatique ne sera envoyé.</div>
 <p id="alertUnavailable" class="admin-notice" hidden>Configuration indisponible. Actualise le planning.</p>
 <form id="alertForm" class="formgrid" hidden>
+<div class="schedule-card"><h2>Rappel automatique</h2><label class="schedule-toggle"><input id="alertEnabled" type="checkbox" disabled> Activer les rappels mensuels</label><p id="scheduleHint" class="admin-notice">Activation disponible après l’ouverture aux agents.</p><div class="schedule-grid"><label class="field">Jour du mois<select id="alertDay" required></select></label><label class="field">Heure (Paris)<select id="alertHour" required></select></label></div><p class="admin-notice">Envoi une fois par mois, aux seuls agents programmés. Choix du 1 au 28 pour couvrir tous les mois.</p></div>
 <label class="field">Objet du mail<input id="alertSubject" required maxlength="180"></label>
 <label class="field">Message<textarea id="alertBody" required maxlength="10000" rows="9"></textarea></label>
 <p class="admin-notice">Les variables {mois}, {agents} et {taches} sont remplacées automatiquement par la programmation enregistrée du mois sélectionné.</p>
-<div class="toolbar"><button id="saveAlert" type="submit" class="action">Enregistrer le message</button><button id="testAlert" type="button" class="secondary">Envoyer un mail de test</button></div>
+<div class="toolbar"><button id="saveAlert" type="submit" class="action">Enregistrer les réglages</button><button id="testAlert" type="button" class="secondary">Envoyer un mail de test</button></div>
 <div id="alertStatus" role="status" aria-live="polite" style="color:#b8d7b6;font-size:14px"></div>
 <p class="admin-notice">Le test envoie un vrai mail uniquement à ton adresse personnelle, même si les alertes sont désactivées.</p>
 <div class="alert-preview"><h2 id="alertPreviewTitle">Aperçu</h2><strong id="alertPreviewSubject"></strong><p id="alertPreviewBody"></p></div>
 </form>
+<div class="alert-preview" id="alertHistory" hidden><h2>Historique des rappels</h2><div id="alertHistoryList" class="itemlist"></div></div>
 </section>
 <div id="adminStatus" role="status" aria-live="polite"></div>
 </section>
@@ -184,7 +187,7 @@ function renderLibrary(){
 }
 function edit(item){if(busy)return;editingTask=item.id;$("taskName").value=item.name;$("taskZone").value=item.zone;$("taskFrequency").value=item.frequency;$("taskSubmit").textContent="Enregistrer la tâche";$("cancelTask").hidden=false;$("taskName").focus();}
 function reset(){editingTask=null;$("taskForm").reset();$("taskSubmit").textContent="Ajouter la tâche";$("cancelTask").hidden=true;}
-function setBusy(on){busy=on;document.querySelectorAll("#preview button,#preview input,#preview select,#preview textarea").forEach(e=>{e.disabled=on;});}
+function setBusy(on){busy=on;document.querySelectorAll("#preview button,#preview input,#preview select,#preview textarea").forEach(e=>{e.disabled=on;});$("alertEnabled").disabled=on||data.alert?.accessLocked!==false;}
 async function request(action,extra={}){
  if(!validToken(credential)){const e=new Error("Confirmation Google requise");e.reauth=true;throw e;}
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),30000);
@@ -209,17 +212,29 @@ async function saveMonth(){const m=current();await mutate("save_month",{period:m
 async function remove(item){if(!authorized||!confirm("Supprimer « "+item.name+" » de la bibliothèque ?"))return;if(await mutate("delete_task",{id:item.id,rev:item.rev},"Tâche supprimée."))reset();}
 async function submit(e){e.preventDefault();const name=$("taskName").value.trim();if(!name)return;const prev=data.tasks.find(t=>t.id===editingTask),item={name,zone:$("taskZone").value,frequency:$("taskFrequency").value};if(prev){item.id=prev.id;item.rev=prev.rev;}if(await mutate("save_task",{item},"Bibliothèque enregistrée dans Google Sheets."))reset();}
 function alertItem(){return {subject:$("alertSubject").value.trim(),body:$("alertBody").value.trim()};}
+for(let i=1;i<=28;i++){$("alertDay").add(new Option(String(i),String(i)));}
+for(let i=0;i<24;i++){$("alertHour").add(new Option(String(i).padStart(2,"0")+":00",String(i)));}
+function alertSchedule(){return {day:Number($("alertDay").value),hour:Number($("alertHour").value),enabled:$("alertEnabled").checked&&data.alert?.accessLocked===false};}
+function renderAlertHistory(a){
+ $("alertHistory").hidden=!a;const list=$("alertHistoryList");list.replaceChildren();if(!a)return;
+ if(!Array.isArray(a.history)||!a.history.length){empty(list,"Aucun rappel automatique envoyé.");return;}
+ for(const item of a.history){const row=document.createElement("div");row.className="libitem";const txt=document.createElement("div");txt.append(textNode("strong",item.name),textNode("small",item.period+" · "+item.date));if(item.detail)txt.append(textNode("small",item.detail));let state=textNode("span",item.status);state.className="history-status"+(item.status==="Envoyé"?" sent":"");row.append(txt,state);list.append(row);}
+}
 function hydrateAlert(){
  const a=data.alert;const available=!!(a&&typeof a.subject==="string"&&typeof a.body==="string");
  $("alertForm").hidden=!available;$("alertUnavailable").hidden=available;
- if(!available){alertRev=null;$("alertSubject").value="";$("alertBody").value="";return;}
- if(alertRev!==a.rev){$("alertSubject").value=a.subject;$("alertBody").value=a.body;alertRev=a.rev;}
+ if(!available){alertRev=null;$("alertSubject").value="";$("alertBody").value="";$("alertEnabled").checked=false;$("alertEnabled").disabled=true;renderAlertHistory(null);return;}
+ if(alertRev!==a.rev){$("alertSubject").value=a.subject;$("alertBody").value=a.body;$("alertDay").value=String(a.day||1);$("alertHour").value=String(Number.isInteger(a.hour)?a.hour:10);$("alertEnabled").checked=a.enabled===true&&a.accessLocked===false;alertRev=a.rev;}
+ const locked=a.accessLocked!==false;$("alertEnabled").disabled=busy||locked;if(locked)$("alertEnabled").checked=false;
+ $("alertState").textContent=locked?"Accès agents temporairement fermé. Aucun rappel automatique ne sera envoyé.":a.enabled?"Rappels mensuels activés.":"Rappels mensuels désactivés.";
+ $("scheduleHint").textContent=locked?"Tu peux enregistrer la date et l’heure dès maintenant. Activation disponible après l’ouverture aux agents.":"Le rappel sera envoyé pendant l’heure sélectionnée.";
+ renderAlertHistory(a);
  renderAlertPreview();
 }
 function renderAlertPreview(){
  if(!data.alert)return;
  const m=current(),monthLabel=new Intl.DateTimeFormat("fr-FR",{month:"long",year:"numeric"}).format(month);
- const agents=data.agents.filter(a=>m.agents.includes(a.id)).map(a=>"- "+a.name).join("\n")||"Aucun agent affecté pour ce mois.";
+ const agents=data.agents.filter(a=>m.agents.includes(a.id)).map(a=>"- "+a.name).join("\n")||"Aucun agent affecté à ce mois.";
  const tasks=data.tasks.filter(t=>m.tasks.includes(t.id)).map(t=>"- "+t.name+" ("+t.zone+")").join("\n")||"Aucune tâche programmée pour ce mois.";
  const vars={mois:monthLabel,agents,taches:tasks};
  const expand=s=>s.replace(/\{(mois|agents|taches)\}/g,(_,k)=>vars[k]);
@@ -230,7 +245,7 @@ function renderAlertPreview(){
 }
 function alertValid(){return data.alert&&$("alertForm").reportValidity()&&alertItem().subject&&alertItem().body;}
 $("alertSubject").oninput=renderAlertPreview;$("alertBody").oninput=renderAlertPreview;
-$("alertForm").onsubmit=async e=>{e.preventDefault();if(!alertValid())return;await mutate("save_alert",{item:alertItem(),rev:alertRev},"Message enregistré. Les alertes aux agents restent désactivées.");};
+$("alertForm").onsubmit=async e=>{e.preventDefault();if(!alertValid())return;await mutate("save_alert",{item:alertItem(),schedule:alertSchedule(),rev:alertRev},"Réglages enregistrés.");};
 $("testAlert").onclick=async()=>{if(!alertValid()||busy)return;if(!confirm("Envoyer ce mail de test uniquement à ton adresse personnelle ?"))return;await mutate("test_alert",{item:alertItem(),period:monthKey()},"Mail de test envoyé uniquement à ton adresse personnelle.");};
 function tab(name){if(busy)return;if(dirty){if(!confirm("La programmation n’a pas été enregistrée. Quitter sans enregistrer ?"))return;dirty=false;renderChoices();}document.querySelectorAll(".admin-tab").forEach(el=>el.hidden=el.id!==name);document.querySelectorAll("[data-tab]").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.tab===name)));status("");}
 function closeAdmin(){if(busy)return;if(dirty&&!confirm("Quitter sans enregistrer ?"))return;dirty=false;$("admin").hidden=true;$("consultation").hidden=false;renderMonth();}
