@@ -422,7 +422,47 @@
     .editDialog h2{margin-top:0}
     .matrixEmpty{padding:16px;text-align:center}
     @media(max-width:600px){.adminWrap{padding:8px}.card{padding:10px}.matrixScroll{max-height:65vh}.matrix td:first-child,.matrix th:first-child{max-width:140px}}
-  </style><script src="portal-navigation.js?v=1"></script></head><body><div class="bg"></div><div id="loader" class="loaderOverlay"><div class="loaderBox"><div class="loaderSpinner"></div></div></div><div class="wrap"><div class="topbar"><div class="title">🔑 Gestion des accès</div><button class="btn" onclick="PortalNav.back('admin.html')">Retour</button></div><div class="adminWrap"><div class="dashboard"><div class="dashboardTitle">Accès global</div><div class="dashboardSmall">Autorisations synchronisées avec l’onglet Acces de Google Sheets.</div></div><div id="statusBox" class="status info" role="status"></div><div id="loginCard" class="card" hidden><div id="googleButton"></div></div><div id="matrixCard" class="card" hidden><div class="toolbar"><input id="search" class="input" type="search" placeholder="Rechercher un agent" aria-label="Rechercher un agent"><button id="refresh" class="btn2 btnSecondary" onclick="load()">Actualiser</button><button id="add" class="btn2 btnPrimary" onclick="edit(null)">+ Ajouter un agent</button></div><div class="matrixLegend"><span class="flag yes">1 · Autorisé</span><span class="flag no">0 · Refusé</span><span>Fais défiler le tableau pour voir tous les droits.</span></div><div id="accessList"></div></div></div></div><dialog class="editDialog" id="editor"><h2 id="editTitle"></h2><form id="editForm"><label class="field"><span class="label">Nom</span><input id="editNom" class="input" required maxlength="200"></label><label class="field"><span class="label">Adresse mail</span><input id="editEmail" class="input" required type="email"></label><label class="field"><span class="label">Rôle</span><select id="editRole" class="select"><option value="agent">Agent</option><option value="admin">Admin</option></select></label><div id="editRights" class="switchGrid"></div><div id="editError" role="alert"></div><div class="agentActions"><button id="editSave" class="btn2 btnPrimary" type="submit">Enregistrer</button><button class="btn2 btnSecondary" type="button" onclick="document.getElementById('editor').close()">Annuler</button><button id="delete" class="btn2 btnDanger" type="button" onclick="del()">Supprimer</button></div></form></dialog><script>
+  
+  /* Charte commune du portail : bleu nuit, rouge et blanc (habillage uniquement). */
+  :root{--txt:#f5f8ff;--muted:#a9bdd3;--stroke:#29435c;--shadow:0 6px 20px #0003}
+  body{background:radial-gradient(ellipse at 85% 0%,#153653 0%,#0b1c30 42%,#081525 80%) fixed;color:var(--txt)}
+  .bg,.bg::after{display:none}
+  .topbar{background:linear-gradient(115deg,#102b45,#0b192c);border:1px solid #29435c;border-bottom:2px solid #f04449;box-shadow:var(--shadow);backdrop-filter:none;-webkit-backdrop-filter:none}
+  .btn{background:#152c44;color:#f5f8ff;border:1px solid #e34c58}
+  .dashboard,.hero{background:linear-gradient(115deg,#173550,#10263d);border:1px solid #35536e;border-left:3px solid #e34c58;box-shadow:var(--shadow);backdrop-filter:none;-webkit-backdrop-filter:none}
+  .card{background:#0d2033;border-color:#29435c;box-shadow:var(--shadow);backdrop-filter:none;-webkit-backdrop-filter:none}
+  .btnPrimary:not(.saving){background:linear-gradient(180deg,#2c5e87,#1c4268);border:1px solid #527b9c;color:#fff}
+  .btnSecondary{background:#152c44;border-color:#35536e;color:#f5f8ff}
+  .input:not([type=color]),.textarea,.select{background:#142b42;border-color:#35536e;color:#f5f8ff;color-scheme:dark}
+  .select option{background:#172e47;color:#f5f8ff}
+  .label,.hint,.smallNote{color:#b8cce0}
+  .empty{background:#142b42;border-color:#35536e;color:#b8cce0}
+  .loaderOverlay{background:#081525b8}
+  .loaderBox{background:#102239;border-color:#35536e;box-shadow:var(--shadow)}
+  .loaderSpinner{border-top-color:#f04449}
+  .btn:focus-visible,.btn2:focus-visible,.btnSmall:focus-visible{outline:2px solid #fff;outline-offset:2px}
+
+  .collapsible,.switchBox{background:#142b42;border-color:#35536e}
+  .collapsibleHeader{background:#1b3652}
+  .collapsibleContent{background:#0d2033}
+  .miniSwitch{background:#10263d;border-color:#43617e}
+  .miniSwitch input,.switchLabel input{accent-color:#3a9d67}
+  .matrixScroll{border-color:#35536e}
+  .matrix th,.matrix th:first-child{background:#1b3652;color:#fff}
+  .matrix td:first-child{background:#142b42}
+  .matrix tr.level-admin td:first-child{background:#532635}
+  .matrix tr.level-admin-amical td:first-child{background:#403750}
+  .matrix tr.level-amical td:first-child{background:#20463b}
+  .matrix tr.level-portail td:first-child{background:#254361}
+  .matrix tr.level-neutre td:first-child{background:#29394a}
+  .matrix tr.level-admin{background:#302333}
+  .matrix tr.level-admin-amical{background:#2c2d42}
+  .matrix tr.level-amical{background:#1a3534}
+  .matrix tr.level-portail{background:#1a304a}
+  .matrix tr.level-neutre{background:#192b3e}
+  .editDialog{background:#102239;border-color:#35536e;color:#f5f8ff}
+
+</style><script src="portal-navigation.js?v=1"></script></head><body><div class="bg"></div><div id="loader" class="loaderOverlay"><div class="loaderBox"><div class="loaderSpinner"></div></div></div><div class="wrap"><div class="topbar"><div class="title">🔑 Gestion des accès</div><button class="btn" onclick="PortalNav.back('admin.html')">Retour</button></div><div class="adminWrap"><div class="dashboard"><div class="dashboardTitle">Accès global</div><div class="dashboardSmall">Autorisations synchronisées avec l’onglet Acces de Google Sheets.</div></div><div id="statusBox" class="status info" role="status"></div><div id="loginCard" class="card" hidden><div id="googleButton"></div></div><div id="matrixCard" class="card" hidden><div class="toolbar"><input id="search" class="input" type="search" placeholder="Rechercher un agent" aria-label="Rechercher un agent"><button id="refresh" class="btn2 btnSecondary" onclick="load()">Actualiser</button><button id="add" class="btn2 btnPrimary" onclick="edit(null)">+ Ajouter un agent</button></div><div class="matrixLegend"><span class="flag yes">1 · Autorisé</span><span class="flag no">0 · Refusé</span><span>Fais défiler le tableau pour voir tous les droits.</span></div><div id="accessList"></div></div></div></div><dialog class="editDialog" id="editor"><h2 id="editTitle"></h2><form id="editForm"><label class="field"><span class="label">Nom</span><input id="editNom" class="input" required maxlength="200"></label><label class="field"><span class="label">Adresse mail</span><input id="editEmail" class="input" required type="email"></label><label class="field"><span class="label">Rôle</span><select id="editRole" class="select"><option value="agent">Agent</option><option value="admin">Admin</option></select></label><div id="editRights" class="switchGrid"></div><div id="editError" role="alert"></div><div class="agentActions"><button id="editSave" class="btn2 btnPrimary" type="submit">Enregistrer</button><button class="btn2 btnSecondary" type="button" onclick="document.getElementById('editor').close()">Annuler</button><button id="delete" class="btn2 btnDanger" type="button" onclick="del()">Supprimer</button></div></form></dialog><script>
 const API="https://script.google.com/macros/s/AKfycbzPHCDdW7wkFCVkMOL_2srZmdnjZ1QKmToUFtqIZBPjSUNtOwM-Ac7ua0w9dhCv3oI/exec";
 const GOOGLE_CLIENT_ID="690765229829-6m73boc7cn4lhkvjel8aa2vo96e83f0t.apps.googleusercontent.com";
 const KEY="cs_rtn_google_credential_v1", EMAIL="cs_portail_email_v1";
