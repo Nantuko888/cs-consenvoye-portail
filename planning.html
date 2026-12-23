@@ -131,6 +131,8 @@
          <div class="legItem"><span class="sq" style="background:#45c98b"></span><span class="legTxt">SSUAP / PPABE</span></div>
          <div class="legItem"><span class="sq" style="background:#64b5f6"></span><span class="legTxt">Recrutement / CIC</span></div>
          <div class="legItem"><span class="sq" style="background:#c09aff"></span><span class="legTxt">Autres</span></div>
+         <div class="legItem"><span class="sq" style="background:#fca5a5"></span><span class="legTxt">Jours fériés</span></div>
+         <div class="legItem"><span class="sq" style="background:#b4c5d6"></span><span class="legTxt">Annotations</span></div>
         </div></section>
       </div>
       <section class="formationAgenda"><div class="formationAgendaHead"><h2 id="formationTitle">Événements du mois</h2><button class="btn" id="formationAll" hidden>Tout le mois</button></div><div class="formationList" id="formationEvents" aria-live="polite"></div></section>
@@ -1826,7 +1828,7 @@ document.addEventListener(
  const byId=id=>document.getElementById(id);
  const wrap=document.querySelector('.wrap'),pane=byId('formationPane');
  const months=['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'];
- const colors={inc:'#ffb64c',suap:'#45c98b',test:'#64b5f6',other:'#c09aff'};
+ const colors={inc:'#ffb64c',suap:'#45c98b',test:'#64b5f6',other:'#c09aff',holiday:'#fca5a5',annotation:'#b4c5d6'};
  const records=[
  [0,13,13,'TESTS VDN','test','Tests de recrutement'],[0,28,28,'AVCTS','other','Réunion RH et groupements'],
  [1,2,2,'CIC N','test','Groupement Nord'],[1,3,3,'TESTS CMC','test','Tests de recrutement'],[1,22,26,'FI INCENDIE','inc','Groupement Sud'],[1,22,26,'FI SSUAP / PPABE','suap','Groupement Nord'],[1,27,27,'TESTS BLD','test','Tests de recrutement'],
@@ -1839,7 +1841,16 @@ document.addEventListener(
  [8,2,2,'CO-AT','other','Commission d’attribution'],[8,7,7,'CIC N','test','Groupement Nord'],[8,8,8,'TESTS CMC','test','Tests de recrutement'],[8,29,29,'TESTS BLD','test','Tests de recrutement'],[8,30,30,'AVCTS','other','Réunion RH et groupements'],
  [9,9,9,'CROSS','other',''],[9,20,20,'TESTS VDN','test','Tests de recrutement'],[9,25,29,'FI SSUAP / PPABE','suap','Groupement Nord'],[9,25,29,'FI INCENDIE','inc','Groupement Sud'],
  [10,1,5,'FI INCENDIE','inc','Groupement Nord'],[10,1,5,'FI SSUAP / PPABE','suap','Groupement Sud'],[10,9,9,'CO-AT','other','Commission d’attribution'],[10,16,16,'CIC S','test','Groupement Sud'],[10,20,20,'TESTS CMC','test','Tests de recrutement'],
- [11,8,8,'TESTS BLD','test','Tests de recrutement']
+ [11,8,8,'TESTS BLD','test','Tests de recrutement'],
+ [0,1,1,'Jour férié','holiday','Nouvel An'],
+ [0,10,10,'Contrôle des connaissances avant FI','annotation','Annotation du calendrier source — date à confirmer'],
+ [1,28,28,'Contrôle des connaissances avant FI','annotation','Groupement Sud — annotation du calendrier source, date à confirmer'],
+ [4,1,1,'Jour férié','holiday','Fête du Travail'],
+ [4,8,8,'Jour férié','holiday','Victoire de 1945'],
+ [6,14,14,'Jour férié','holiday','Fête nationale'],
+ [7,15,15,'Jour férié','holiday','Assomption'],
+ [10,11,11,'Jour férié','holiday','Armistice'],
+ [11,25,25,'Jour férié','holiday','Noël']
  ];
  const now=new Date();
  let month=now.getFullYear()===2027?now.getMonth():0,day=null;
@@ -1848,7 +1859,7 @@ document.addEventListener(
  months.forEach((v,i)=>{const o=document.createElement('option');o.value=i;o.textContent=v+' 2027';pick.append(o)});
  function render(){
   pick.value=String(month);prev.disabled=month===0;next.disabled=month===11;
-  const entries=records.filter(e=>e[0]===month);
+  const entries=records.filter(e=>e[0]===month).sort((a,b)=>a[1]-b[1]);
   grid.replaceChildren();
   const offset=(new Date(2027,month,1).getDay()+6)%7,days=new Date(2027,month+1,0).getDate(),rows=Math.ceil((offset+days)/7);
   grid.style.gridTemplateRows='repeat('+rows+',minmax(0,1fr))';
@@ -1864,8 +1875,8 @@ document.addEventListener(
    if(cols.length)b.style.setProperty('--trainingFill',cols.length===1?cols[0]:'linear-gradient(135deg,'+cols.map((c,i)=>c+' '+i*100/cols.length+'% '+(i+1)*100/cols.length+'%').join(',')+')');
    b.addEventListener('click',()=>{day=day===n?null:n;render();grid.querySelector('[aria-label^="'+n+' '+months[month]+',"]')?.focus({preventScroll:true})});grid.append(b);
   }
-  title.textContent=day?day+' '+months[month]:'Événements du mois';all.hidden=day===null;
   const showing=day?entries.filter(e=>e[1]<=day&&e[2]>=day):entries;
+  title.textContent=(day?day+' '+months[month]:'Événements du mois')+' ('+showing.length+')';all.hidden=day===null;
   list.replaceChildren();list.scrollTop=0;
   if(!showing.length){const empty=document.createElement('div');empty.className='formationEmpty';empty.textContent='Aucun événement prévu.';list.append(empty)}
   showing.forEach(e=>{
