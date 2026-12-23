@@ -75,14 +75,14 @@ label.field{display:flex;flex-direction:column;gap:6px;color:#c0d0e0;font-size:1
 </head>
 <body>
 <!-- Les données sont accessibles uniquement après validation Google côté serveur. -->
-<section id="denied" class="denied" aria-label="Accès refusé">
+<section id="denied" class="denied" hidden aria-label="Accès refusé">
   <img src="acces_refuse.png" alt="Accès refusé">
   <a class="back" href="index.html">← Retour</a>
 </section>
 
 <section id="authScreen" hidden><div class="auth-box"><h1>Entretien du CS</h1><p id="authStatus">Connexion au planning…</p><div id="googleButton" hidden></div><button id="retryAuth" class="secondary" hidden>Réessayer</button><a class="back" href="index.html">← Retour au portail</a></div></section>
 <main id="preview" class="demo" hidden>
-<header><div><h1>Entretien du CS</h1><p>CS Consenvoye</p></div><div class="toolbar"><button id="openAdmin" class="secondary iconbtn" type="button" aria-label="Administration" title="Administration"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4M12 15v2"/></svg></button><a class="back" href="index.html">Retour</a></div></header>
+<header><div><h1>Entretien du CS</h1><p>CS Consenvoye</p></div><div class="toolbar"><button id="openAdmin" class="secondary iconbtn" hidden type="button" aria-label="Administration" title="Administration"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4M12 15v2"/></svg></button><a class="back" href="index.html">Retour</a></div></header>
 <div class="preview-note"><span id="accessNote">Planning mensuel</span><button id="refresh" type="button" class="secondary">Actualiser</button></div><div id="globalStatus" role="status" aria-live="polite"></div>
 <div class="month"><button id="prev" aria-label="Mois précédent">‹</button><span id="month"></span><button id="next" aria-label="Mois suivant">›</button></div>
 <div id="consultation"><img class="hero" src="entretien-equipe.webp" width="1200" height="675" alt="Équipe mixte de pompiers prête à entretenir les locaux et les véhicules">
@@ -139,6 +139,7 @@ label.field{display:flex;flex-direction:column;gap:6px;color:#c0d0e0;font-size:1
 <div id="adminStatus" role="status" aria-live="polite"></div>
 </section>
 </main>
+<script src="entretien-session.js?v=1"></script>
 <script>
 
 "use strict";
@@ -187,23 +188,30 @@ function renderLibrary(){
 function edit(item){if(busy)return;editingTask=item.id;$("taskName").value=item.name;$("taskZone").value=item.zone;$("taskFrequency").value=item.frequency;$("taskSubmit").textContent="Enregistrer la tâche";$("cancelTask").hidden=false;$("taskName").focus();}
 function reset(){editingTask=null;$("taskForm").reset();$("taskSubmit").textContent="Ajouter la tâche";$("cancelTask").hidden=true;}
 function setBusy(on){busy=on;document.querySelectorAll("#preview button,#preview input,#preview select,#preview textarea").forEach(e=>{e.disabled=on;});$("alertEnabled").disabled=on||data.alert?.accessLocked!==false;}
+function sessionCredentials(){return window.CSEntretienSession?.credentials(credential)|| (validToken(credential)?{credential}:null);}
 async function request(action,extra={}){
- if(!validToken(credential)){const e=new Error("Confirmation Google requise");e.reauth=true;throw e;}
- const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),30000);
- try{
- const r=await fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=UTF-8"},body:JSON.stringify({view:"entretien_v2_"+action,credential,...extra}),credentials:"omit",signal:controller.signal});
- if(!r.ok)throw Error("Serveur indisponible.");
- const p=await r.json();if(!p.ok){const e=new Error(p.error||"Opération refusée");e.reauth=!!p.reauth;throw e;}
+ const email=currentEmail(),service=window.CSEntretienSession;
+ if(!email){const e=new Error("Accès refusé");throw e;}
+ let c=sessionCredentials();if(!c){const e=new Error("Confirmation Google requise");e.reauth=true;throw e;}
+ async function post(auth){
+   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),30000);
+   try{const r=await fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=UTF-8"},body:JSON.stringify({view:"entretien_v2_"+action,...auth,...extra}),credentials:"omit",signal:controller.signal});
+   if(!r.ok)throw Error("Serveur indisponible.");return await r.json();}finally{clearTimeout(timer);}
+ }
+ let p=await post(c);
+ if(p.reauth&&c.session&&service){service.remove(c.session);const fallback=service.credentials(credential,email,true);if(fallback&&(!fallback.portalSession||action==="state")){c=fallback;p=await post(c);}}
+ if(email!==currentEmail()){if(p.session)void service?.revoke(API,p.session.token);throw Error("Accès refusé");}
+ if(!p.ok){const e=new Error(p.error||"Opération refusée");e.reauth=!!p.reauth;throw e;}
+ if(p.session)service?.save(API,p.session,email);
  if(!p.data||!Array.isArray(p.data.agents)||!Array.isArray(p.data.tasks)||typeof p.data.months!=="object")throw Error("Réponse serveur incomplète.");
  return p;
- }finally{clearTimeout(timer);}
 }
 function apply(p){
  data=p.data;adminAllowed=!!p.admin;$("accessNote").textContent=p.preview?"Accès agents temporairement fermé · alertes désactivées":"Planning mensuel";authorized=true;alreadyLoaded=true;$("openAdmin").hidden=!adminAllowed;$("denied").hidden=true;$("authScreen").hidden=true;$("preview").hidden=false;renderMonth();renderLibrary();hydrateAlert();
 }
 async function mutate(action,extra,success){
  if(!authorized||!adminAllowed||busy)return false;setBusy(true);status(action==="test_alert"?"Envoi du mail de test…":"Enregistrement…");
- try{const p=await request(action,extra);if(!validToken(credential)){deny();return false;}dirty=false;apply(p);status(success);return true;}
+ try{const p=await request(action,extra);if(!currentEmail()){deny();return false;}dirty=false;apply(p);status(success);return true;}
  catch(e){if(e.reauth){credential="";authRequired("Ta session Google doit être renouvelée.");}else if(/^accès refusé$/i.test(e.message)){deny();}else status(e.message||"Erreur de connexion.");return false;}
  finally{setBusy(false);}
 }
@@ -267,21 +275,21 @@ function authRequired(message){
  if(window.google?.accounts?.id)start();else{const s=document.createElement("script");s.src="https://accounts.google.com/gsi/client";s.onload=start;s.onerror=()=>{$("authStatus").textContent="Connexion Google indisponible.";$("retryAuth").hidden=false;};document.head.appendChild(s);}
 }
 async function loadState(){
- if(busy)return;setBusy(true);$("denied").hidden=true;if(!authorized){$("authScreen").hidden=false;$("authStatus").textContent="Chargement du planning…";$("googleButton").hidden=true;$("retryAuth").hidden=true;}else globalStatus("Actualisation…");
- try{let p=await request("state");if(!validToken(credential)){deny();return;}dirty=false;apply(p);globalStatus(data.agents.length+" agents · "+data.tasks.length+" tâches");}
- catch(e){if(e.reauth){credential="";authRequired("Confirme ton compte Google pour accéder au planning.");}else if(/accès refusé/i.test(e.message)){deny();}else if(authorized){globalStatus(e.message);}else{$("authScreen").hidden=false;$("authStatus").textContent=e.message||"Connexion impossible.";$("retryAuth").hidden=false;}}
+ if(busy)return;setBusy(true);$("denied").hidden=true;if(!authorized){$("authScreen").hidden=true;$("preview").hidden=false;$("openAdmin").hidden=true;$("admin").hidden=true;$("consultation").hidden=false;$("month").textContent=new Intl.DateTimeFormat("fr-FR",{month:"long",year:"numeric"}).format(month);empty($("teamSummary"),"Chargement…");empty($("taskSummary"),"Chargement…");globalStatus("");}else globalStatus("Actualisation…");
+ try{let p=await request("state");if(!currentEmail()){deny();return;}dirty=false;apply(p);globalStatus(data.agents.length+" agents · "+data.tasks.length+" tâches");}
+ catch(e){if(e.reauth){credential="";authRequired("Ta session sécurisée a expiré. Confirme ton compte Google une seule fois.");}else if(/accès refusé/i.test(e.message)){deny();}else if(authorized){globalStatus(e.message);}else{$("preview").hidden=true;$("authScreen").hidden=false;$("authStatus").textContent=e.message||"Connexion impossible.";$("retryAuth").hidden=false;}}
  finally{setBusy(false);}
 }
 async function previewAccess(){
  const run=++accessRun,email=currentEmail();try{
  if(!email){deny();return;}if(run!==accessRun)return;
- if(alreadyLoaded&&authorized&&validToken(credential))return;
- credential=getToken();if(!validToken(credential)){credential="";authRequired("Confirme ton compte Google pour accéder au planning.");return;}await loadState();
+ if(busy)return;
+ credential=getToken();if(!sessionCredentials()){credential="";authRequired("Ta session sécurisée a expiré. Confirme ton compte Google une seule fois.");return;}await loadState();
  }catch(_){deny();}
 }
-$("retryAuth").onclick=()=>{if(validToken(credential))loadState();else previewAccess();};
+$("retryAuth").onclick=()=>{if(sessionCredentials())loadState();else previewAccess();};
 $("refresh").onclick=()=>{if(dirty&&!confirm("Abandonner la programmation non enregistrée ?"))return;loadState();};
-previewAccess();addEventListener("pageshow",()=>{if(!alreadyLoaded)previewAccess();});addEventListener("storage",e=>{if(e.key==="cs_portail_email_v1"||e.key===null)previewAccess();});
+previewAccess();addEventListener("pageshow",e=>{if(e.persisted&&!dirty)previewAccess();});addEventListener("storage",e=>{if(e.key==="cs_portail_email_v1"||e.key===null){deny();if(currentEmail())previewAccess();}});
 document.querySelectorAll("a.back").forEach(a=>a.addEventListener("click",e=>{e.preventDefault();if(dirty&&!confirm("Quitter sans enregistrer ?"))return;try{const ref=new URL(document.referrer),root=new URL("index.html",location.href);if(ref.origin===root.origin&&(ref.pathname===root.pathname||ref.pathname===root.pathname.replace(/index\.html$/,""))&&history.length>1){history.back();return;}}catch(_){}location.replace("index.html");}));
 
 </script>
