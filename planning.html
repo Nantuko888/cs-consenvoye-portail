@@ -37,6 +37,76 @@
 
     .imageViewer{position:fixed;inset:0;z-index:400;display:none;flex-direction:column;background:rgba(0,0,0,.96);padding:calc(env(safe-area-inset-top) + 12px) 12px calc(env(safe-area-inset-bottom) + 12px)}
     .imageViewer.show{display:flex}.imageViewerTop{display:flex;justify-content:flex-end;margin-bottom:10px}.imageViewerClose{border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.10);color:#fff;border-radius:14px;padding:10px 16px;font:900 16px system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}.imageViewerBody{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}.imageViewerImg{display:block;max-width:100%;max-height:100%;object-fit:contain;border-radius:12px}.evAttachmentBtn{width:100%;padding:0;border:0;cursor:pointer;color:inherit}
+
+    /* Planning: shared portal palette and adaptive calendar. */
+    :root{--txt:#f5f8ff;--muted:#a9bdd3;--stroke:#29435c;--shadow:0 6px 20px #0003;--radius:15px;--red:#f04449}
+    html,body{height:auto;min-height:100%;background:#081525}
+    body{overflow:auto;overscroll-behavior-y:contain}
+    .bg{background:radial-gradient(ellipse at 85% 0%,#153653 0%,#0b1c30 42%,#081525 80%);transform:none}
+    .bg::after{display:none}
+    .wrap{height:100vh;height:100dvh;min-height:490px;max-width:1080px;padding:calc(env(safe-area-inset-top) + 10px) 12px calc(env(safe-area-inset-bottom) + 10px);grid-template-rows:auto auto auto minmax(0,1fr) auto;gap:8px}
+    .topbar,.monthbar,.calCard,.legend{backdrop-filter:none;-webkit-backdrop-filter:none}
+    .topbar{background:linear-gradient(115deg,#102b45,#0b192c);border-radius:14px;border-bottom:2px solid var(--red);padding:10px 12px;min-height:54px}
+    .title{display:flex;align-items:center;gap:8px;font-size:clamp(15px,3vw,22px);letter-spacing:.045em}
+    #yearText,#formationYear{font-size:.77em;font-weight:650;color:#d0dfed;border:1px solid #47627b;padding:5px 8px;border-radius:8px}
+    .yearSelect{margin:0;font:inherit;font-size:.8em;background:#172e47;border-color:#47627b;padding:5px 8px;color:#fff}
+    .yearSelect option,.formationMonth option{background:#172e47;color:#fff}
+    .btn,.navbtn,.iconBtn,.noteClose{background:#152c44;border:1px solid #35536e;border-radius:10px;color:#f5f8ff}
+    .btn{font-size:13px;font-weight:750;min-height:38px;white-space:nowrap}
+    #btnBack{border-color:#e34c58}
+    .planningTabs{display:grid;grid-template-columns:1fr 1fr;border:1px solid #29435c;background:#0d2034;border-radius:12px;padding:4px;gap:4px}
+    .planningTabs button{border:1px solid transparent;color:#afc4d9;background:transparent;border-radius:8px;font:700 clamp(12px,2.4vw,16px)/1.15 system-ui,sans-serif;min-height:39px;padding:7px 4px;cursor:pointer}
+    .planningTabs button[aria-selected="true"]{color:white;background:#9f2631;border-color:#e14a52;box-shadow:0 2px 6px #0003}
+    .monthbar{background:#10263d;border-radius:12px;padding:5px 8px;min-height:44px;grid-template-columns:42px minmax(0,1fr) 42px;gap:6px}
+    .navbtn{height:36px;font-size:25px;border-radius:8px}
+    .monthname{font-size:clamp(17px,3vw,23px)}
+    .calCard,.legend{background:#0d2033;border-radius:15px;padding:8px;min-height:0}
+    .calCard{gap:5px}
+    .dow{gap:5px;padding:0;font-size:clamp(11px,2vw,14px);color:#a7bfd5;letter-spacing:0}
+    .grid{grid-auto-rows:minmax(0,1fr);gap:5px}
+    .day{background:#142c44;border:1px solid #29455f;border-radius:10px;font-size:clamp(15px,3.8vw,25px);min-height:0;min-width:0;font-weight:750}
+    .day:not(.has-color):nth-child(7n),.day:not(.has-color):nth-child(7n - 1){background:#1b324c}
+    .day.is-empty{visibility:hidden}
+    .day.has-color::before{border-radius:9px;opacity:.78}
+    .day.is-today{box-shadow:inset 0 0 0 2px #fff;border-color:#fff}
+    .day.has-note::after{top:4px;right:4px;width:6px;height:6px}
+    .legend{padding:7px}
+    .legendGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 6px}
+    .legItem{min-height:29px;padding:4px 7px;gap:7px;background:#142b42;border:1px solid #29435c;border-radius:8px}
+    .sq{width:13px;height:13px;border-radius:3px}
+    .legTxt{font-size:clamp(11px,2.6vw,16px);font-weight:650;white-space:normal;overflow-wrap:anywhere;line-height:1.15}
+    .noteSheet,.editSheet,.formSheet{background:#102239;border-color:#35536e}
+    .evCard,.row,.formBlock,.timeSection{background:#142b42;border-color:#29435c}
+    .status .pill{background:#11263d;border-color:#35536e}
+    .wrap.showFormations{grid-template-rows:auto auto minmax(0,1fr)}
+    [hidden]{display:none!important}
+    .showFormations [data-center],.showFormations #yearText,.showFormations #yearSelect,.showFormations #btnLock,.showFormations #editLabel,.showFormations~.status{display:none!important}
+    .formationPane{min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr);gap:8px}
+    .formationMonth{background:transparent;color:#fff;border:0;text-align:center;font:750 clamp(17px,3vw,23px) system-ui,sans-serif;width:100%;min-width:0;cursor:pointer}
+    .formationLayout{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:9px;min-height:0}
+    .formationLeft{display:grid;grid-template-rows:minmax(0,1fr) auto;gap:8px;min-height:0}
+    .formationGrid .day{cursor:pointer;flex-direction:column;gap:2px;padding:2px;color:#f5f8ff;font-family:inherit}
+    .formationGrid .day.hasTraining{background:var(--trainingFill);border-color:#ffffff30;color:#081525;text-shadow:none}
+    .formationGrid .day.hasTraining span{font-weight:850}
+    .formationGrid .day.selected{outline:2px solid #fff;outline-offset:-3px}
+    .formationGrid .day:focus-visible,.planningTabs button:focus-visible,.btn:focus-visible{outline:2px solid #fff;outline-offset:2px}
+    .formationLegend .legItem{min-height:28px}
+    .formationAgenda{display:flex;flex-direction:column;border:1px solid #29435c;border-radius:15px;background:#0d2033;padding:10px;min-height:0;overflow:hidden}
+    .formationAgendaHead{display:flex;align-items:center;justify-content:space-between;gap:5px;padding-bottom:8px}
+    .formationAgenda h2{margin:0;font-size:clamp(14px,2.5vw,19px);font-weight:750}
+    .formationAgendaHead .btn{min-height:30px;font-size:11px;padding:4px 8px}
+    .formationList{min-height:0;overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:5px}
+    .formationEvent{display:flex;gap:8px;align-items:center;border-left:3px solid var(--eventColor);border-radius:8px;background:#192f47;padding:8px;min-height:42px;flex-shrink:0}
+    .formationDate{min-width:40px;text-align:center;color:var(--eventColor);font-weight:800;font-size:16px;line-height:1.05;font-variant-numeric:tabular-nums}
+    .formationDate small{display:block;color:#a8bed2;font-size:10px;font-weight:600;margin-top:3px}
+    .formationEvent strong{display:block;font-size:13px;line-height:1.2}
+    .formationDetail{font-size:11px;color:#b8cce0;margin-top:3px}
+    .formationEmpty{font-size:13px;color:#b8cce0;padding:12px 2px}
+    @media(min-width:740px){.wrap{padding-left:22px;padding-right:22px;gap:12px}.legendGrid{grid-template-columns:repeat(4,minmax(0,1fr))}.formationLegend .legendGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.calCard{padding:12px;gap:8px}.grid,.dow{gap:8px}.day{border-radius:13px}.day.has-color::before{border-radius:12px}.legItem{min-height:35px}}
+    @media(max-width:739px){.formationLayout{grid-template-columns:1fr;grid-template-rows:minmax(0,1.55fr) minmax(0,1fr)}.formationAgenda{padding:8px}.formationLeft{gap:5px}}
+    @media(max-width:390px){.wrap{padding-left:7px;padding-right:7px;gap:6px}.topbar{padding:6px 8px;gap:5px;min-height:48px}.topbar>div{gap:5px!important}.title{gap:4px}.btn{padding:7px 9px}.grid,.dow{gap:4px}.legItem{padding:3px 5px}}
+    @media(max-height:570px) and (orientation:landscape){.wrap{height:auto;min-height:100dvh;grid-template-rows:auto auto auto 290px auto}.wrap.showFormations{grid-template-rows:auto auto 390px}.formationLayout{grid-template-columns:1fr 1fr;grid-template-rows:1fr}}
+
   </style>
 <script src="portal-navigation.js?v=1"></script>
 </head>
@@ -44,12 +114,28 @@
 <div class="bg"></div>
 <div class="wrap">
   <div class="topbar">
-    <h1 class="title"><span>PLANNING</span> <span id="yearText">2026</span><select id="yearSelect" class="yearSelect" style="display:none"></select></h1>
+    <h1 class="title"><span>PLANNING</span> <span id="formationYear" hidden>2027</span><span id="yearText">2026</span><select id="yearSelect" class="yearSelect" style="display:none"></select></h1>
     <div style="display:flex;gap:10px;align-items:center"><span id="editLabel" style="display:none;margin-right:6px;font-weight:700;font-size:12px;color:#fff200">MODE ÉDITION</span><button class="btn" id="btnLock" style="display:none">🔒</button><button class="btn" id="btnBack">Retour</button></div>
   </div>
-  <div class="monthbar"><button class="navbtn" id="btnPrev">‹</button><h2 class="monthname" id="monthName">—</h2><button class="navbtn" id="btnNext">›</button></div>
-  <section class="calCard"><div class="dow"><div>Lun</div><div>Mar</div><div>Mer</div><div>Jeu</div><div>Ven</div><div>Sam</div><div>Dim</div></div><div class="grid" id="grid"></div></section>
-  <section class="legend"><div class="legendGrid" id="legendGrid"></div></section>
+  <nav class="planningTabs" aria-label="Type de planning"><button type="button" id="centerTab" aria-selected="true">Centre de secours</button><button type="button" id="formationTab" aria-selected="false">Formations départementales</button></nav>
+  <div class="monthbar" data-center><button class="navbtn" id="btnPrev">‹</button><h2 class="monthname" id="monthName">—</h2><button class="navbtn" id="btnNext">›</button></div>
+  <section class="calCard" data-center><div class="dow"><div>Lun</div><div>Mar</div><div>Mer</div><div>Jeu</div><div>Ven</div><div>Sam</div><div>Dim</div></div><div class="grid" id="grid"></div></section>
+  <section class="legend" data-center><div class="legendGrid" id="legendGrid"></div></section>
+  <section class="formationPane" id="formationPane" hidden aria-label="Calendrier départemental des formations 2027">
+    <div class="monthbar"><button class="navbtn" id="formationPrev" aria-label="Mois précédent">‹</button><select class="formationMonth" id="formationMonth" aria-label="Mois des formations"></select><button class="navbtn" id="formationNext" aria-label="Mois suivant">›</button></div>
+    <div class="formationLayout">
+      <div class="formationLeft">
+        <section class="calCard"><div class="dow"><div>Lun</div><div>Mar</div><div>Mer</div><div>Jeu</div><div>Ven</div><div>Sam</div><div>Dim</div></div><div class="grid formationGrid" id="formationGrid"></div></section>
+        <section class="legend formationLegend"><div class="legendGrid">
+         <div class="legItem"><span class="sq" style="background:#ffb64c"></span><span class="legTxt">Incendie</span></div>
+         <div class="legItem"><span class="sq" style="background:#45c98b"></span><span class="legTxt">SSUAP / PPABE</span></div>
+         <div class="legItem"><span class="sq" style="background:#64b5f6"></span><span class="legTxt">Recrutement / CIC</span></div>
+         <div class="legItem"><span class="sq" style="background:#c09aff"></span><span class="legTxt">Autres</span></div>
+        </div></section>
+      </div>
+      <section class="formationAgenda"><div class="formationAgendaHead"><h2 id="formationTitle">Événements du mois</h2><button class="btn" id="formationAll" hidden>Tout le mois</button></div><div class="formationList" id="formationEvents" aria-live="polite"></div></section>
+    </div>
+  </section>
 </div>
 <div class="status" id="status"><div class="pill"><span>⚠️</span><div><div id="statusTxt">Chargement…</div><div class="small" id="statusSub"></div></div></div></div>
 <div class="noteOverlay" id="noteOverlay"><div class="noteSheet"><div class="noteHead"><div class="noteTitle" id="noteTitle">—</div><button class="noteClose" id="noteClose">Fermer</button></div><div class="noteBody" id="noteBody"></div></div></div>
@@ -285,7 +371,9 @@ function renderMonth(){
 
   g.innerHTML="";
 
-  for(let i=0;i<42;i++){
+  const rowCount=Math.ceil(((new Date(ACTIVE_YEAR,currentMonth,1).getDay()+6)%7+new Date(ACTIVE_YEAR,currentMonth+1,0).getDate())/7);
+  g.style.gridTemplateRows="repeat("+rowCount+",minmax(0,1fr))";
+  for(let i=0;i<rowCount*7;i++){
     const d=new Date(start);
 
     d.setDate(
@@ -1732,5 +1820,77 @@ document.addEventListener(
   await planningPromise;
 })();
 </script>
+
+<script>
+(()=>{
+ const byId=id=>document.getElementById(id);
+ const wrap=document.querySelector('.wrap'),pane=byId('formationPane');
+ const months=['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'];
+ const colors={inc:'#ffb64c',suap:'#45c98b',test:'#64b5f6',other:'#c09aff'};
+ const records=[
+ [0,13,13,'TESTS VDN','test','Tests de recrutement'],[0,28,28,'AVCTS','other','Réunion RH et groupements'],
+ [1,2,2,'CIC N','test','Groupement Nord'],[1,3,3,'TESTS CMC','test','Tests de recrutement'],[1,22,26,'FI INCENDIE','inc','Groupement Sud'],[1,22,26,'FI SSUAP / PPABE','suap','Groupement Nord'],[1,27,27,'TESTS BLD','test','Tests de recrutement'],
+ [2,1,5,'FI SSUAP / PPABE','suap','Groupement Sud'],[2,1,5,'FI INCENDIE','inc','Groupement Nord'],[2,11,11,'CO-AT','other','Commission d’attribution'],[2,17,17,'TESTS VDN','test','Tests de recrutement'],[2,25,25,'AVCTS','other','Réunion RH et groupements'],
+ [3,7,7,'TESTS CMC','test','Tests de recrutement'],[3,13,13,'CIC S','test','Groupement Sud'],[3,19,23,'FI INCENDIE','inc','Groupement Nord'],[3,19,23,'FI SSUAP / PPABE','suap','Groupement Sud'],[3,24,24,'TESTS BLD','test','Tests de recrutement'],[3,26,30,'FI SSUAP / PPABE','suap','Groupement Nord'],[3,26,30,'FI INCENDIE','inc','Groupement Sud'],
+ [4,5,5,'CO-AT','other','Commission d’attribution'],[4,12,12,'TESTS VDN','test','Tests de recrutement'],
+ [5,2,2,'TESTS BLD','test','Tests de recrutement'],[5,15,15,'CIC N','test','Groupement Nord'],
+ [6,3,3,'TESTS CMC','test','Tests de recrutement'],[6,5,7,'CAMP JSP','other',''],[6,8,8,'CIC S','test','Groupement Sud'],[6,22,22,'AVCTS','other','Réunion RH et groupements'],
+ [7,7,7,'TESTS VDN','test','Tests de recrutement'],[7,16,20,'FI INCENDIE','inc','Groupement Nord'],[7,16,20,'FI SSUAP / PPABE','suap','Groupement Sud'],[7,23,27,'FI SSUAP / PPABE','suap','Groupement Nord'],[7,23,27,'FI INCENDIE','inc','Groupement Sud'],
+ [8,2,2,'CO-AT','other','Commission d’attribution'],[8,7,7,'CIC N','test','Groupement Nord'],[8,8,8,'TESTS CMC','test','Tests de recrutement'],[8,29,29,'TESTS BLD','test','Tests de recrutement'],[8,30,30,'AVCTS','other','Réunion RH et groupements'],
+ [9,9,9,'CROSS','other',''],[9,20,20,'TESTS VDN','test','Tests de recrutement'],[9,25,29,'FI SSUAP / PPABE','suap','Groupement Nord'],[9,25,29,'FI INCENDIE','inc','Groupement Sud'],
+ [10,1,5,'FI INCENDIE','inc','Groupement Nord'],[10,1,5,'FI SSUAP / PPABE','suap','Groupement Sud'],[10,9,9,'CO-AT','other','Commission d’attribution'],[10,16,16,'CIC S','test','Groupement Sud'],[10,20,20,'TESTS CMC','test','Tests de recrutement'],
+ [11,8,8,'TESTS BLD','test','Tests de recrutement']
+ ];
+ const now=new Date();
+ let month=now.getFullYear()===2027?now.getMonth():0,day=null;
+ const pick=byId('formationMonth'),grid=byId('formationGrid'),list=byId('formationEvents'),title=byId('formationTitle'),all=byId('formationAll');
+ const prev=byId('formationPrev'),next=byId('formationNext');
+ months.forEach((v,i)=>{const o=document.createElement('option');o.value=i;o.textContent=v+' 2027';pick.append(o)});
+ function render(){
+  pick.value=String(month);prev.disabled=month===0;next.disabled=month===11;
+  const entries=records.filter(e=>e[0]===month);
+  grid.replaceChildren();
+  const offset=(new Date(2027,month,1).getDay()+6)%7,days=new Date(2027,month+1,0).getDate(),rows=Math.ceil((offset+days)/7);
+  grid.style.gridTemplateRows='repeat('+rows+',minmax(0,1fr))';
+  for(let i=0;i<rows*7;i++){
+   const n=i-offset+1;
+   if(n<1||n>days){const empty=document.createElement('span');empty.className='day is-empty';grid.append(empty);continue}
+   const events=entries.filter(e=>e[1]<=n&&e[2]>=n),b=document.createElement('button');
+   b.type='button';b.className='day'+(day===n?' selected':'')+(events.length?' hasTraining':'');
+   if(now.getFullYear()===2027&&now.getMonth()===month&&now.getDate()===n)b.classList.add('is-today');
+   b.setAttribute('aria-label',n+' '+months[month]+', '+events.length+' événement(s)');b.setAttribute('aria-pressed',String(day===n));
+   const t=document.createElement('span');t.textContent=n;b.append(t);
+   const cols=[...new Set(events.map(e=>colors[e[4]]))];
+   if(cols.length)b.style.setProperty('--trainingFill',cols.length===1?cols[0]:'linear-gradient(135deg,'+cols.map((c,i)=>c+' '+i*100/cols.length+'% '+(i+1)*100/cols.length+'%').join(',')+')');
+   b.addEventListener('click',()=>{day=day===n?null:n;render();grid.querySelector('[aria-label^="'+n+' '+months[month]+',"]')?.focus({preventScroll:true})});grid.append(b);
+  }
+  title.textContent=day?day+' '+months[month]:'Événements du mois';all.hidden=day===null;
+  const showing=day?entries.filter(e=>e[1]<=day&&e[2]>=day):entries;
+  list.replaceChildren();list.scrollTop=0;
+  if(!showing.length){const empty=document.createElement('div');empty.className='formationEmpty';empty.textContent='Aucun événement prévu.';list.append(empty)}
+  showing.forEach(e=>{
+   const row=document.createElement('div');row.className='formationEvent';row.style.setProperty('--eventColor',colors[e[4]]);
+   const d=document.createElement('div');d.className='formationDate';d.textContent=e[1]===e[2]?e[1]:e[1]+'–'+e[2];
+   const m=document.createElement('small');m.textContent=months[month].slice(0,4);d.append(m);
+   const info=document.createElement('div'),strong=document.createElement('strong');strong.textContent=e[3];info.append(strong);
+   if(e[5]){const detail=document.createElement('div');detail.className='formationDetail';detail.textContent=e[5];info.append(detail)}
+   row.append(d,info);list.append(row);
+  });
+ }
+ function switchMode(training){
+  wrap.classList.toggle('showFormations',training);pane.hidden=!training;byId('formationYear').hidden=!training;
+  byId('centerTab').setAttribute('aria-selected',String(!training));byId('formationTab').setAttribute('aria-selected',String(training));
+  if(training){if(typeof EDIT_MODE!=='undefined'&&EDIT_MODE)setEditMode(false);render();}
+ }
+ byId('centerTab').addEventListener('click',()=>switchMode(false));
+ byId('formationTab').addEventListener('click',()=>switchMode(true));
+ pick.addEventListener('change',()=>{month=Number(pick.value);day=null;render()});
+ prev.addEventListener('click',()=>{if(month>0){month--;day=null;render()}});
+ next.addEventListener('click',()=>{if(month<11){month++;day=null;render()}});
+ all.addEventListener('click',()=>{day=null;render()});
+})();
+</script>
+
 </body>
 </html>
+
