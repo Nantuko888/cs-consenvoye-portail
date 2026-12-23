@@ -24,6 +24,34 @@ header p{font-size:14px;color:#b9c9dc;margin:6px 0 0}
 .panel h2{font-size:19px;margin:0 0 12px;color:#f4f8fc}
 .panel p{margin:0;color:#a8bed2;line-height:1.4}
 footer{text-align:center;padding:8px}
+
+.toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.action,.secondary,.danger{font:inherit;font-weight:700;min-height:44px;padding:10px 14px;border:1px solid #41617e;border-radius:11px;color:#fff;background:#1a3551;cursor:pointer;text-decoration:none}
+.action{background:#a82b3a;border-color:#e35c67}.secondary[aria-selected="true"]{background:#a82b3a;border-color:#e35c67}.danger{color:#ffb0b8;background:#351f2b;border-color:#783c49}
+.iconbtn{width:44px;padding:8px;display:grid;place-items:center}
+.iconbtn svg{width:22px;height:22px}
+header .toolbar{justify-content:flex-end;flex-wrap:nowrap}
+#adminTitle{margin:18px 0 10px;font-size:23px}
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:12px 0}
+.tabs button{padding:10px 5px;font-size:14px}
+label.field{display:flex;flex-direction:column;gap:6px;color:#c0d0e0;font-size:14px;font-weight:700}
+.formgrid{display:grid;gap:10px;margin-bottom:12px}
+.formgrid input,.formgrid select{font:inherit;min-height:44px;width:100%;padding:10px 12px;border-radius:9px;border:1px solid #43607b;background:#0b1c2e;color:#fff}
+.itemlist{display:grid;gap:8px;margin-top:12px}
+.libitem,.checkitem{display:flex;gap:10px;justify-content:space-between;align-items:center;border:1px solid #314d67;border-radius:11px;padding:11px;background:#0d2034}
+.libitem strong,.checkitem strong{display:block;overflow-wrap:anywhere}
+.libitem small,.checkitem small{color:#a8bed2;display:block;margin-top:4px}
+.libitem .toolbar{flex-shrink:0}.libitem .toolbar button{font-size:13px;min-height:36px;padding:7px 9px}
+.checkitem{justify-content:flex-start;cursor:pointer;min-height:48px}
+.checkitem input{width:22px;height:22px;accent-color:#e0525e;flex-shrink:0}
+.assignment{display:grid;gap:10px;grid-template-columns:1fr 1fr}
+#adminStatus{min-height:22px;margin-top:10px;color:#b8d7b6;font-size:14px}
+.admin-notice{margin:10px 0;font-size:13px;color:#b7c9db}
+.summary-list{display:grid;gap:6px;list-style:none;padding:0;margin:0}
+.summary-list li{padding:9px 10px;border-radius:8px;background:#192f45}
+.summary-list small{display:block;margin-top:4px;color:#a9c1d6}
+@media(max-width:600px){.assignment{grid-template-columns:1fr}.demo{padding:13px}.libitem{flex-wrap:wrap}}
+
 </style>
 </head>
 <body>
@@ -33,42 +61,128 @@ footer{text-align:center;padding:8px}
   <img src="acces_refuse.png" alt="Accès refusé">
   <a class="back" href="index.html">← Retour</a>
 </section>
+
 <main id="preview" class="demo" hidden>
-<header><div><h1>Entretien du CS</h1><p>CS Consenvoye</p></div><a class="back" href="index.html">Retour</a></header>
-<p class="notice"><strong>Version de test</strong><br>La nouvelle organisation est en préparation. Aucune donnée réelle n’est chargée.</p>
+<header><div><h1>Entretien du CS</h1><p>CS Consenvoye</p></div><div class="toolbar"><button id="openAdmin" class="secondary iconbtn" type="button" aria-label="Administration" title="Administration"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4M12 15v2"/></svg></button><a class="back" href="index.html">Retour</a></div></header>
+<p class="notice"><strong>Version de test</strong><br>Exemples et saisies locales uniquement. Aucun enregistrement dans Google Sheets.</p>
 <div class="month"><button id="prev" aria-label="Mois précédent">‹</button><span id="month"></span><button id="next" aria-label="Mois suivant">›</button></div>
-<section class="panel"><h2>Équipe d’entretien</h2><p>Les agents affectés au mois apparaîtront ici.</p></section>
-<section class="panel"><h2>Tâches du mois</h2><p>Les tâches programmées apparaîtront ici.</p></section>
+<div id="consultation">
+<section class="panel"><h2>Équipe d’entretien</h2><div id="teamSummary"></div></section>
+<section class="panel"><h2>Tâches du mois</h2><div id="taskSummary"></div></section>
+</div>
+<section id="admin" hidden>
+<div class="toolbar" style="justify-content:space-between"><h2 id="adminTitle">Administration</h2><button id="closeAdmin" class="secondary" type="button">← Consultation</button></div>
+<div class="tabs" role="tablist" aria-label="Administration">
+<button class="secondary" data-tab="programmation" role="tab" aria-selected="true">Programmation</button>
+<button class="secondary" data-tab="taches" role="tab" aria-selected="false">Bibliothèque tâches</button>
+<button class="secondary" data-tab="agents" role="tab" aria-selected="false">Bibliothèque agents</button>
+</div>
+<div id="programmation" class="admin-tab">
+<p class="admin-notice">Choisis les agents et les tâches pour le mois sélectionné, puis enregistre.</p>
+<div class="assignment">
+<section class="panel"><h2>Agents affectés</h2><div id="agentChoices" class="itemlist"></div></section>
+<section class="panel"><h2>Tâches à effectuer</h2><button id="recurring" class="secondary" type="button">Ajouter les tâches récurrentes</button><div id="taskChoices" class="itemlist"></div></section>
+</div>
+<div class="toolbar"><button id="saveMonth" type="button" class="action">Enregistrer le mois</button></div>
+</div>
+<section id="taches" class="admin-tab panel" hidden>
+<h2>Bibliothèque des tâches</h2>
+<form id="taskForm" class="formgrid">
+<label class="field">Intitulé<input id="taskName" required maxlength="120" placeholder="Ex. Nettoyer les sols"></label>
+<label class="field">Secteur<select id="taskZone"><option>Remise</option><option>Vestiaires</option><option>Sanitaires</option><option>Foyer et cuisine</option><option>Bureaux</option><option>Locaux techniques</option><option>Extérieurs</option><option>Autre</option></select></label>
+<label class="field">Fréquence<select id="taskFrequency"><option value="ponctuelle">Ponctuelle</option><option value="mensuelle">Mensuelle</option><option value="trimestrielle">Trimestrielle</option><option value="semestrielle">Semestrielle</option><option value="annuelle">Annuelle</option></select></label>
+<div class="toolbar"><button class="action" id="taskSubmit" type="submit">Ajouter la tâche</button><button class="secondary" id="cancelTask" type="button" hidden>Annuler</button></div>
+</form>
+<div id="taskLibrary" class="itemlist"></div>
+</section>
+<section id="agents" class="admin-tab panel" hidden>
+<h2>Bibliothèque des agents</h2>
+<p class="admin-notice">Liste d’essai indépendante. La connexion à la liste officielle du portail viendra ensuite.</p>
+<form id="agentForm" class="formgrid">
+<label class="field">Nom et prénom<input id="agentName" required maxlength="100" placeholder="Ex. Agent test"></label>
+<div class="toolbar"><button class="action" id="agentSubmit" type="submit">Ajouter l’agent</button><button class="secondary" id="cancelAgent" type="button" hidden>Annuler</button></div>
+</form>
+<div id="agentLibrary" class="itemlist"></div>
+</section>
+<div id="adminStatus" role="status" aria-live="polite"></div>
+</section>
 </main>
 <script>
+
 "use strict";
 const allowedHash="bb4a4860c6522ef368ba1ed7e6f1ff6d1d598249c9004b36603657f9a861ac88";
-let month=new Date(2027,0,1);
-function renderMonth(){document.getElementById("month").textContent=new Intl.DateTimeFormat("fr-FR",{month:"long",year:"numeric"}).format(month).replace(/^./,c=>c.toUpperCase());}
-document.getElementById("prev").addEventListener("click",()=>{month.setMonth(month.getMonth()-1);renderMonth();});
-document.getElementById("next").addEventListener("click",()=>{month.setMonth(month.getMonth()+1);renderMonth();});
-renderMonth();
+const $=id=>document.getElementById(id);
+const key="cs_entretien_preview_v2";
+const frequencies={ponctuelle:"Ponctuelle",mensuelle:"Mensuelle",trimestrielle:"Trimestrielle",semestrielle:"Semestrielle",annuelle:"Annuelle"};
+const defaults={agents:[{id:"a1",name:"Agent test A"},{id:"a2",name:"Agent test B"},{id:"a3",name:"Agent test C"}],tasks:[{id:"t1",name:"Nettoyer les sols",zone:"Remise",frequency:"mensuelle"},{id:"t2",name:"Nettoyer les équipements sanitaires",zone:"Sanitaires",frequency:"mensuelle"},{id:"t3",name:"Nettoyer les abords du centre",zone:"Extérieurs",frequency:"ponctuelle"}],months:{}};
+let month=new Date(2027,0,1), data=structuredClone(defaults), authorized=false, editingTask=null, editingAgent=null, dirty=false, accessRun=0;
+function load(){try{const saved=JSON.parse(localStorage.getItem(key)||"null");if(saved&&Array.isArray(saved.agents)&&Array.isArray(saved.tasks)&&saved.months&&typeof saved.months==="object")data=saved;}catch(_){}}
+function persist(){try{localStorage.setItem(key,JSON.stringify(data));return true;}catch(_){status("Stockage local indisponible : les changements ne dureront que pour cette page.");return false;}}
+function status(s){$("adminStatus").textContent=s;}
+function monthKey(){return month.getFullYear()+"-"+String(month.getMonth()+1).padStart(2,"0");}
+function current(){return data.months[monthKey()]||{agents:[],tasks:[]};}
+function textNode(tag,text){const el=document.createElement(tag);el.textContent=text;return el;}
+function empty(el,message){el.replaceChildren(textNode("p",message));}
+function summary(el,items,isTask){
+ if(!items.length){empty(el,"Aucun élément programmé pour ce mois.");return;}
+ const ul=document.createElement("ul");ul.className="summary-list";
+ items.forEach(item=>{const li=textNode("li",item.name);if(isTask)li.append(textNode("small",item.zone));ul.append(li);});el.replaceChildren(ul);
+}
+function renderSummary(){const m=current();summary($("teamSummary"),data.agents.filter(a=>m.agents.includes(a.id)),false);summary($("taskSummary"),data.tasks.filter(t=>m.tasks.includes(t.id)),true);}
+function renderMonth(){$("month").textContent=new Intl.DateTimeFormat("fr-FR",{month:"long",year:"numeric"}).format(month).replace(/^./,c=>c.toUpperCase());renderSummary();renderChoices();}
+function move(delta){if(dirty&&!confirm("Cette programmation n’a pas été enregistrée. Changer de mois ?"))return;dirty=false;month.setMonth(month.getMonth()+delta);renderMonth();status("");}
+function button(label,css,fn){let b=textNode("button",label);b.type="button";b.className=css;b.addEventListener("click",fn);return b;}
+function renderChoices(){
+ const m=current();
+ for(const [items,el,selected,type]of [[data.agents,$("agentChoices"),m.agents,"agent"],[data.tasks,$("taskChoices"),m.tasks,"task"]]){
+  el.replaceChildren();
+  if(!items.length){empty(el,"Bibliothèque vide.");continue;}
+  items.forEach(item=>{let label=document.createElement("label");label.className="checkitem";let input=document.createElement("input");input.type="checkbox";input.value=item.id;input.checked=selected.includes(item.id);input.addEventListener("change",()=>{dirty=true;status("Programmation non enregistrée.");});let txt=document.createElement("span");txt.append(textNode("strong",item.name));if(type==="task")txt.append(textNode("small",item.zone+" · "+frequencies[item.frequency]));label.append(input,txt);el.append(label);});
+ }
+}
+function checked(id){return Array.from($(id).querySelectorAll("input:checked"),x=>x.value);}
+function saveMonth(){if(!authorized)return;data.months[monthKey()]={agents:checked("agentChoices"),tasks:checked("taskChoices")};dirty=false;let ok=persist();renderSummary();if(ok)status("Programmation enregistrée sur cet appareil.");}
+function renderLibrary(){for(const [el,items,type]of [[$("taskLibrary"),data.tasks,"task"],[$("agentLibrary"),data.agents,"agent"]]){
+ el.replaceChildren();
+ if(!items.length){empty(el,"Bibliothèque vide.");continue;}
+ items.forEach(item=>{const row=document.createElement("div");row.className="libitem";const txt=document.createElement("div");txt.append(textNode("strong",item.name));if(type==="task")txt.append(textNode("small",item.zone+" · "+frequencies[item.frequency]));const actions=document.createElement("div");actions.className="toolbar";actions.append(button("Modifier","secondary",()=>edit(type,item)),button("Supprimer","danger",()=>remove(type,item)));row.append(txt,actions);el.append(row);});
+}}
+function edit(type,item){if(type==="task"){editingTask=item.id;$("taskName").value=item.name;$("taskZone").value=item.zone;$("taskFrequency").value=item.frequency;$("taskSubmit").textContent="Enregistrer la tâche";$("cancelTask").hidden=false;$("taskName").focus();}else{editingAgent=item.id;$("agentName").value=item.name;$("agentSubmit").textContent="Enregistrer l’agent";$("cancelAgent").hidden=false;$("agentName").focus();}}
+function reset(type){if(type==="task"){editingTask=null;$("taskForm").reset();$("taskSubmit").textContent="Ajouter la tâche";$("cancelTask").hidden=true;}else{editingAgent=null;$("agentForm").reset();$("agentSubmit").textContent="Ajouter l’agent";$("cancelAgent").hidden=true;}}
+function remove(type,item){if(!authorized||!confirm("Supprimer « "+item.name+" » de la bibliothèque et des programmations d’essai ?"))return;const prop=type==="task"?"tasks":"agents";data[prop]=data[prop].filter(x=>x.id!==item.id);Object.values(data.months).forEach(m=>{m[prop]=m[prop].filter(id=>id!==item.id);});reset(type);let ok=persist();renderLibrary();renderMonth();if(ok)status("Élément supprimé.");}
+function submit(type,e){e.preventDefault();if(!authorized)return;const name=$(type+"Name").value.trim();if(!name)return;const prop=type==="task"?"tasks":"agents",id=type==="task"?editingTask:editingAgent;const item={id:id||crypto.randomUUID(),name};if(type==="task"){item.zone=$("taskZone").value;item.frequency=$("taskFrequency").value;}if(id)data[prop]=data[prop].map(x=>x.id===id?item:x);else data[prop].push(item);reset(type);let ok=persist();renderLibrary();renderMonth();if(ok)status("Bibliothèque d’essai mise à jour.");}
+function tab(name){if(dirty){if(!confirm("La programmation n’a pas été enregistrée. Quitter sans enregistrer ?"))return;dirty=false;renderChoices();}document.querySelectorAll(".admin-tab").forEach(el=>el.hidden=el.id!==name);document.querySelectorAll("[data-tab]").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.tab===name)));status("");}
+function closeAdmin(){if(dirty&&!confirm("Quitter sans enregistrer la programmation ?"))return;dirty=false;$("admin").hidden=true;$("consultation").hidden=false;renderMonth();}
+$("prev").onclick=()=>move(-1);$("next").onclick=()=>move(1);
+$("openAdmin").onclick=()=>{if(!authorized)return;$("consultation").hidden=true;$("admin").hidden=false;tab("programmation");renderLibrary();renderChoices();};
+$("closeAdmin").onclick=closeAdmin;
+document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>tab(b.dataset.tab));
+$("saveMonth").onclick=saveMonth;
+$("recurring").onclick=()=>{const n=month.getMonth();const ids=new Set(data.tasks.filter(t=>t.frequency==="mensuelle"||t.frequency==="trimestrielle"&&n%3===0||t.frequency==="semestrielle"&&n%6===0||t.frequency==="annuelle"&&n===0).map(t=>t.id));$("taskChoices").querySelectorAll("input").forEach(i=>{if(ids.has(i.value))i.checked=true;});dirty=true;status("Récurrences proposées (à enregistrer).");};
+$("taskForm").onsubmit=e=>submit("task",e);$("agentForm").onsubmit=e=>submit("agent",e);
+$("cancelTask").onclick=()=>reset("task");$("cancelAgent").onclick=()=>reset("agent");
 async function previewAccess(){
-  const denied=document.getElementById("denied"),preview=document.getElementById("preview");
-  denied.hidden=false;preview.hidden=true;
-  try{
-    const email=(localStorage.getItem("cs_portail_email_v1")||"").trim().toLowerCase();
-    if(!email||!crypto.subtle)return;
-    const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(email));
-    const key=Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,"0")).join("");
-    if(key!==allowedHash)return;
-    if((localStorage.getItem("cs_portail_email_v1")||"").trim().toLowerCase()!==email)return;
-    denied.hidden=true;preview.hidden=false;
-  }catch(_){}
+ const run=++accessRun;
+ try{
+  const email=(localStorage.getItem("cs_portail_email_v1")||"").trim().toLowerCase();
+  if(email&&crypto.subtle){
+   const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(email));
+   if(run!==accessRun)return;
+   const hash=Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,"0")).join("");
+   if(hash===allowedHash&&(localStorage.getItem("cs_portail_email_v1")||"").trim().toLowerCase()===email){if(!authorized){authorized=true;load();renderMonth();renderLibrary();}$("denied").hidden=true;$("preview").hidden=false;return;}
+  }
+ }catch(_){}
+ if(run!==accessRun)return;authorized=false;dirty=false;$("admin").hidden=true;$("consultation").hidden=false;$("denied").hidden=false;$("preview").hidden=true;
 }
 previewAccess();
 addEventListener("pageshow",previewAccess);
 addEventListener("storage",e=>{if(e.key==="cs_portail_email_v1"||e.key===null)previewAccess();});
 document.querySelectorAll("a.back").forEach(a=>a.addEventListener("click",e=>{
-  e.preventDefault();
-  try{const ref=new URL(document.referrer);const root=new URL("index.html",location.href);if(ref.origin===root.origin&&(ref.pathname===root.pathname||ref.pathname===root.pathname.replace(/index\.html$/,""))&&history.length>1){history.back();return;}}catch(_){}
-  location.replace("index.html");
+ e.preventDefault();if(dirty&&!confirm("Quitter sans enregistrer ?"))return;
+ try{const ref=new URL(document.referrer);const root=new URL("index.html",location.href);if(ref.origin===root.origin&&(ref.pathname===root.pathname||ref.pathname===root.pathname.replace(/index\.html$/,""))&&history.length>1){history.back();return;}}catch(_){}
+ location.replace("index.html");
 }));
+
 </script>
 </body>
 </html>
