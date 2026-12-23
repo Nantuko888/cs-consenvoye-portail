@@ -343,6 +343,76 @@
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
     }
+
+    /* Charte commune du portail : bleu nuit, rouge et blanc (habillage uniquement). */
+    :root{
+      --glass:#0d2033;
+      --stroke:#29435c;
+      --text:#f5f8ff;
+      --muted:#a9bdd3;
+      --shadow:0 6px 20px #0003;
+    }
+    body{
+      background:radial-gradient(ellipse at 85% 0%, #153653 0%, #0b1c30 42%, #081525 80%) fixed;
+    }
+    body::before,body::after{display:none}
+    .page{background:transparent;border-color:#29435c;box-shadow:var(--shadow)}
+    header{
+      background:linear-gradient(115deg,#102b45,#0b192c);
+      border:1px solid #29435c;border-bottom:2px solid #f04449;
+      box-shadow:var(--shadow);
+      backdrop-filter:none;-webkit-backdrop-filter:none;
+    }
+    .btn,.closeBtn{
+      background:#152c44;color:var(--text);border-color:#e34c58;
+    }
+    .card{
+      background:#0d2033;border-color:#29435c;box-shadow:var(--shadow);
+      backdrop-filter:none;-webkit-backdrop-filter:none;
+    }
+    .badge{
+      box-shadow:0 4px 12px #0003;
+      backdrop-filter:none;-webkit-backdrop-filter:none;
+    }
+    .chef{
+      background:linear-gradient(145deg,#9f2631,#651a27);
+      border-color:#e14a52;color:#fff;
+    }
+    .adj1,.adj2{
+      background:linear-gradient(145deg,#1c3c59,#142b42);
+      border-color:#43617e;color:#f5f8ff;
+    }
+    .badge .name{text-shadow:none}
+    .sectionTitle{color:#d0dfed;text-shadow:none}
+    .poleBtn{
+      background:linear-gradient(115deg,#173550,#10263d)!important;
+      border:1px solid #35536e;border-left:3px solid #e34c58;
+      color:#f5f8ff;box-shadow:var(--shadow);
+      backdrop-filter:none;-webkit-backdrop-filter:none;
+    }
+    .poleBtn:active{background:#1e4260!important}
+    .btn:focus-visible,.closeBtn:focus-visible,.poleBtn:focus-visible{
+      outline:2px solid #f5f8ff;outline-offset:2px;
+    }
+    .modal{background:#081525d9}
+    .modalBox{
+      background:#102239;border-color:#35536e;box-shadow:0 12px 35px #0006;
+      backdrop-filter:none;-webkit-backdrop-filter:none;
+    }
+    .modalHead{
+      background:linear-gradient(115deg,#102b45,#0b192c)!important;
+      border-bottom:2px solid #f04449;
+    }
+    .sub{background:#142b42;border-color:#29435c;box-shadow:none}
+    .subBar{
+      background:linear-gradient(115deg,#243d56,#183047)!important;
+      border-left:3px solid #e34c58;color:#fff;
+    }
+    .subBody{background:#142b42}
+    .hint{color:var(--muted)}
+    .err{background:#3d1c29;border-color:#e34c58;color:#ffdce0}
+    .syncPill{background:#11263d;border-color:#35536e;color:#d0dfed}
+
   </style>
 <script src="portal-navigation.js?v=1"></script>
 </head>
