@@ -83,7 +83,7 @@ label.field{display:flex;flex-direction:column;gap:6px;color:#c0d0e0;font-size:1
 <section id="authScreen" hidden><div class="auth-box"><h1>Entretien du CS</h1><p id="authStatus">Connexion au planning…</p><div id="googleButton" hidden></div><button id="retryAuth" class="secondary" hidden>Réessayer</button><a class="back" href="index.html">← Retour au portail</a></div></section>
 <main id="preview" class="demo" hidden>
 <header><div><h1>Entretien du CS</h1><p>CS Consenvoye</p></div><div class="toolbar"><button id="openAdmin" class="secondary iconbtn" type="button" aria-label="Administration" title="Administration"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4M12 15v2"/></svg></button><a class="back" href="index.html">Retour</a></div></header>
-<div class="preview-note"><span>Accès agents temporairement fermé · alertes désactivées</span><button id="refresh" type="button" class="secondary">Actualiser</button></div><div id="globalStatus" role="status" aria-live="polite"></div>
+<div class="preview-note"><span id="accessNote">Planning mensuel</span><button id="refresh" type="button" class="secondary">Actualiser</button></div><div id="globalStatus" role="status" aria-live="polite"></div>
 <div class="month"><button id="prev" aria-label="Mois précédent">‹</button><span id="month"></span><button id="next" aria-label="Mois suivant">›</button></div>
 <div id="consultation"><img class="hero" src="entretien-equipe.webp" width="1200" height="675" alt="Équipe mixte de pompiers prête à entretenir les locaux et les véhicules">
 <section class="panel"><h2>Équipe d’entretien</h2><div id="teamSummary"></div></section>
@@ -122,10 +122,10 @@ label.field{display:flex;flex-direction:column;gap:6px;color:#c0d0e0;font-size:1
 </section>
 <section id="alertes" class="admin-tab panel" hidden>
 <h2>Alertes mensuelles</h2>
-<div id="alertState" class="alert-state">Accès agents temporairement fermé. Aucun rappel automatique ne sera envoyé.</div>
+<div id="alertState" class="alert-state">Rappels automatiques non mis en service. Aucun envoi aux agents.</div>
 <p id="alertUnavailable" class="admin-notice" hidden>Configuration indisponible. Actualise le planning.</p>
 <form id="alertForm" class="formgrid" hidden>
-<div class="schedule-card"><h2>Rappel automatique</h2><label class="schedule-toggle"><input id="alertEnabled" type="checkbox" disabled> Activer les rappels mensuels</label><p id="scheduleHint" class="admin-notice">Activation disponible après l’ouverture aux agents.</p><div class="schedule-grid"><label class="field">Jour du mois<select id="alertDay" required></select></label><label class="field">Heure (Paris)<select id="alertHour" required></select></label></div><p class="admin-notice">Envoi une fois par mois, aux seuls agents programmés. Choix du 1 au 28 pour couvrir tous les mois.</p></div>
+<div class="schedule-card"><h2>Rappel automatique</h2><label class="schedule-toggle"><input id="alertEnabled" type="checkbox" disabled> Activer les rappels mensuels</label><p id="scheduleHint" class="admin-notice">Activation disponible après la mise en service des rappels.</p><div class="schedule-grid"><label class="field">Jour du mois<select id="alertDay" required></select></label><label class="field">Heure (Paris)<select id="alertHour" required></select></label></div><p class="admin-notice">Envoi une fois par mois, aux seuls agents programmés. Choix du 1 au 28 pour couvrir tous les mois.</p></div>
 <label class="field">Objet du mail<input id="alertSubject" required maxlength="180"></label>
 <label class="field">Message<textarea id="alertBody" required maxlength="10000" rows="9"></textarea></label>
 <p class="admin-notice">Les variables {mois}, {agents} et {taches} sont remplacées automatiquement par la programmation enregistrée du mois sélectionné.</p>
@@ -144,7 +144,6 @@ label.field{display:flex;flex-direction:column;gap:6px;color:#c0d0e0;font-size:1
 "use strict";
 const API="https://script.google.com/macros/s/AKfycbzPHCDdW7wkFCVkMOL_2srZmdnjZ1QKmToUFtqIZBPjSUNtOwM-Ac7ua0w9dhCv3oI/exec";
 const GOOGLE_CLIENT_ID="690765229829-6m73boc7cn4lhkvjel8aa2vo96e83f0t.apps.googleusercontent.com";
-const allowedHash="bb4a4860c6522ef368ba1ed7e6f1ff6d1d598249c9004b36603657f9a861ac88";
 const $=id=>document.getElementById(id);
 const frequencies={ponctuelle:"Ponctuelle",mensuelle:"Mensuelle",trimestrielle:"Trimestrielle",semestrielle:"Semestrielle",annuelle:"Annuelle"};
 let month=new Date(2027,0,1),data={agents:[],tasks:[],months:{}},credential="",authorized=false,adminAllowed=false,editingTask=null,dirty=false,accessRun=0,busy=false,gsiReady=false,alreadyLoaded=false;
@@ -200,12 +199,12 @@ async function request(action,extra={}){
  }finally{clearTimeout(timer);}
 }
 function apply(p){
- data=p.data;adminAllowed=!!p.admin;authorized=true;alreadyLoaded=true;$("openAdmin").hidden=!adminAllowed;$("denied").hidden=true;$("authScreen").hidden=true;$("preview").hidden=false;renderMonth();renderLibrary();hydrateAlert();
+ data=p.data;adminAllowed=!!p.admin;$("accessNote").textContent=p.preview?"Accès agents temporairement fermé · alertes désactivées":"Planning mensuel";authorized=true;alreadyLoaded=true;$("openAdmin").hidden=!adminAllowed;$("denied").hidden=true;$("authScreen").hidden=true;$("preview").hidden=false;renderMonth();renderLibrary();hydrateAlert();
 }
 async function mutate(action,extra,success){
  if(!authorized||!adminAllowed||busy)return false;setBusy(true);status(action==="test_alert"?"Envoi du mail de test…":"Enregistrement…");
  try{const p=await request(action,extra);if(!validToken(credential)){deny();return false;}dirty=false;apply(p);status(success);return true;}
- catch(e){if(e.reauth){credential="";authRequired("Ta session Google doit être renouvelée.");}else status(e.message||"Erreur de connexion.");return false;}
+ catch(e){if(e.reauth){credential="";authRequired("Ta session Google doit être renouvelée.");}else if(/^accès refusé$/i.test(e.message)){deny();}else status(e.message||"Erreur de connexion.");return false;}
  finally{setBusy(false);}
 }
 async function saveMonth(){const m=current();await mutate("save_month",{period:monthKey(),agents:checked("agentChoices"),tasks:checked("taskChoices"),rev:m.rev},"Programmation enregistrée dans Google Sheets.");}
@@ -227,7 +226,7 @@ function hydrateAlert(){
  if(alertRev!==a.rev){$("alertSubject").value=a.subject;$("alertBody").value=a.body;$("alertDay").value=String(a.day||1);$("alertHour").value=String(Number.isInteger(a.hour)?a.hour:10);$("alertEnabled").checked=a.enabled===true&&a.accessLocked===false;alertRev=a.rev;}
  const locked=a.accessLocked!==false;$("alertEnabled").disabled=busy||locked;if(locked)$("alertEnabled").checked=false;
  $("alertState").textContent=locked?"Accès agents temporairement fermé. Aucun rappel automatique ne sera envoyé.":a.enabled?"Rappels mensuels activés.":"Rappels mensuels désactivés.";
- $("scheduleHint").textContent=locked?"Tu peux enregistrer la date et l’heure dès maintenant. Activation disponible après l’ouverture aux agents.":"Le rappel sera envoyé pendant l’heure sélectionnée.";
+ $("scheduleHint").textContent=locked?"Tu peux enregistrer la date et l’heure dès maintenant. Activation disponible après la mise en service des rappels.":"Le rappel sera envoyé pendant l’heure sélectionnée.";
  renderAlertHistory(a);
  renderAlertPreview();
 }
@@ -275,8 +274,7 @@ async function loadState(){
 }
 async function previewAccess(){
  const run=++accessRun,email=currentEmail();try{
- if(!email||!crypto.subtle){deny();return;}const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(email));if(run!==accessRun)return;
- const hash=Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,"0")).join("");if(hash!==allowedHash){deny();return;}
+ if(!email){deny();return;}if(run!==accessRun)return;
  if(alreadyLoaded&&authorized&&validToken(credential))return;
  credential=getToken();if(!validToken(credential)){credential="";authRequired("Confirme ton compte Google pour accéder au planning.");return;}await loadState();
  }catch(_){deny();}
