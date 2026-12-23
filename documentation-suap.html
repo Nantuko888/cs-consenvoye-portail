@@ -35,9 +35,9 @@ main{flex:1;min-height:0;display:flex;flex-direction:column;padding:10px 14px;ga
 header img{border-radius:8px}#back{box-shadow:0 4px 12px #0003}
 .tile-art .suap-illustration{display:block;height:100%;width:auto;max-width:100%;aspect-ratio:1;background-image:url('suap-illustrations.webp?v=1');background-size:300% 200%;background-repeat:no-repeat;flex:none;mask-image:radial-gradient(ellipse at center,#000 63%,transparent 93%);pointer-events:none}
 .tile .tile-art{background:#071928}
-</style></head><body><header><img src="icon-192.png" alt=""><div><h1>Fiches infos SUAP</h1><small>CS Consenvoye</small></div><button id="admin" hidden aria-label="Activer le mode administration" title="Mode administration"></button></header><main><p id="status" role="status"></p><div id="view"></div><button id="back">← Retour aux ressources</button></main>
+.reader-top,.reader-toolbar{display:flex;align-items:center;gap:7px;flex:none}.reader-top button{min-height:40px;padding:8px 13px}.reader-top #reader-download{margin-left:auto;font-size:13px}.reader-toolbar{background:#0b1c30;border:1px solid #304a63;border-radius:10px;padding:5px}.reader-toolbar button{min-height:36px;min-width:36px;padding:6px 9px;font-weight:700}.reader-toolbar span{font-size:13px;white-space:nowrap}.reader-spacer{flex:1}.reader-scroll{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;background:#071421;border-radius:5px;touch-action:pan-x pan-y}.reader-scroll #reader-page{width:max-content;min-width:100%;display:flex;justify-content:center;align-items:flex-start;padding:4px;box-sizing:border-box}.reader-scroll canvas{display:block;background:white;max-width:none;box-shadow:0 3px 14px #0005}.pdf-viewer h2{font-size:clamp(16px,3.8vw,22px);flex:none}.pdf-viewer #reader-status{font-size:13px;color:#c5d8e9;flex:none}.pdf-viewer #reader-progress{flex:none}.reader-toolbar #pdf-fit{font-size:12px;min-width:50px}@media(max-width:350px){.reader-toolbar{gap:4px;padding:3px}.reader-toolbar button{min-width:30px;padding:5px}.reader-toolbar span{font-size:12px}}</style></head><body><header><img src="icon-192.png" alt=""><div><h1>Fiches infos SUAP</h1><small>CS Consenvoye</small></div><button id="admin" hidden aria-label="Activer le mode administration" title="Mode administration"></button></header><main><p id="status" role="status"></p><div id="view"></div><button id="back">← Retour aux ressources</button></main>
 <dialog id="edit"><form id="form"><h2 id="editor-title">Ajouter un PDF</h2><label>Catégorie<select id="category" required></select></label><label>Numéro de fiche<input id="number" maxlength="40"></label><label>Titre<input id="title" required maxlength="160"></label><label>Document PDF<input id="pdf" type="file" accept="application/pdf,.pdf"></label><div class="row"><button type="button" id="cancel">Annuler</button><button type="submit" class="primary" id="save">Enregistrer</button></div><p id="edit-status" role="status"></p></form></dialog>
-<dialog id="reader" class="pdf-viewer"><div class="row"><button id="close-reader" type="button">← Retour</button><a id="open-reader" hidden target="_blank" rel="noopener noreferrer">Ouvrir en plein écran</a></div><h2 id="reader-title"></h2><p id="reader-status" role="status"></p><progress id="reader-progress" max="100" value="0" hidden></progress><iframe id="reader-frame" title="Document PDF" hidden></iframe></dialog><script src="formateur-api.js?v=3"></script><script>
+<dialog id="reader" class="pdf-viewer"><div class="reader-top"><button id="close-reader" type="button">← Retour</button><button id="reader-download" hidden type="button">Télécharger</button></div><h2 id="reader-title"></h2><div id="reader-toolbar" class="reader-toolbar" hidden><button id="pdf-prev" aria-label="Page précédente">‹</button><span id="pdf-page" aria-live="polite"></span><button id="pdf-next" aria-label="Page suivante">›</button><span class="reader-spacer"></span><button id="pdf-minus" aria-label="Réduire le zoom">−</button><button id="pdf-fit" aria-label="Ajuster à la largeur">100 %</button><button id="pdf-plus" aria-label="Agrandir">+</button></div><p id="reader-status" role="status"></p><progress id="reader-progress" hidden></progress><div id="reader-scroll" class="reader-scroll" hidden tabindex="0" aria-label="Document PDF"><div id="reader-page"></div></div></dialog><script src="formateur-api.js?v=3"></script><script>
 'use strict';
 const categories=[["FACD","Fiche apport de connaissances départementale","0% 0%"],["FPD","Fiche procédure départementale","50% 0%"],["FTD","Fiche technique départementale","100% 0%"],["FTE","Fiche technique","0% 100%"],["NI","Notes d’information","50% 100%"]];
 const $=id=>document.getElementById(id);
@@ -62,29 +62,138 @@ function render(){
 }
 function sizePage(){const h=$('view').clientHeight;const next=Math.max(1,Math.min(8,Math.floor((h-84-(adminMode?38:0))/71)));if(next!==pageSize){pageSize=next;page=0;if(category)render()}}
 new ResizeObserver(sizePage).observe($('view'));
-async function refresh(preloaded=null){if(loading)return;loading=true;ready=false;status('');render();try{const r=(preloaded&&await preloaded)||await call('list');if(!r||!Array.isArray(r.documents))throw Error('Service SUAP non disponible');docs=r.documents;adminAllowed=r.admin===true;ready=true;if(!adminAllowed)adminMode=false;status('');render();sizePage()}catch(e){docs=[];adminAllowed=false;adminMode=false;status(e.message,true);render();$('view').prepend(button('Réessayer',()=>refresh()));}finally{loading=false}}
-let readerEpoch=0,readerUrl='';
-function releaseReader(){readerEpoch++;$('reader-progress').hidden=true;$('reader-frame').src='about:blank';$('reader-frame').hidden=true;$('open-reader').hidden=true;$('open-reader').removeAttribute('href');if(readerUrl){URL.revokeObjectURL(readerUrl);readerUrl=''}}
+async function refresh(preloaded=null){if(loading)return;clearPdfCache();loading=true;ready=false;status('');render();try{const r=(preloaded&&await preloaded)||await call('list');if(!r||!Array.isArray(r.documents))throw Error('Service SUAP non disponible');docs=r.documents;adminAllowed=r.admin===true;ready=true;if(!adminAllowed)adminMode=false;status('');render();sizePage()}catch(e){docs=[];adminAllowed=false;adminMode=false;status(e.message,true);render();$('view').prepend(button('Réessayer',()=>refresh()));}finally{loading=false}}
+
+const PDF_CHUNK=1048576,PDF_CACHE_LIMIT=16*1024*1024,PDF_CACHE_TTL=60000;
+let readerEpoch=0,drawEpoch=0,readerTask=null,readerDoc=null,readerRender=null,readerFile=null,readerPage=1,readerZoom=1,pdfEngine=null;
+const pdfChunkCache=new Map();
+let pdfCacheBytes=0,readActive=0;
+const readQueue=[];
+function drainReads(){while(readActive<3&&readQueue.length){const job=readQueue.shift();readActive++;Promise.resolve().then(job.work).then(job.resolve,job.reject).finally(()=>{readActive--;drainReads()})}}
+function limitedRead(work){return new Promise((resolve,reject)=>{readQueue.push({work,resolve,reject});drainReads()})}
+function dropChunk(key){const item=pdfChunkCache.get(key);if(!item)return;pdfCacheBytes-=item.size||0;pdfChunkCache.delete(key)}
+function clearPdfCache(){pdfChunkCache.clear();pdfCacheBytes=0}
+function readChunk(d,offset){
+ const size=Number(d.size),key=JSON.stringify([session,d.id,d.revision,offset]);let cached=pdfChunkCache.get(key);
+ if(cached&&Date.now()-cached.at<PDF_CACHE_TTL){pdfChunkCache.delete(key);pdfChunkCache.set(key,cached);return cached.promise}
+ if(cached)dropChunk(key);
+ const entry={at:Date.now(),size:0,promise:null};pdfChunkCache.set(key,entry);
+ entry.promise=limitedRead(async()=>{
+   const r=await call('read',{id:d.id,revision:d.revision,begin:offset});
+   if(r.begin!==offset||r.length!==size||typeof r.bytes!=='string')throw Error('Réponse PDF incorrecte.');
+   const raw=atob(r.bytes),bytes=new Uint8Array(raw.length);for(let n=0;n<raw.length;n++)bytes[n]=raw.charCodeAt(n);
+   if(bytes.length!==Math.min(size-offset,PDF_CHUNK))throw Error('Lecture PDF incomplète.');
+   if(offset===0&&String.fromCharCode(...bytes.slice(0,5))!=='%PDF-')throw Error('Document PDF invalide.');
+   if(pdfChunkCache.get(key)===entry){entry.size=bytes.byteLength;entry.at=Date.now();pdfCacheBytes+=entry.size;for(const [k,v] of pdfChunkCache){if(pdfCacheBytes<=PDF_CACHE_LIMIT)break;if(v.size&&k!==key)dropChunk(k)}}
+   return bytes;
+ }).catch(e=>{if(pdfChunkCache.get(key)===entry)dropChunk(key);throw e});
+ return entry.promise;
+}
+async function readPdfRange(d,begin,end,epoch){
+ const size=Number(d.size);
+ if(!Number.isSafeInteger(begin)||!Number.isSafeInteger(end)||begin<0||end>size||begin>=end)throw Error('Plage PDF incorrecte.');
+ const result=new Uint8Array(end-begin);
+ const from=Math.floor(begin/PDF_CHUNK)*PDF_CHUNK;
+ for(let offset=from;offset<end;offset+=3*PDF_CHUNK){
+   if(epoch!==readerEpoch)throw Error('Lecture annulée.');
+   const offsets=[offset,offset+PDF_CHUNK,offset+2*PDF_CHUNK].filter(n=>n<end);
+   const blocks=await Promise.all(offsets.map(n=>readChunk(d,n)));
+   if(epoch!==readerEpoch)throw Error('Lecture annulée.');
+   for(let j=0;j<blocks.length;j++){const pos=offsets[j],left=Math.max(begin,pos),right=Math.min(end,pos+blocks[j].length);result.set(blocks[j].subarray(left-pos,right-pos),left-begin)}
+ }
+ return result;
+}
+function warmPdfEngine(){
+ if(!pdfEngine){
+   pdfEngine=import('./pdfjs-suap/pdf.min.mjs').then(async lib=>{
+      lib.GlobalWorkerOptions.workerSrc=new URL('./pdfjs-suap/pdf.worker.min.mjs',location.href).href;
+      const worker=new lib.PDFWorker({name:'suap-reader'});await worker.promise;
+      return {lib,worker};
+   }).catch(e=>{pdfEngine=null;throw e});
+ }
+ return pdfEngine;
+}
+function releaseReader(){
+ readerEpoch++;drawEpoch++;
+ if(readerRender){try{readerRender.cancel()}catch(_){}readerRender=null}
+ if(readerTask){readerTask.destroy().catch(()=>{});readerTask=null}
+ readerDoc=null;readerFile=null;readerPage=1;readerZoom=1;
+ $('reader-page').replaceChildren();$('reader-scroll').hidden=true;$('reader-toolbar').hidden=true;$('reader-progress').hidden=true;$('reader-download').hidden=true;$('reader-download').disabled=false;
+}
 $('close-reader').onclick=()=>$('reader').close();
 $('reader').addEventListener('close',releaseReader);
-async function openPdf(d){
-  releaseReader();const epoch=readerEpoch;$('reader-title').textContent=d.title;$('reader-status').textContent='Chargement du PDF…';$('reader').showModal();
-  try{
-    const size=Number(d.size);if(!Number.isSafeInteger(size)||size<=0||size>100*1024*1024)throw Error('Taille de PDF non prise en charge.');
-    const chunk=1048576,count=Math.ceil(size/chunk),parts=new Array(count);let next=0,received=0,failed=false;
-    $('reader-progress').value=0;$('reader-progress').hidden=false;
-    async function worker(){while(!failed&&epoch===readerEpoch){const index=next++;if(index>=count)return;const offset=index*chunk;try{const r=await call('read',{id:d.id,revision:d.revision,begin:offset});if(failed||epoch!==readerEpoch)return;
-      if(r.begin!==offset||r.length!==size||typeof r.bytes!=='string')throw Error('Réponse PDF incorrecte.');
-      const raw=atob(r.bytes),bytes=new Uint8Array(raw.length);for(let n=0;n<raw.length;n++)bytes[n]=raw.charCodeAt(n);
-      if(bytes.length!==Math.min(size-offset,chunk))throw Error('Lecture PDF incomplète.');
-      if(offset===0&&String.fromCharCode(...bytes.slice(0,5))!=='%PDF-')throw Error('Document PDF invalide.');
-      parts[index]=bytes;received+=bytes.length;const percent=Math.round(received/size*100);$('reader-progress').value=percent;$('reader-status').textContent='Chargement du PDF… '+percent+' %';
-    }catch(e){failed=true;throw e;}}}
-    await Promise.all(Array.from({length:Math.min(3,count)},worker));if(epoch!==readerEpoch)return;
-    readerUrl=URL.createObjectURL(new Blob(parts,{type:'application/pdf'}));$('reader-frame').src=readerUrl;$('reader-frame').hidden=false;$('open-reader').href=readerUrl;$('open-reader').hidden=false;$('reader-status').textContent='';$('reader-progress').hidden=true;
-  }catch(e){if(epoch===readerEpoch){$('reader-progress').hidden=true;$('reader-status').textContent=e.message||'Impossible de lire le PDF.';}}
+window.addEventListener('pagehide',()=>{releaseReader();clearPdfCache()});
+function readerError(error,epoch){
+ if(epoch!==readerEpoch)return;
+ $('reader-progress').hidden=true;$('reader-status').textContent=error?.message||'Impossible de lire le PDF.';
+ $('reader-download').hidden=!readerFile;
 }
-$('back').onclick=()=>{if(category){category='';page=0;render();return}if(adminMode){adminMode=false;render();return}if(window.parent!==window&&window.parent.__returnFormateurToRevisions?.(window,session,null))return;location.replace('revisions.html?v=suap-2#resources')};
+function updatePdfControls(){
+ if(!readerDoc)return;
+ $('pdf-page').textContent=readerPage+' / '+readerDoc.numPages;
+ $('pdf-prev').disabled=readerPage<=1;$('pdf-next').disabled=readerPage>=readerDoc.numPages;
+ $('pdf-minus').disabled=readerZoom<=.75;$('pdf-plus').disabled=readerZoom>=3;
+ $('pdf-fit').textContent=Math.round(readerZoom*100)+' %';
+}
+async function drawPdfPage(){
+ if(!readerDoc)return;
+ const epoch=readerEpoch,draw=++drawEpoch,doc=readerDoc,number=readerPage;
+ if(readerRender){try{readerRender.cancel()}catch(_){}readerRender=null}
+ updatePdfControls();$('reader-status').textContent='Affichage de la page '+number+'…';$('reader-progress').hidden=false;
+ try{
+   const p=await doc.getPage(number);if(epoch!==readerEpoch||draw!==drawEpoch)return;
+   $('reader-scroll').hidden=false;
+   const box=$('reader-scroll'),base=p.getViewport({scale:1}),fit=Math.min(1100,Math.max(180,box.clientWidth-10))/base.width;
+   const viewport=p.getViewport({scale:fit*readerZoom});
+   const ratio=Math.max(.35,Math.min(window.devicePixelRatio||1,2,4096/Math.max(viewport.width,viewport.height),Math.sqrt(10000000/(viewport.width*viewport.height))));
+   const canvas=document.createElement('canvas');canvas.width=Math.ceil(viewport.width*ratio);canvas.height=Math.ceil(viewport.height*ratio);canvas.style.width=viewport.width+'px';canvas.style.height=viewport.height+'px';canvas.setAttribute('role','img');canvas.setAttribute('aria-label','Page '+number+' du PDF');
+   const context=canvas.getContext('2d',{alpha:false});
+   readerRender=p.render({canvasContext:context,viewport,transform:ratio===1?undefined:[ratio,0,0,ratio,0,0]});
+   await readerRender.promise;
+   if(epoch!==readerEpoch||draw!==drawEpoch)return;
+   readerRender=null;$('reader-page').replaceChildren(canvas);$('reader-scroll').scrollTop=0;$('reader-status').textContent='';$('reader-progress').hidden=true;
+ }catch(e){if(epoch===readerEpoch&&draw===drawEpoch&&e?.name!=='RenderingCancelledException')readerError(e,epoch)}
+}
+$('pdf-prev').onclick=()=>{if(readerDoc&&readerPage>1){readerPage--;drawPdfPage()}};
+$('pdf-next').onclick=()=>{if(readerDoc&&readerPage<readerDoc.numPages){readerPage++;drawPdfPage()}};
+$('pdf-minus').onclick=()=>{if(readerDoc){readerZoom=Math.max(.75,readerZoom-.25);drawPdfPage()}};
+$('pdf-plus').onclick=()=>{if(readerDoc){readerZoom=Math.min(3,readerZoom+.25);drawPdfPage()}};
+$('pdf-fit').onclick=()=>{if(readerDoc){readerZoom=1;drawPdfPage()}};
+let resizeTimer;window.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{if(readerDoc&&$('reader').open)drawPdfPage()},160)});
+async function openPdf(d){
+ releaseReader();const epoch=readerEpoch;readerFile=d;$('reader-title').textContent=d.title;$('reader-status').textContent='Ouverture du PDF…';$('reader-progress').hidden=false;$('reader').showModal();
+ try{
+   const size=Number(d.size);if(!Number.isSafeInteger(size)||size<=0||size>100*1024*1024)throw Error('Taille de PDF non prise en charge.');
+   const engine=warmPdfEngine(),first=readChunk(d,0);
+   if(size>PDF_CHUNK){const tail=Math.floor((size-1)/PDF_CHUNK)*PDF_CHUNK;readChunk(d,tail).catch(()=>{})}
+   const [{lib,worker},initial]=await Promise.all([engine,first]);if(epoch!==readerEpoch)return;
+   const options={worker,isEvalSupported:false,useSystemFonts:true,standardFontDataUrl:new URL('./pdfjs-suap/standard_fonts/',location.href).href,wasmUrl:new URL('./pdfjs-suap/wasm/',location.href).href,iccUrl:new URL('./pdfjs-suap/iccs/',location.href).href,disableAutoFetch:true,disableStream:true,rangeChunkSize:PDF_CHUNK};
+   let task;
+   if(size<=PDF_CHUNK){task=lib.getDocument({...options,data:initial.slice()})}
+   else{
+     const transport=new lib.PDFDataRangeTransport(size,initial.slice());
+     let aborted=false;
+     transport.abort=()=>{aborted=true};
+     transport.requestDataRange=(start,end)=>{
+       readPdfRange(d,start,end,epoch).then(bytes=>{if(!aborted&&epoch===readerEpoch)transport.onDataRange(start,bytes)}).catch(e=>{if(!aborted&&epoch===readerEpoch){aborted=true;readerError(e,epoch);task?.destroy().catch(()=>{})}});
+     };
+     task=lib.getDocument({...options,range:transport,length:size});
+   }
+   readerTask=task;const openedDoc=await task.promise;
+   if(epoch!==readerEpoch){task.destroy().catch(()=>{});return;}
+   readerDoc=openedDoc;
+   $('reader-toolbar').hidden=false;$('reader-download').hidden=false;updatePdfControls();await drawPdfPage();
+ }catch(e){if(epoch===readerEpoch)readerError(e,epoch)}
+}
+$('reader-download').onclick=async()=>{
+ const d=readerFile,epoch=readerEpoch;if(!d)return;
+ $('reader-download').disabled=true;$('reader-status').textContent='Préparation du téléchargement…';
+ try{
+   const bytes=await readPdfRange(d,0,Number(d.size),epoch);if(epoch!==readerEpoch)return;
+   const url=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));const a=document.createElement('a');a.href=url;a.download=(d.title||'document')+'.pdf';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);$('reader-status').textContent='';
+ }catch(e){readerError(e,epoch)}finally{if(epoch===readerEpoch)$('reader-download').disabled=false}
+};
+$('back').onclick=()=>{if(category){category='';page=0;render();return}if(adminMode){adminMode=false;render();return}if(window.parent!==window&&window.parent.__returnFormateurToRevisions?.(window,session,null))return;location.replace('revisions.html?v=menu-3#resources')};
 $('admin').onclick=()=>{if(!adminAllowed)return;adminMode=!adminMode;page=0;render();sizePage()};
 for(const [id,title] of categories){const o=el('option','',title);o.value=id;$('category').append(o)}
 function openEditor(d){if(!adminAllowed)return;editing=d;$('editor-title').textContent=d?'Modifier ou remplacer':'Ajouter un PDF';$('category').value=d?.category||category||'FACD';$('number').value=d?.number||'';$('title').value=d?.title||'';$('pdf').value='';$('pdf').required=!d;$('edit-status').textContent='';$('edit').showModal()}
@@ -92,5 +201,5 @@ $('cancel').onclick=()=>$('edit').close();
 function readFile(f){return new Promise((ok,fail)=>{const reader=new FileReader();reader.onload=()=>ok(String(reader.result).split(',')[1]);reader.onerror=()=>fail(Error('Lecture du PDF impossible'));reader.readAsDataURL(f)})}
 $('form').onsubmit=async e=>{e.preventDefault();if(!adminAllowed)return;const f=$('pdf').files[0];if(f&&(!/\.pdf$/i.test(f.name)||f.size>15*1024*1024)){$('edit-status').textContent='PDF uniquement — 15 Mo maximum pour ce formulaire.';return}$('save').disabled=true;$('edit-status').textContent='Enregistrement…';try{const fields={id:editing?.id||'',revision:editing?.revision||'',category:$('category').value,number:$('number').value.trim(),title:$('title').value.trim()};if(f){fields.filename=f.name;fields.base64=await readFile(f)}await call('save',fields);$('edit').close();await refresh()}catch(e){$('edit-status').textContent=e.message}finally{$('save').disabled=false}};
 async function archive(d){if(!adminAllowed||!confirm('Archiver « '+d.title+' » ?'))return;try{await call('archive',{id:d.id,revision:d.revision});await refresh()}catch(e){status(e.message,true)}}
-loading=true;render();(async()=>{try{let prepared;try{prepared=window.parent.__takeSuap?.(window)||await window.parent.__checkFormateurFromRevisions?.(window)}catch(_){}session=prepared?.session||await ffFormateurSession();if(!session)throw Error('Accès Formateur refusé ou session expirée.');loading=false;await refresh(prepared?.documents)}catch(e){loading=false;status(e.message,true);render()}})();
+loading=true;render();(async()=>{try{let prepared;try{prepared=window.parent.__takeSuap?.(window)||await window.parent.__checkFormateurFromRevisions?.(window)}catch(_){}session=prepared?.session||await ffFormateurSession();if(!session)throw Error('Accès Formateur refusé ou session expirée.');loading=false;warmPdfEngine().catch(()=>{});await refresh(prepared?.documents)}catch(e){loading=false;status(e.message,true);render()}})();
 </script></body></html>
