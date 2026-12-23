@@ -2049,9 +2049,18 @@ document.addEventListener("click", (e) => {
           !portalValidatedEmail) return;
       revisionsFrame.src = 'fiches-formateur.html?v=30';
     };
+    let suapAssetsWarmed=false;
+    function warmSuapReaderAssets(){
+      if(suapAssetsWarmed)return;
+      suapAssetsWarmed=true;
+      for(const path of ['pdfjs-suap/pdf.min.mjs','pdfjs-suap/pdf.worker.min.mjs']){
+        const link=document.createElement('link');link.rel='modulepreload';link.href=path;document.head.append(link);
+      }
+    }
     window.__prepareSuap = (frameWindow, session) => {
       const visit = getFormateurVisit(frameWindow);
       if (!visit || visit.session !== session) return;
+      warmSuapReaderAssets();
       visit.suap ||= ffFormationBridge('suap_list',{session}).then(
         data => formateurVisit === visit && Array.isArray(data?.documents) ? data : null, () => null
       );
@@ -2066,7 +2075,7 @@ document.addEventListener("click", (e) => {
     window.__openSuapFromRevisions = async frameWindow => {
       if (!revisionsOpened || frameWindow !== revisionsFrame.contentWindow || !portalValidatedEmail) return;
       const state = await window.__checkFormateurFromRevisions(frameWindow);
-      if (state.session && revisionsOpened && frameWindow === revisionsFrame.contentWindow) { window.__prepareSuap(frameWindow,state.session); revisionsFrame.src = 'documentation-suap.html?v=5'; }
+      if (state.session && revisionsOpened && frameWindow === revisionsFrame.contentWindow) { window.__prepareSuap(frameWindow,state.session); revisionsFrame.src = 'documentation-suap.html?v=6'; }
     };
     window.__returnFormateurToRevisions = (frameWindow, session, summaries) => {
       if (!revisionsOpened || frameWindow !== revisionsFrame.contentWindow) return false;
