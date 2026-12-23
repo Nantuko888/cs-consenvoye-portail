@@ -264,7 +264,40 @@
       .filters{grid-template-columns: 1fr;}
       .iconbtn{ width: 42px; height: 42px; }
     }
-  </style>
+  
+  /* Charte commune du portail : bleu nuit, rouge et blanc. */
+  :root{--txt:#f5f8ff;--muted:#a9bdd3;--stroke:#29435c;--shadow:0 6px 20px #0003}
+  body{background:radial-gradient(ellipse at 85% 0%,#153653 0%,#0b1c30 42%,#081525 80%) fixed}
+  .bg,.bg::after{display:none}
+  .topbar{
+    background:linear-gradient(115deg,#102b45,#0b192c);
+    border:1px solid #29435c;border-bottom:2px solid #f04449;
+    box-shadow:var(--shadow);backdrop-filter:none;-webkit-backdrop-filter:none;
+  }
+  .btn{background:#152c44;color:#f5f8ff;border:1px solid #e34c58}
+  .btn:focus-visible{outline:2px solid #fff;outline-offset:2px}
+  .card{background:#0d2033;border-color:#29435c;box-shadow:var(--shadow);backdrop-filter:none;-webkit-backdrop-filter:none}
+
+  .control,.control.active{
+    background:#10263d;border-color:#35536e;box-shadow:var(--shadow);
+    backdrop-filter:none;-webkit-backdrop-filter:none;
+  }
+  .control.active{border-color:#e34c58}
+  select,input{background:#142b42;color:#f5f8ff;border-color:#35536e}
+  option{color:#f5f8ff;background:#172e47}
+  input::placeholder{color:#a9bdd3;opacity:1}
+  select:focus-visible,input:focus-visible{outline:2px solid #e34c58;outline-offset:1px}
+  .doc{
+    background:linear-gradient(145deg,#1c3c59,#142b42);border:1px solid #35536e;
+    border-left:3px solid #e34c58;
+  }
+  .doc-meta,.empty{color:#b8cce0}
+  .iconbtn{background:#152c44;border-color:#43617e;color:#f5f8ff}
+  .iconbtn.primary{background:#9f2631;border-color:#e14a52;color:#fff}
+  .iconbtn:focus-visible{outline:2px solid #fff;outline-offset:2px}
+  .status .pill{background:#11263d;border-color:#35536e;color:#f5f8ff}
+
+</style>
 <script src="portal-navigation.js?v=1"></script>
 </head>
 
