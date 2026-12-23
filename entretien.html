@@ -52,21 +52,38 @@ label.field{display:flex;flex-direction:column;gap:6px;color:#c0d0e0;font-size:1
 .summary-list small{display:block;margin-top:4px;color:#a9c1d6}
 @media(max-width:600px){.assignment{grid-template-columns:1fr}.demo{padding:13px}.libitem{flex-wrap:wrap}}
 
+
+.hero{display:block;width:100%;height:auto;max-height:300px;object-fit:contain;background:#0a192a;border-radius:16px;border:1px solid #37536f;margin:14px 0 12px}
+#authScreen{min-height:100dvh;padding:20px;display:grid;place-items:center}
+.auth-box{width:min(420px,100%);background:#142a43;border:1px solid #38516e;border-radius:17px;padding:24px;text-align:center;display:grid;gap:12px}
+.auth-box h1{font-size:23px;text-transform:none}.auth-box p{color:#c1d2e3;line-height:1.45;margin:0}
+#googleButton{display:flex;justify-content:center}
+#globalStatus{min-height:20px;color:#b9cddd;font-size:13px;margin:9px 0}
+#globalStatus:empty{display:none}
+.preview-note{color:#b6cadd;font-size:13px;margin:11px 0 0;display:flex;justify-content:space-between;align-items:center;gap:8px}
+#yearMonths{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;margin:5px 0 12px}
+#yearMonths button{min-height:42px;font-size:13px;padding:5px 2px;white-space:nowrap}
+#yearMonths button.current{background:#a82b3a;border-color:#ef6571}
+#yearMonths .planned{box-shadow:inset 0 -3px #79b58d}
+#admin[hidden]+*{display:none}
+.zone-title{font-size:14px;color:#8fbfe8;margin:12px 0 7px;text-transform:uppercase;letter-spacing:.04em}
+.library-search{width:100%;padding:11px;border:1px solid #43607b;border-radius:9px;background:#0b1c2e;color:white;font:inherit}
+@media(max-width:600px){#yearMonths{grid-template-columns:repeat(4,minmax(0,1fr))}.hero{max-height:200px}header h1{font-size:clamp(17px,4.6vw,25px)}header .back{padding:10px 12px}}
 </style>
 </head>
 <body>
-<!-- Preview only: no operational data, credentials, or write endpoints. This UI restriction
-     is not a server-side authorization boundary. Production must authenticate and authorize API calls. -->
+<!-- Les données sont accessibles uniquement après validation Google côté serveur. -->
 <section id="denied" class="denied" aria-label="Accès refusé">
   <img src="acces_refuse.png" alt="Accès refusé">
   <a class="back" href="index.html">← Retour</a>
 </section>
 
+<section id="authScreen" hidden><div class="auth-box"><h1>Entretien du CS</h1><p id="authStatus">Connexion au planning…</p><div id="googleButton" hidden></div><button id="retryAuth" class="secondary" hidden>Réessayer</button><a class="back" href="index.html">← Retour au portail</a></div></section>
 <main id="preview" class="demo" hidden>
 <header><div><h1>Entretien du CS</h1><p>CS Consenvoye</p></div><div class="toolbar"><button id="openAdmin" class="secondary iconbtn" type="button" aria-label="Administration" title="Administration"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4M12 15v2"/></svg></button><a class="back" href="index.html">Retour</a></div></header>
-<p class="notice"><strong>Version de test</strong><br>Exemples et saisies locales uniquement. Aucun enregistrement dans Google Sheets.</p>
+<div class="preview-note"><span>Accès réservé aux essais · alertes désactivées</span><button id="refresh" type="button" class="secondary">Actualiser</button></div><div id="globalStatus" role="status" aria-live="polite"></div>
 <div class="month"><button id="prev" aria-label="Mois précédent">‹</button><span id="month"></span><button id="next" aria-label="Mois suivant">›</button></div>
-<div id="consultation">
+<div id="consultation"><img class="hero" src="entretien-equipe.webp" width="1200" height="675" alt="Équipe mixte de pompiers prête à entretenir les locaux et les véhicules">
 <section class="panel"><h2>Équipe d’entretien</h2><div id="teamSummary"></div></section>
 <section class="panel"><h2>Tâches du mois</h2><div id="taskSummary"></div></section>
 </div>
@@ -78,7 +95,7 @@ label.field{display:flex;flex-direction:column;gap:6px;color:#c0d0e0;font-size:1
 <button class="secondary" data-tab="agents" role="tab" aria-selected="false">Bibliothèque agents</button>
 </div>
 <div id="programmation" class="admin-tab">
-<p class="admin-notice">Choisis les agents et les tâches pour le mois sélectionné, puis enregistre.</p>
+<p class="admin-notice">Choisis les agents et les tâches pour le mois sélectionné, puis enregistre.</p><div id="yearMonths" aria-label="Mois de l’année"></div>
 <div class="assignment">
 <section class="panel"><h2>Agents affectés</h2><div id="agentChoices" class="itemlist"></div></section>
 <section class="panel"><h2>Tâches à effectuer</h2><button id="recurring" class="secondary" type="button">Ajouter les tâches récurrentes</button><div id="taskChoices" class="itemlist"></div></section>
@@ -89,7 +106,7 @@ label.field{display:flex;flex-direction:column;gap:6px;color:#c0d0e0;font-size:1
 <h2>Bibliothèque des tâches</h2>
 <form id="taskForm" class="formgrid">
 <label class="field">Intitulé<input id="taskName" required maxlength="120" placeholder="Ex. Nettoyer les sols"></label>
-<label class="field">Secteur<select id="taskZone"><option>Remise</option><option>Vestiaires</option><option>Sanitaires</option><option>Foyer et cuisine</option><option>Bureaux</option><option>Locaux techniques</option><option>Extérieurs</option><option>Autre</option></select></label>
+<label class="field">Secteur<select id="taskZone"><option>Véhicules</option><option>Remise</option><option>Vestiaires</option><option>Sanitaires</option><option>Foyer et cuisine</option><option>Bureaux</option><option>Locaux techniques</option><option>Extérieurs</option><option>Autre</option></select></label>
 <label class="field">Fréquence<select id="taskFrequency"><option value="ponctuelle">Ponctuelle</option><option value="mensuelle">Mensuelle</option><option value="trimestrielle">Trimestrielle</option><option value="semestrielle">Semestrielle</option><option value="annuelle">Annuelle</option></select></label>
 <div class="toolbar"><button class="action" id="taskSubmit" type="submit">Ajouter la tâche</button><button class="secondary" id="cancelTask" type="button" hidden>Annuler</button></div>
 </form>
@@ -97,11 +114,7 @@ label.field{display:flex;flex-direction:column;gap:6px;color:#c0d0e0;font-size:1
 </section>
 <section id="agents" class="admin-tab panel" hidden>
 <h2>Bibliothèque des agents</h2>
-<p class="admin-notice">Liste d’essai indépendante. La connexion à la liste officielle du portail viendra ensuite.</p>
-<form id="agentForm" class="formgrid">
-<label class="field">Nom et prénom<input id="agentName" required maxlength="100" placeholder="Ex. Agent test"></label>
-<div class="toolbar"><button class="action" id="agentSubmit" type="submit">Ajouter l’agent</button><button class="secondary" id="cancelAgent" type="button" hidden>Annuler</button></div>
-</form>
+<p class="admin-notice">Agents autorisés dans le portail. Les ajouts ou modifications de comptes se font dans l’administration générale du portail, sans doublon ici.</p><input class="library-search" id="agentSearch" placeholder="Rechercher un agent" aria-label="Rechercher un agent">
 <div id="agentLibrary" class="itemlist"></div>
 </section>
 <div id="adminStatus" role="status" aria-live="polite"></div>
@@ -110,78 +123,112 @@ label.field{display:flex;flex-direction:column;gap:6px;color:#c0d0e0;font-size:1
 <script>
 
 "use strict";
+const API="https://script.google.com/macros/s/AKfycbzPHCDdW7wkFCVkMOL_2srZmdnjZ1QKmToUFtqIZBPjSUNtOwM-Ac7ua0w9dhCv3oI/exec";
+const GOOGLE_CLIENT_ID="690765229829-6m73boc7cn4lhkvjel8aa2vo96e83f0t.apps.googleusercontent.com";
 const allowedHash="bb4a4860c6522ef368ba1ed7e6f1ff6d1d598249c9004b36603657f9a861ac88";
 const $=id=>document.getElementById(id);
-const key="cs_entretien_preview_v2";
 const frequencies={ponctuelle:"Ponctuelle",mensuelle:"Mensuelle",trimestrielle:"Trimestrielle",semestrielle:"Semestrielle",annuelle:"Annuelle"};
-const defaults={agents:[{id:"a1",name:"Agent test A"},{id:"a2",name:"Agent test B"},{id:"a3",name:"Agent test C"}],tasks:[{id:"t1",name:"Nettoyer les sols",zone:"Remise",frequency:"mensuelle"},{id:"t2",name:"Nettoyer les équipements sanitaires",zone:"Sanitaires",frequency:"mensuelle"},{id:"t3",name:"Nettoyer les abords du centre",zone:"Extérieurs",frequency:"ponctuelle"}],months:{}};
-let month=new Date(2027,0,1), data=structuredClone(defaults), authorized=false, editingTask=null, editingAgent=null, dirty=false, accessRun=0;
-function load(){try{const saved=JSON.parse(localStorage.getItem(key)||"null");if(saved&&Array.isArray(saved.agents)&&Array.isArray(saved.tasks)&&saved.months&&typeof saved.months==="object")data=saved;}catch(_){}}
-function persist(){try{localStorage.setItem(key,JSON.stringify(data));return true;}catch(_){status("Stockage local indisponible : les changements ne dureront que pour cette page.");return false;}}
+let month=new Date(2027,0,1),data={agents:[],tasks:[],months:{}},credential="",authorized=false,adminAllowed=false,editingTask=null,dirty=false,accessRun=0,busy=false,gsiReady=false,alreadyLoaded=false;
 function status(s){$("adminStatus").textContent=s;}
+function globalStatus(s){$("globalStatus").textContent=s;}
+function currentEmail(){try{return (localStorage.getItem("cs_portail_email_v1")||"").trim().toLowerCase();}catch(_){return "";}}
+function payload(token){try{let p=token.split(".")[1].replace(/-/g,"+").replace(/_/g,"/");return JSON.parse(atob(p.padEnd(Math.ceil(p.length/4)*4,"=")));}catch(_){return null;}}
+function validToken(t){const p=payload(t);return Boolean(p&&p.aud===GOOGLE_CLIENT_ID&&p.exp*1000>Date.now()+15000&&String(p.email).toLowerCase()===currentEmail());}
+function getToken(){try{return sessionStorage.getItem("cs_rtn_google_credential_v1")||localStorage.getItem("cs_rtn_google_credential_v1")||"";}catch(_){return "";}}
 function monthKey(){return month.getFullYear()+"-"+String(month.getMonth()+1).padStart(2,"0");}
-function current(){return data.months[monthKey()]||{agents:[],tasks:[]};}
+function current(){return data.months[monthKey()]||{agents:[],tasks:[],rev:0};}
 function textNode(tag,text){const el=document.createElement(tag);el.textContent=text;return el;}
 function empty(el,message){el.replaceChildren(textNode("p",message));}
 function summary(el,items,isTask){
  if(!items.length){empty(el,"Aucun élément programmé pour ce mois.");return;}
- const ul=document.createElement("ul");ul.className="summary-list";
- items.forEach(item=>{const li=textNode("li",item.name);if(isTask)li.append(textNode("small",item.zone));ul.append(li);});el.replaceChildren(ul);
+ el.replaceChildren();
+ const add=(arr)=>{const ul=document.createElement("ul");ul.className="summary-list";arr.forEach(item=>ul.append(textNode("li",item.name)));el.append(ul);};
+ if(!isTask){add(items);return;}
+ const zones=[...new Set(items.map(t=>t.zone))];zones.forEach(z=>{let h=textNode("h3",z);h.className="zone-title";el.append(h);add(items.filter(t=>t.zone===z));});
 }
 function renderSummary(){const m=current();summary($("teamSummary"),data.agents.filter(a=>m.agents.includes(a.id)),false);summary($("taskSummary"),data.tasks.filter(t=>m.tasks.includes(t.id)),true);}
-function renderMonth(){$("month").textContent=new Intl.DateTimeFormat("fr-FR",{month:"long",year:"numeric"}).format(month).replace(/^./,c=>c.toUpperCase());renderSummary();renderChoices();}
-function move(delta){if(dirty&&!confirm("Cette programmation n’a pas été enregistrée. Changer de mois ?"))return;dirty=false;month.setMonth(month.getMonth()+delta);renderMonth();status("");}
+function renderMonth(){$("month").textContent=new Intl.DateTimeFormat("fr-FR",{month:"long",year:"numeric"}).format(month).replace(/^./,c=>c.toUpperCase());renderSummary();renderChoices();renderYear();}
+function move(delta){if(busy)return;if(dirty&&!confirm("Cette programmation n’a pas été enregistrée. Changer de mois ?"))return;dirty=false;month.setMonth(month.getMonth()+delta);renderMonth();status("");}
 function button(label,css,fn){let b=textNode("button",label);b.type="button";b.className=css;b.addEventListener("click",fn);return b;}
+function renderYear(){const el=$("yearMonths");el.replaceChildren();for(let i=0;i<12;i++){let p=month.getFullYear()+"-"+String(i+1).padStart(2,"0");let isPlanned=!!data.months[p]&&(data.months[p].agents.length+data.months[p].tasks.length>0);let b=button(new Intl.DateTimeFormat("fr-FR",{month:"short"}).format(new Date(2027,i,1)),"secondary"+(i===month.getMonth()?" current":"")+(isPlanned?" planned":""),()=>move(i-month.getMonth()));b.title=isPlanned?"Mois programmé":"Mois non programmé";el.append(b);}}
 function renderChoices(){
  const m=current();
  for(const [items,el,selected,type]of [[data.agents,$("agentChoices"),m.agents,"agent"],[data.tasks,$("taskChoices"),m.tasks,"task"]]){
-  el.replaceChildren();
-  if(!items.length){empty(el,"Bibliothèque vide.");continue;}
+  el.replaceChildren();if(!items.length){empty(el,"Bibliothèque vide.");continue;}
   items.forEach(item=>{let label=document.createElement("label");label.className="checkitem";let input=document.createElement("input");input.type="checkbox";input.value=item.id;input.checked=selected.includes(item.id);input.addEventListener("change",()=>{dirty=true;status("Programmation non enregistrée.");});let txt=document.createElement("span");txt.append(textNode("strong",item.name));if(type==="task")txt.append(textNode("small",item.zone+" · "+frequencies[item.frequency]));label.append(input,txt);el.append(label);});
  }
 }
 function checked(id){return Array.from($(id).querySelectorAll("input:checked"),x=>x.value);}
-function saveMonth(){if(!authorized)return;data.months[monthKey()]={agents:checked("agentChoices"),tasks:checked("taskChoices")};dirty=false;let ok=persist();renderSummary();if(ok)status("Programmation enregistrée sur cet appareil.");}
-function renderLibrary(){for(const [el,items,type]of [[$("taskLibrary"),data.tasks,"task"],[$("agentLibrary"),data.agents,"agent"]]){
- el.replaceChildren();
- if(!items.length){empty(el,"Bibliothèque vide.");continue;}
- items.forEach(item=>{const row=document.createElement("div");row.className="libitem";const txt=document.createElement("div");txt.append(textNode("strong",item.name));if(type==="task")txt.append(textNode("small",item.zone+" · "+frequencies[item.frequency]));const actions=document.createElement("div");actions.className="toolbar";actions.append(button("Modifier","secondary",()=>edit(type,item)),button("Supprimer","danger",()=>remove(type,item)));row.append(txt,actions);el.append(row);});
-}}
-function edit(type,item){if(type==="task"){editingTask=item.id;$("taskName").value=item.name;$("taskZone").value=item.zone;$("taskFrequency").value=item.frequency;$("taskSubmit").textContent="Enregistrer la tâche";$("cancelTask").hidden=false;$("taskName").focus();}else{editingAgent=item.id;$("agentName").value=item.name;$("agentSubmit").textContent="Enregistrer l’agent";$("cancelAgent").hidden=false;$("agentName").focus();}}
-function reset(type){if(type==="task"){editingTask=null;$("taskForm").reset();$("taskSubmit").textContent="Ajouter la tâche";$("cancelTask").hidden=true;}else{editingAgent=null;$("agentForm").reset();$("agentSubmit").textContent="Ajouter l’agent";$("cancelAgent").hidden=true;}}
-function remove(type,item){if(!authorized||!confirm("Supprimer « "+item.name+" » de la bibliothèque et des programmations d’essai ?"))return;const prop=type==="task"?"tasks":"agents";data[prop]=data[prop].filter(x=>x.id!==item.id);Object.values(data.months).forEach(m=>{m[prop]=m[prop].filter(id=>id!==item.id);});reset(type);let ok=persist();renderLibrary();renderMonth();if(ok)status("Élément supprimé.");}
-function submit(type,e){e.preventDefault();if(!authorized)return;const name=$(type+"Name").value.trim();if(!name)return;const prop=type==="task"?"tasks":"agents",id=type==="task"?editingTask:editingAgent;const item={id:id||crypto.randomUUID(),name};if(type==="task"){item.zone=$("taskZone").value;item.frequency=$("taskFrequency").value;}if(id)data[prop]=data[prop].map(x=>x.id===id?item:x);else data[prop].push(item);reset(type);let ok=persist();renderLibrary();renderMonth();if(ok)status("Bibliothèque d’essai mise à jour.");}
-function tab(name){if(dirty){if(!confirm("La programmation n’a pas été enregistrée. Quitter sans enregistrer ?"))return;dirty=false;renderChoices();}document.querySelectorAll(".admin-tab").forEach(el=>el.hidden=el.id!==name);document.querySelectorAll("[data-tab]").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.tab===name)));status("");}
-function closeAdmin(){if(dirty&&!confirm("Quitter sans enregistrer la programmation ?"))return;dirty=false;$("admin").hidden=true;$("consultation").hidden=false;renderMonth();}
+function renderLibrary(){
+ const t=$("taskLibrary");t.replaceChildren();if(!data.tasks.length)empty(t,"Bibliothèque vide.");
+ data.tasks.forEach(item=>{const row=document.createElement("div");row.className="libitem";const txt=document.createElement("div");txt.append(textNode("strong",item.name),textNode("small",item.zone+" · "+frequencies[item.frequency]));const actions=document.createElement("div");actions.className="toolbar";actions.append(button("Modifier","secondary",()=>edit(item)),button("Supprimer","danger",()=>remove(item)));row.append(txt,actions);t.append(row);});
+ const a=$("agentLibrary"),q=$("agentSearch").value.trim().toLowerCase();a.replaceChildren();const match=data.agents.filter(x=>x.name.toLowerCase().includes(q));
+ if(!match.length)empty(a,"Aucun agent trouvé.");match.forEach(item=>{let r=document.createElement("div");r.className="libitem";r.append(textNode("strong",item.name));a.append(r);});
+}
+function edit(item){if(busy)return;editingTask=item.id;$("taskName").value=item.name;$("taskZone").value=item.zone;$("taskFrequency").value=item.frequency;$("taskSubmit").textContent="Enregistrer la tâche";$("cancelTask").hidden=false;$("taskName").focus();}
+function reset(){editingTask=null;$("taskForm").reset();$("taskSubmit").textContent="Ajouter la tâche";$("cancelTask").hidden=true;}
+function setBusy(on){busy=on;document.querySelectorAll("#preview button,#preview input,#preview select").forEach(e=>{e.disabled=on;});}
+async function request(action,extra={}){
+ if(!validToken(credential)){const e=new Error("Confirmation Google requise");e.reauth=true;throw e;}
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),30000);
+ try{
+ const r=await fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=UTF-8"},body:JSON.stringify({view:"entretien_v2_"+action,credential,...extra}),credentials:"omit",signal:controller.signal});
+ if(!r.ok)throw Error("Serveur indisponible.");
+ const p=await r.json();if(!p.ok){const e=new Error(p.error||"Opération refusée");e.reauth=!!p.reauth;throw e;}
+ if(!p.data||!Array.isArray(p.data.agents)||!Array.isArray(p.data.tasks)||typeof p.data.months!=="object")throw Error("Réponse serveur incomplète.");
+ return p;
+ }finally{clearTimeout(timer);}
+}
+function apply(p){
+ data=p.data;adminAllowed=!!p.admin;authorized=true;alreadyLoaded=true;$("openAdmin").hidden=!adminAllowed;$("denied").hidden=true;$("authScreen").hidden=true;$("preview").hidden=false;renderMonth();renderLibrary();
+}
+async function mutate(action,extra,success){
+ if(!authorized||!adminAllowed||busy)return false;setBusy(true);status("Enregistrement…");
+ try{const p=await request(action,extra);if(!validToken(credential)){deny();return false;}dirty=false;apply(p);status(success);return true;}
+ catch(e){if(e.reauth){credential="";authRequired("Ta session Google doit être renouvelée.");}else status(e.message||"Erreur de connexion.");return false;}
+ finally{setBusy(false);}
+}
+async function saveMonth(){const m=current();await mutate("save_month",{period:monthKey(),agents:checked("agentChoices"),tasks:checked("taskChoices"),rev:m.rev},"Programmation enregistrée dans Google Sheets.");}
+async function remove(item){if(!authorized||!confirm("Supprimer « "+item.name+" » de la bibliothèque ?"))return;if(await mutate("delete_task",{id:item.id,rev:item.rev},"Tâche supprimée."))reset();}
+async function submit(e){e.preventDefault();const name=$("taskName").value.trim();if(!name)return;const prev=data.tasks.find(t=>t.id===editingTask),item={name,zone:$("taskZone").value,frequency:$("taskFrequency").value};if(prev){item.id=prev.id;item.rev=prev.rev;}if(await mutate("save_task",{item},"Bibliothèque enregistrée dans Google Sheets."))reset();}
+function tab(name){if(busy)return;if(dirty){if(!confirm("La programmation n’a pas été enregistrée. Quitter sans enregistrer ?"))return;dirty=false;renderChoices();}document.querySelectorAll(".admin-tab").forEach(el=>el.hidden=el.id!==name);document.querySelectorAll("[data-tab]").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.tab===name)));status("");}
+function closeAdmin(){if(busy)return;if(dirty&&!confirm("Quitter sans enregistrer ?"))return;dirty=false;$("admin").hidden=true;$("consultation").hidden=false;renderMonth();}
 $("prev").onclick=()=>move(-1);$("next").onclick=()=>move(1);
-$("openAdmin").onclick=()=>{if(!authorized)return;$("consultation").hidden=true;$("admin").hidden=false;tab("programmation");renderLibrary();renderChoices();};
+$("openAdmin").onclick=()=>{if(!authorized||!adminAllowed||busy||!$("admin").hidden)return;$("consultation").hidden=true;$("admin").hidden=false;tab("programmation");renderLibrary();renderChoices();};
 $("closeAdmin").onclick=closeAdmin;
 document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>tab(b.dataset.tab));
 $("saveMonth").onclick=saveMonth;
-$("recurring").onclick=()=>{const n=month.getMonth();const ids=new Set(data.tasks.filter(t=>t.frequency==="mensuelle"||t.frequency==="trimestrielle"&&n%3===0||t.frequency==="semestrielle"&&n%6===0||t.frequency==="annuelle"&&n===0).map(t=>t.id));$("taskChoices").querySelectorAll("input").forEach(i=>{if(ids.has(i.value))i.checked=true;});dirty=true;status("Récurrences proposées (à enregistrer).");};
-$("taskForm").onsubmit=e=>submit("task",e);$("agentForm").onsubmit=e=>submit("agent",e);
-$("cancelTask").onclick=()=>reset("task");$("cancelAgent").onclick=()=>reset("agent");
-async function previewAccess(){
- const run=++accessRun;
- try{
-  const email=(localStorage.getItem("cs_portail_email_v1")||"").trim().toLowerCase();
-  if(email&&crypto.subtle){
-   const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(email));
-   if(run!==accessRun)return;
-   const hash=Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,"0")).join("");
-   if(hash===allowedHash&&(localStorage.getItem("cs_portail_email_v1")||"").trim().toLowerCase()===email){if(!authorized){authorized=true;load();renderMonth();renderLibrary();}$("denied").hidden=true;$("preview").hidden=false;return;}
-  }
- }catch(_){}
- if(run!==accessRun)return;authorized=false;dirty=false;$("admin").hidden=true;$("consultation").hidden=false;$("denied").hidden=false;$("preview").hidden=true;
+$("recurring").onclick=()=>{if(busy)return;const n=month.getMonth();const ids=new Set(data.tasks.filter(t=>t.frequency==="mensuelle"||t.frequency==="trimestrielle"&&n%3===0||t.frequency==="semestrielle"&&n%6===0||t.frequency==="annuelle"&&n===0).map(t=>t.id));$("taskChoices").querySelectorAll("input").forEach(i=>{if(ids.has(i.value))i.checked=true;});dirty=true;status("Récurrences proposées (à enregistrer).");};
+$("taskForm").onsubmit=submit;$("cancelTask").onclick=reset;$("agentSearch").oninput=renderLibrary;
+function deny(){authorized=false;adminAllowed=false;alreadyLoaded=false;credential="";data={agents:[],tasks:[],months:{}};dirty=false;$("preview").hidden=true;$("authScreen").hidden=true;$("denied").hidden=false;$("admin").hidden=true;$("consultation").hidden=false;}
+function authRequired(message){
+ authorized=false;$("denied").hidden=true;$("preview").hidden=true;$("authScreen").hidden=false;$("authStatus").textContent=message;$("googleButton").hidden=false;$("retryAuth").hidden=true;
+ if(gsiReady)return;
+ function start(){
+ if(!window.google?.accounts?.id){$("authStatus").textContent="Connexion Google indisponible. Réessaie.";$("retryAuth").hidden=false;return;}
+ google.accounts.id.initialize({client_id:GOOGLE_CLIENT_ID,callback:res=>{if(!validToken(res.credential)){$("authStatus").textContent="Choisis le même compte Google que celui du portail.";return;}credential=res.credential;try{sessionStorage.setItem("cs_rtn_google_credential_v1",credential);}catch(_){}loadState();}});
+ google.accounts.id.renderButton($("googleButton"),{theme:"outline",size:"large",text:"continue_with"});gsiReady=true;
+ }
+ if(window.google?.accounts?.id)start();else{const s=document.createElement("script");s.src="https://accounts.google.com/gsi/client";s.onload=start;s.onerror=()=>{$("authStatus").textContent="Connexion Google indisponible.";$("retryAuth").hidden=false;};document.head.appendChild(s);}
 }
-previewAccess();
-addEventListener("pageshow",previewAccess);
-addEventListener("storage",e=>{if(e.key==="cs_portail_email_v1"||e.key===null)previewAccess();});
-document.querySelectorAll("a.back").forEach(a=>a.addEventListener("click",e=>{
- e.preventDefault();if(dirty&&!confirm("Quitter sans enregistrer ?"))return;
- try{const ref=new URL(document.referrer);const root=new URL("index.html",location.href);if(ref.origin===root.origin&&(ref.pathname===root.pathname||ref.pathname===root.pathname.replace(/index\.html$/,""))&&history.length>1){history.back();return;}}catch(_){}
- location.replace("index.html");
-}));
+async function loadState(){
+ if(busy)return;setBusy(true);$("denied").hidden=true;if(!authorized){$("authScreen").hidden=false;$("authStatus").textContent="Chargement du planning…";$("googleButton").hidden=true;$("retryAuth").hidden=true;}else globalStatus("Actualisation…");
+ try{let p=await request("state");if(!validToken(credential)){deny();return;}dirty=false;apply(p);globalStatus(data.agents.length+" agents · "+data.tasks.length+" tâches");}
+ catch(e){if(e.reauth){credential="";authRequired("Confirme ton compte Google pour accéder au planning.");}else if(/accès refusé/i.test(e.message)){deny();}else if(authorized){globalStatus(e.message);}else{$("authScreen").hidden=false;$("authStatus").textContent=e.message||"Connexion impossible.";$("retryAuth").hidden=false;}}
+ finally{setBusy(false);}
+}
+async function previewAccess(){
+ const run=++accessRun,email=currentEmail();try{
+ if(!email||!crypto.subtle){deny();return;}const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(email));if(run!==accessRun)return;
+ const hash=Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,"0")).join("");if(hash!==allowedHash){deny();return;}
+ if(alreadyLoaded&&authorized&&validToken(credential))return;
+ credential=getToken();if(!validToken(credential)){credential="";authRequired("Confirme ton compte Google pour accéder au planning.");return;}await loadState();
+ }catch(_){deny();}
+}
+$("retryAuth").onclick=()=>{if(validToken(credential))loadState();else previewAccess();};
+$("refresh").onclick=()=>{if(dirty&&!confirm("Abandonner la programmation non enregistrée ?"))return;loadState();};
+previewAccess();addEventListener("pageshow",()=>{if(!alreadyLoaded)previewAccess();});addEventListener("storage",e=>{if(e.key==="cs_portail_email_v1"||e.key===null)previewAccess();});
+document.querySelectorAll("a.back").forEach(a=>a.addEventListener("click",e=>{e.preventDefault();if(dirty&&!confirm("Quitter sans enregistrer ?"))return;try{const ref=new URL(document.referrer),root=new URL("index.html",location.href);if(ref.origin===root.origin&&(ref.pathname===root.pathname||ref.pathname===root.pathname.replace(/index\.html$/,""))&&history.length>1){history.back();return;}}catch(_){}location.replace("index.html");}));
 
 </script>
 </body>
