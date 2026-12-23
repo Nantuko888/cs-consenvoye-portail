@@ -80,10 +80,11 @@ function readChunk(d,offset){
  if(cached)dropChunk(key);
  const entry={at:Date.now(),size:0,promise:null};pdfChunkCache.set(key,entry);
  entry.promise=limitedRead(async()=>{
-   const r=await call('read',{id:d.id,revision:d.revision,begin:offset});
+   const full=offset===0&&size>PDF_CHUNK&&size<=3*PDF_CHUNK;
+   const r=await call('read',{id:d.id,revision:d.revision,begin:offset,...(full?{full:'1'}:{})});
    if(r.begin!==offset||r.length!==size||typeof r.bytes!=='string')throw Error('Réponse PDF incorrecte.');
    const raw=atob(r.bytes),bytes=new Uint8Array(raw.length);for(let n=0;n<raw.length;n++)bytes[n]=raw.charCodeAt(n);
-   if(bytes.length!==Math.min(size-offset,PDF_CHUNK))throw Error('Lecture PDF incomplète.');
+   if(bytes.length!==(full?size:Math.min(size-offset,PDF_CHUNK)))throw Error('Lecture PDF incomplète.');
    if(offset===0&&String.fromCharCode(...bytes.slice(0,5))!=='%PDF-')throw Error('Document PDF invalide.');
    if(pdfChunkCache.get(key)===entry){entry.size=bytes.byteLength;entry.at=Date.now();pdfCacheBytes+=entry.size;for(const [k,v] of pdfChunkCache){if(pdfCacheBytes<=PDF_CACHE_LIMIT)break;if(v.size&&k!==key)dropChunk(k)}}
    return bytes;
@@ -93,6 +94,7 @@ function readChunk(d,offset){
 async function readPdfRange(d,begin,end,epoch){
  const size=Number(d.size);
  if(!Number.isSafeInteger(begin)||!Number.isSafeInteger(end)||begin<0||end>size||begin>=end)throw Error('Plage PDF incorrecte.');
+ if(size<=3*PDF_CHUNK){const bytes=await readChunk(d,0);if(epoch!==readerEpoch)throw Error('Lecture annulée.');return bytes.slice(begin,end)}
  const result=new Uint8Array(end-begin);
  const from=Math.floor(begin/PDF_CHUNK)*PDF_CHUNK;
  for(let offset=from;offset<end;offset+=3*PDF_CHUNK){
