@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <title>Organigramme admin — CS Consenvoye</title>
+  <meta name="org-admin-version" content="20261224-2">
 
   <link rel="stylesheet" href="cs-theme.css">
 
@@ -383,6 +384,9 @@
   .poleHeader{background:#1b3652!important}
   .poleBadge{background:#10263d;border-color:#43617e}
   .subpoleItem,.memberEdit,.preview{background:#142b42;border-color:#35536e}
+  button:disabled{opacity:.55;cursor:not-allowed}
+  .input:disabled{opacity:.75}
+  .status.info{background:#10263d;border-color:#35536e;color:#b8cce0}
 
 </style>
 <script src="portal-navigation.js?v=1"></script>
@@ -390,12 +394,6 @@
 
 <body>
   <div class="bg"></div>
-
-  <div id="loader" class="loaderOverlay">
-    <div class="loaderBox">
-      <div class="loaderSpinner"></div>
-    </div>
-  </div>
 
   <iframe name="saveFrame"></iframe>
 
@@ -413,7 +411,7 @@
         </div>
       </div>
 
-      <div id="statusBox" class="status info"></div>
+      <div id="statusBox" class="status show info" role="status" aria-live="polite">Chargement de l’organigramme…</div>
 
       <div class="card">
         <div class="cardTitle">Direction</div>
@@ -421,17 +419,17 @@
         <div class="directionGrid">
           <div class="field">
             <label class="label" for="chef">Chef de centre</label>
-            <input class="input" id="chef" type="text">
+            <input class="input" id="chef" type="text" disabled>
           </div>
 
           <div class="field">
             <label class="label" for="adj1">Adjoint 1</label>
-            <input class="input" id="adj1" type="text">
+            <input class="input" id="adj1" type="text" disabled>
           </div>
 
           <div class="field">
             <label class="label" for="adj2">Adjoint 2</label>
-            <input class="input" id="adj2" type="text">
+            <input class="input" id="adj2" type="text" disabled>
           </div>
         </div>
       </div>
@@ -445,7 +443,7 @@
 
         <div class="btnRow">
           <button type="button" class="btn2 btnSecondary" id="reloadBtn">Actualiser</button>
-          <button type="button" class="btn2 btnPrimary" id="saveBtn">Enregistrer</button>
+          <button type="button" class="btn2 btnPrimary" id="saveBtn" disabled>Enregistrer</button>
         </div>
 
         <div class="smallNote">
@@ -462,11 +460,19 @@ const EMAIL_KEY = "cs_portail_email_v1";
 const state = {
   actorEmail: "",
   data: null,
-  openPoleIndex: null
+  openPoleIndex: null,
+  ready: false,
+  busy: false
 };
 
-function showLoader(v){
-  document.getElementById("loader").classList.toggle("show", !!v);
+function setBusy(v){
+  state.busy=!!v;
+  document.getElementById("reloadBtn").disabled=state.busy;
+  document.getElementById("saveBtn").disabled=state.busy||!state.ready;
+  document.querySelectorAll(".directionGrid input,#poleZone input,#poleZone button").forEach(el=>{
+    el.disabled=state.busy||!state.ready;
+  });
+  document.getElementById("poleZone").setAttribute("aria-busy", String(state.busy));
 }
 
 function showStatus(type, message){
@@ -494,12 +500,14 @@ function jsonp(params){
     const script = document.createElement("script");
     const url = new URL(SCRIPT_URL);
 
+    const timer=setTimeout(()=>{cleanup();reject(new Error("Le serveur ne répond pas. Appuie sur Actualiser."));},12000);
     window[callbackName] = function(data){
       cleanup();
       resolve(data);
     };
 
     function cleanup(){
+      clearTimeout(timer);
       try { delete window[callbackName]; } catch(e){}
       if (script.parentNode) script.parentNode.removeChild(script);
     }
@@ -521,30 +529,15 @@ function jsonp(params){
   });
 }
 
-async function checkAdmin(){
-  state.actorEmail = getCurrentEmail();
-
-  if (!state.actorEmail) {
-    showStatus("err", "Aucun email admin détecté.");
-    return false;
-  }
-
-  const r = await jsonp({
-    view: "auth_check",
-    email: state.actorEmail
-  });
-
-  if (!r || !r.ok) {
-    showStatus("err", "Utilisateur non autorisé.");
-    return false;
-  }
-
-  if (String(r.role || "").toLowerCase() !== "admin") {
-    showStatus("err", "Accès refusé : admin uniquement.");
-    return false;
-  }
-
-  return true;
+function isAdmin(r){
+  return !!(r&&r.ok&&String(r.role||"").toLowerCase()==="admin");
+}
+function clearOrg(message){
+  state.data=null;
+  state.ready=false;
+  for(const id of ["chef","adj1","adj2"])document.getElementById(id).value="";
+  document.getElementById("poleZone").innerHTML='<div class="empty"></div>';
+  document.querySelector("#poleZone .empty").textContent=message;
 }
 
 function getPreviewText(fonction, nom){
@@ -662,7 +655,9 @@ function bindPoleHeaders(){
     header.onclick = function(){
       const idx = Number(this.dataset.poleIndex);
       state.openPoleIndex = (state.openPoleIndex === idx) ? null : idx;
-      renderPoles();
+      document.querySelectorAll(".poleItem").forEach(item=>{
+        item.classList.toggle("open",Number(item.dataset.poleIndex)===state.openPoleIndex);
+      });
     };
   });
 }
@@ -677,8 +672,8 @@ function bindPreviewInputs(){
       p.textContent = getPreviewText(f.value, n.value);
     }
 
-    f.addEventListener("input", refreshPreview);
-    n.addEventListener("input", refreshPreview);
+    f.oninput=refreshPreview;
+    n.oninput=refreshPreview;
   });
 }
 
@@ -708,38 +703,46 @@ function bindDynamicButtons(){
   });
 }
 
-async function loadOrg(){
-  try {
-    showLoader(true);
-    showStatus("info", "Chargement de l’organigramme...");
-
-    const r = await jsonp({
-      view: "org_admin_get",
-      actorEmail: state.actorEmail
-    });
-
-    if (!r || !r.ok) {
-      showStatus("err", (r && r.error) ? r.error : "Erreur de chargement.");
-      document.getElementById("poleZone").innerHTML = '<div class="empty">Impossible de charger l’organigramme.</div>';
-      showLoader(false);
+async function loadOrg(fromSave=false){
+  if(state.busy&&!fromSave)return;
+  state.ready=false;
+  setBusy(true);
+  showStatus("info","Chargement de l’organigramme…");
+  try{
+    state.actorEmail=getCurrentEmail();
+    if(!state.actorEmail){
+      clearOrg("Accès refusé.");
+      showStatus("err","Aucun email admin détecté.");
       return;
     }
-
-    state.data = r;
-    state.openPoleIndex = null;
-
-    document.getElementById("chef").value = (r.direction && r.direction.chef) || "";
-    document.getElementById("adj1").value = (r.direction && r.direction.adj1) || "";
-    document.getElementById("adj2").value = (r.direction && r.direction.adj2) || "";
-
+    // Les deux contrôles restent obligatoires ; ils s'exécutent en parallèle.
+    // Ne jamais afficher ni activer l'éditeur avant leur réussite.
+    const [auth,r]=await Promise.all([
+      jsonp({view:"auth_check",email:state.actorEmail}),
+      jsonp({view:"org_admin_get",actorEmail:state.actorEmail})
+    ]);
+    if(!isAdmin(auth)){
+      clearOrg("Accès refusé.");
+      showStatus("err","Accès refusé : admin uniquement.");
+      return;
+    }
+    if(!r||!r.ok||!r.direction||!Array.isArray(r.poles)){
+      clearOrg("Impossible de charger l’organigramme.");
+      showStatus("err",r?.error||"Réponse serveur incomplète. Appuie sur Actualiser.");
+      return;
+    }
+    state.data=r;
+    state.openPoleIndex=null;
+    document.getElementById("chef").value=r.direction.chef||"";
+    document.getElementById("adj1").value=r.direction.adj1||"";
+    document.getElementById("adj2").value=r.direction.adj2||"";
     renderPoles();
-    showStatus("ok", "Organigramme chargé.");
-    showLoader(false);
-  } catch(err) {
-    showStatus("err", err && err.message ? err.message : String(err));
-    document.getElementById("poleZone").innerHTML = '<div class="empty">Erreur de chargement.</div>';
-    showLoader(false);
-  }
+    state.ready=true;
+    showStatus("ok","Organigramme chargé.");
+  }catch(err){
+    clearOrg("Chargement interrompu. Appuie sur Actualiser.");
+    showStatus("err",err?.message||"Impossible de joindre le serveur.");
+  }finally{setBusy(false);}
 }
 
 function collectPayload(){
@@ -851,35 +854,21 @@ function submitToAppsScript(payload){
 }
 
 async function saveOrg(){
+  if(!state.ready||state.busy)return;
   try{
-    showLoader(true);
+    setBusy(true);
     showStatus("info","Enregistrement...");
-
-    const payload = collectPayload();
-
+    const payload=collectPayload();
     await submitToAppsScript(payload);
-
-    showStatus("ok","Organigramme enregistré");
-    await loadOrg();
-    showLoader(false);
-
+    await loadOrg(true);
   }catch(err){
-    showLoader(false);
-    showStatus("err", err?.message || String(err));
-  }
+    showStatus("err",err?.message||String(err));
+  }finally{setBusy(false);}
 }
 
-document.getElementById("reloadBtn").addEventListener("click", loadOrg);
-document.getElementById("saveBtn").addEventListener("click", saveOrg);
-
-(async function init(){
-  const ok = await checkAdmin();
-  if (!ok) {
-    document.getElementById("poleZone").innerHTML = '<div class="empty">Accès refusé.</div>';
-    return;
-  }
-  await loadOrg();
-})();
+document.getElementById("reloadBtn").addEventListener("click",()=>loadOrg());
+document.getElementById("saveBtn").addEventListener("click",saveOrg);
+loadOrg();
 </script>
 </body>
 </html>
