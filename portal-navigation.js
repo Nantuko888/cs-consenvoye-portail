@@ -86,6 +86,9 @@
   "evenement-comptes.html": [
     "evenements.html"
   ],
+  "documents-admin.html": [
+    "admin.html"
+  ],
   "acces-admin.html": [
     "admin.html"
   ],
