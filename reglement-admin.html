@@ -397,9 +397,7 @@
 <body>
   <div class="bg"></div>
 
-  <div id="loader" class="loaderOverlay">
-    <div class="loaderBox"><div class="loaderSpinner"></div></div>
-  </div>
+  
 
   <div class="wrap">
     <div class="topbar">
@@ -421,8 +419,8 @@
         <div class="cardTitle">Onglets</div>
 
         <div class="toolbar">
-          <button class="btn2 btnPrimary" type="button" onclick="createNewItem()">Ajouter un onglet</button>
-          <button class="btn2 btnSecondary" type="button" onclick="loadData()">Actualiser</button>
+          <button id="addTab" class="btn2 btnPrimary" type="button" onclick="createNewItem()" disabled>Ajouter un onglet</button>
+          <button id="refreshTabs" class="btn2 btnSecondary" type="button" onclick="loadData()">Actualiser</button>
         </div>
 
         <div id="reglementList" class="regList"></div>
@@ -547,13 +545,16 @@ Des espaces extérieurs peuvent être utilisés pour fumer, dans le respect des 
 
 const state = {
   actorEmail: "",
-  authorized: false,
   ready: false,
+  busy: false,
   items: []
 };
 
-function showLoader(v){
-  document.getElementById("loader").classList.toggle("show", !!v);
+function setBusy(v){
+  state.busy=v;
+  const add=document.getElementById("addTab"),reload=document.getElementById("refreshTabs");
+  if(add)add.disabled=v||!state.ready;
+  if(reload)reload.disabled=v;
 }
 
 function showStatus(type, message){
@@ -593,7 +594,7 @@ function jsonp(params){
     const script = document.createElement("script");
     const url = new URL(SCRIPT_URL);
 
-    const timer = setTimeout(()=>{cleanup();reject(new Error("Le serveur ne répond pas. Réessaie."));},20000);
+    const timer = setTimeout(()=>{cleanup();reject(new Error("Le serveur ne répond pas. Réessaie."));},12000);
     window[callbackName] = function(data){
       cleanup();
       resolve(data);
@@ -622,31 +623,21 @@ function jsonp(params){
   });
 }
 
-async function checkAdmin(){
-  state.actorEmail = getCurrentEmail();
-
-  if (!state.actorEmail) {
-    showStatus("err", "Aucun email admin détecté.");
-    return false;
-  }
-
-  const r = await jsonp({
-    view: "auth_check",
-    email: state.actorEmail
-  });
-
-  if (!r || !r.ok) {
-    showStatus("err", "Utilisateur non autorisé.");
-    return false;
-  }
-
-  if (String(r.role || "").toLowerCase() !== "admin") {
-    showStatus("err", "Accès refusé : admin uniquement.");
-    return false;
-  }
-
-  state.authorized = true;
-  return true;
+// Un seul appel suffit : reglement_admin_data contrôle déjà les droits côté serveur.
+async function requestReglement(params){
+  const read=params.view==="reglement_admin_data";
+  const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),read?6500:18000);
+  try{
+    const body=new URLSearchParams({...params,callback:"regReply"});
+    const res=await fetch(SCRIPT_URL,{method:"POST",body,credentials:"omit",signal:ctl.signal,cache:"no-store"});
+    if(!res.ok)throw Error("Serveur indisponible.");
+    const raw=(await res.text()).trim();
+    if(!raw.startsWith("regReply(")||!raw.endsWith(");"))throw Error("Réponse serveur inattendue.");
+    return JSON.parse(raw.slice(9,-2));
+  }catch(err){
+    if(read)return await jsonp(params);
+    throw Error("Confirmation non reçue. Actualise avant de renouveler l’opération.");
+  }finally{clearTimeout(timer);}
 }
 
 function isValidReglementItem(x){
@@ -788,7 +779,7 @@ function pickColor(index, color){
 }
 
 function createNewItem(){
-  if (!state.ready) {showStatus("err","Charge d’abord le règlement.");return;}
+  if (!state.ready || state.busy) {showStatus("err","Charge d’abord le règlement.");return;}
   if (document.querySelector('.regItem.open')) {showStatus("info","Enregistre ou referme l’onglet ouvert avant d’en ajouter un.");return;}
   const nextOrder = (state.items.reduce((m, x) => Math.max(m, Number(x.ordre || 0)), 0) || 0) + 1;
 
@@ -811,14 +802,16 @@ function createNewItem(){
 }
 
 async function loadData(){
-  if (!state.authorized) { showStatus("err","Accès administrateur requis."); return; }
+  if(state.busy)return;
+  state.actorEmail=getCurrentEmail();
+  if(!state.actorEmail){state.ready=false;setBusy(false);showStatus("err","Compte du portail introuvable. Reviens à l’accueil.");return;}
   state.ready=false;
+  setBusy(true);
   try{
-    showLoader(true);
-    showStatus("info","Chargement du règlement...");
-    const r=await jsonp({view:"reglement_admin_data",actorEmail:state.actorEmail});
+    showStatus("info","Chargement du règlement…");
+    const r=await requestReglement({view:"reglement_admin_data",actorEmail:state.actorEmail});
     if(!r?.ok||!Array.isArray(r.items))throw Error(r?.error||"Impossible de charger le règlement.");
-    if(r.items.some(x=>!isValidReglementItem(x)))throw Error("Une rubrique est mal structurée dans Sheets. Aucune modification n’a été effectuée.");
+    if(r.items.some(x=>!isValidReglementItem(x)))throw Error("Une rubrique est mal structurée dans Sheets.");
     state.items=normalizeItems(r.items);
     state.ready=true;
     renderList();
@@ -826,12 +819,12 @@ async function loadData(){
   }catch(err){
     state.items=[];
     renderList();
-    showStatus("err",err?.message||"Impossible de charger le règlement. Actualise pour réessayer.");
-  }finally{showLoader(false);}
+    showStatus("err",(err?.message||"Impossible de charger le règlement.")+" Appuie sur Actualiser pour réessayer.");
+  }finally{setBusy(false);}
 }
 
 async function saveCard(btn){
-  if(!state.ready)return;
+  if(!state.ready||state.busy)return;
   const card = btn.closest(".regItem");
   if (!card) return;
 
@@ -845,10 +838,11 @@ async function saveCard(btn){
 
   if (!key || !label || !contenu || !/^\S+$/.test(key) || !/^rgba\(/.test(color) || !Number.isFinite(Number(ordre))) {showStatus("err","Vérifie le nom technique, le libellé, l’ordre et le texte.");return;}
   try{
+    setBusy(true);
     setButtonSaving(btn, true);
     showStatus("info", "Enregistrement...");
 
-    const r = await jsonp({
+    const r = await requestReglement({
       view: "reglement_save",
       actorEmail: state.actorEmail,
       originalKey,
@@ -866,18 +860,22 @@ async function saveCard(btn){
       return;
     }
 
+    const index=Number(card.id.split("_").pop());
+    state.items[index]=r.item||{key,label,color,ordre:Number(ordre),contenu,actif};
+    state.items=normalizeItems(state.items);
+    renderList();
     showStatus("ok", "Onglet enregistré.");
-    await loadData();
 
   }catch(err){
     showStatus("err", err?.message || String(err));
   } finally {
     setButtonSaving(btn, false);
+    setBusy(false);
   }
 }
 
 async function deleteCard(btn){
-  if(!state.ready)return;
+  if(!state.ready||state.busy)return;
   const card = btn.closest(".regItem");
   if (!card) return;
 
@@ -890,9 +888,10 @@ async function deleteCard(btn){
   if(!confirm("Supprimer définitivement la rubrique "+(card.querySelector(".field-label")?.value||key)+" ?"))return;
 
   try{
+    setBusy(true);
     showStatus("info", "Suppression...");
 
-    const r = await jsonp({
+    const r = await requestReglement({
       view: "reglement_delete",
       actorEmail: state.actorEmail,
       key
@@ -903,18 +902,16 @@ async function deleteCard(btn){
       return;
     }
 
+    state.items=state.items.filter(x=>x.key!==key);
+    renderList();
     showStatus("ok", "Onglet supprimé.");
-    await loadData();
 
   }catch(err){
     showStatus("err", err?.message || String(err));
-  }
+  }finally{setBusy(false);}
 }
 
-(async function init(){
-  try{const ok=await checkAdmin();if(ok)await loadData();}
-  catch(err){showStatus("err",err?.message||"Impossible de vérifier l’accès administrateur.");}
-})();
+loadData();
 </script>
 </body>
 </html>
