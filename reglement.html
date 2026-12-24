@@ -468,12 +468,14 @@ Des espaces extérieurs peuvent être utilisés pour fumer, dans le respect des 
       const script = document.createElement("script");
       const url = new URL(SCRIPT_URL);
 
+      const timer=setTimeout(()=>{cleanup();reject(new Error("Le serveur ne répond pas."));},20000);
       window[callbackName] = function(data){
         cleanup();
         resolve(data);
       };
 
       function cleanup(){
+        clearTimeout(timer);
         try{ delete window[callbackName]; }catch(e){}
         if (script.parentNode) script.parentNode.removeChild(script);
       }
@@ -527,7 +529,7 @@ Des espaces extérieurs peuvent être utilisés pour fumer, dans le respect des 
     document.documentElement.style.setProperty("--activeTitleBg", TAB_COLORS[key] || "rgba(75,130,220,.35)");
     regContent.classList.remove("switching");
     void regContent.offsetWidth;
-    regContent.innerHTML = REGLEMENT_DATA[key] || `<h2>Règlement</h2><p>Contenu introuvable.</p>`;
+    regContent.innerHTML = `<p style="font-size:13px;font-weight:700;color:#f0bb76">Version de secours : actualisation indisponible.</p>`+(REGLEMENT_DATA[key] || `<h2>Règlement</h2><p>Contenu introuvable.</p>`);
     regContent.classList.add("switching");
   }
 
@@ -573,11 +575,13 @@ Des espaces extérieurs peuvent être utilisés pour fumer, dans le respect des 
 
   async function initReglement(){
     try{
+      regContent.innerHTML="<h2>Règlement</h2><p>Chargement…</p>";
       const r = await jsonp({ view: "reglement_tabs" });
 
-      if (r && r.ok && Array.isArray(r.items) && r.items.length) {
+      if (r && r.ok && Array.isArray(r.items)) {
         liveItems = r.items;
-        renderLiveTabs(liveItems);
+        if(liveItems.length)renderLiveTabs(liveItems);
+        else{tabsWrap.replaceChildren();regContent.innerHTML="<h2>Règlement</h2><p>Aucune rubrique active pour le moment.</p>";}
         return;
       }
 
