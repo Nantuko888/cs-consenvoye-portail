@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Administration — CS Consenvoye</title>
 <meta name="theme-color" content="#0b192c">
-<meta name="admin-version" content="20261224-3">
+<meta name="admin-version" content="20261224-4">
 <link rel="stylesheet" href="cs-theme.css">
 <style>
 :root{--txt:#f5f8ff;--muted:#a9bdd3;--stroke:#36536c;--shadow:0 12px 30px #0003}
@@ -26,7 +26,7 @@ h2{display:flex;align-items:center;gap:9px;font-size:clamp(15px,2vw,19px);font-w
 h2::before{content:"";width:4px;height:18px;border-radius:3px;background:#ed454f;box-shadow:0 0 12px #ed454f55}
 h2::after{content:"";height:1px;flex:1;background:linear-gradient(90deg,#35516b,transparent)}
 .tileGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(8px,1.4vw,14px)}
-.wide .tileGrid{grid-template-columns:repeat(4,minmax(0,1fr))}
+.wide .tileGrid{grid-template-columns:repeat(3,minmax(0,1fr))}
 .tile{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;min-height:0;overflow:hidden;text-decoration:none;color:#f5f8ff;border:1px solid #3a566f;border-radius:15px;background:linear-gradient(155deg,#1a3b58,#102439 56%,#0e2033);box-shadow:0 8px 20px #0002;transition:transform .15s ease,border-color .15s ease;isolation:isolate;padding:7px 8px 11px;text-align:center}
 .tile::after{content:"";position:absolute;bottom:0;left:25%;right:25%;height:3px;border-radius:4px 4px 0 0;background:#e8404b;box-shadow:0 0 12px #e8404b66}
 .tile[href]:active{transform:scale(.98)}
@@ -41,6 +41,7 @@ h2::after{content:"";height:1px;flex:1;background:linear-gradient(90deg,#35516b,
 .pending .tileLabel{color:#c3d2e0}
 .pending::after{display:none}
 @media(max-width:640px){.sections{grid-template-columns:1fr;gap:14px}.wide .tileGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.tile{min-height:106px;flex-direction:row;justify-content:flex-start;padding:7px;text-align:left;gap:7px}.art{width:clamp(51px,16vw,86px);border-radius:8px}.tileLabel{font-size:clamp(12px,3.4vw,16px);min-height:0;padding-right:4px}.arrow{right:6px;top:6px;font-size:15px}.tile::after{left:10%;right:10%}.topbar{padding:9px 10px;min-height:58px}.identity{gap:8px}.identity img{width:36px;height:36px}.btn{padding:8px 10px;font-size:12px}}
+@media(max-width:640px){.wide .tileGrid > :last-child{grid-column:1/-1;width:calc((100% - 8px)/2);justify-self:center}}
 @media(max-width:380px){.tile{gap:4px;min-height:93px}.tileLabel{font-size:12px}.art{width:51px}.identity img{width:32px;height:32px}.topbar{gap:6px}}
 @media(prefers-reduced-motion:reduce){.tile{transition:none}}
 </style>
@@ -52,7 +53,6 @@ h2::after{content:"";height:1px;flex:1;background:linear-gradient(90deg,#35516b,
 <main class="sections">
 <section class="section wide" aria-label="Gestion du contenu"><h2>Gestion du contenu</h2><div class="tileGrid"><a class="tile" href="contacts-admin.html"><span class="art contacts" aria-hidden="true"></span><span class="tileLabel">Contacts</span><span class="arrow" aria-hidden="true">›</span></a>
 <a class="tile" href="reglement-admin.html?v=20261224-2"><span class="art reglement" aria-hidden="true"></span><span class="tileLabel">Règlement</span><span class="arrow" aria-hidden="true">›</span></a>
-<a class="tile" href="evenements-admin.html"><span class="art evenements" aria-hidden="true"></span><span class="tileLabel">Événements</span><span class="arrow" aria-hidden="true">›</span></a>
 <div class="tile pending" aria-disabled="true"><span class="art documents" aria-hidden="true"></span><span class="tileLabel">Documents<small>À raccorder</small></span></div></div></section>
 <section class="section " aria-label="Organisation"><h2>Organisation</h2><div class="tileGrid"><a class="tile" href="organigramme-admin.html?v=20261224-2"><span class="art organigramme" aria-hidden="true"></span><span class="tileLabel">Organigramme</span><span class="arrow" aria-hidden="true">›</span></a>
 <div class="tile pending" aria-disabled="true"><span class="art equipes" aria-hidden="true"></span><span class="tileLabel">Équipes<small>À raccorder</small></span></div></div></section>
