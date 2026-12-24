@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>Administration · Contacts — CS Consenvoye</title>
+
+  <style>
+    :root{
+      --txt:#f4f4f4;
+      --muted:rgba(255,255,255,.74);
+      --shadow:0 14px 34px rgba(0,0,0,.40);
+      --stroke:rgba(255,255,255,.10);
+      --headerColor1: rgba(212,106,0,.75);
+      --headerColor2: rgba(185,88,0,.58);
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%}
+
+    body{
+      margin:0;
+      font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;
+      color:var(--txt);
+      background:#0b0b0b;
+      overflow:hidden;
+    }
+
+    .bg{
+      position:fixed; inset:0;
+      background:
+        linear-gradient(180deg, rgba(0,0,0,.54), rgba(0,0,0,.58)),
+        url("background.png") center top/cover no-repeat;
+      z-index:-2;
+      transform:translateZ(0);
+    }
+
+    .bg::after{
+      content:"";
+      position:absolute; inset:0;
+      background:
+        radial-gradient(circle at 50% 10%, rgba(255,170,60,.16), rgba(0,0,0,.66) 62%);
+      z-index:-1;
+    }
+
+    .wrap{
+      height:100vh;
+      max-width:980px;
+      margin:0 auto;
+      padding:calc(env(safe-area-inset-top) + 10px) 12px calc(env(safe-area-inset-bottom) + 12px);
+      display:grid;
+      grid-template-rows:auto auto 1fr;
+      gap:10px;
+    }
+
+    .topbar{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+      padding:10px 12px;
+      border-radius:18px;
+      background:linear-gradient(180deg,var(--headerColor1),var(--headerColor2));
+      border:1px solid rgba(255,255,255,.12);
+      box-shadow:var(--shadow);
+      backdrop-filter:blur(10px);
+      -webkit-backdrop-filter:blur(10px);
+      min-height:46px;
+    }
+
+    .topbar .title{
+      font-weight:950;
+      letter-spacing:.8px;
+      text-transform:uppercase;
+      font-size:18px;
+      margin:0;
+      white-space:nowrap;
+      overflow:hidden;
+      text-overflow:ellipsis;
+    }
+
+    .btn{
+      border:1px solid rgba(255,255,255,.18);
+      background:rgba(0,0,0,.18);
+      color:var(--txt);
+      padding:9px 12px;
+      border-radius:14px;
+      font-weight:900;
+      cursor:pointer;
+      -webkit-tap-highlight-color:transparent;
+    }
+
+    .btn:active{transform:translateY(1px)}
+
+    .tabs{
+      display:grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap:10px;
+    }
+
+    .tabBtn{
+      border:none;
+      border-radius:18px;
+      padding:12px 10px;
+      min-height:54px;
+      cursor:pointer;
+      color:#fff;
+      font-weight:950;
+      font-size:15px;
+      border:1px solid rgba(255,255,255,.12);
+      box-shadow:var(--shadow);
+      backdrop-filter:blur(10px);
+      -webkit-backdrop-filter:blur(10px);
+      -webkit-tap-highlight-color:transparent;
+      background:linear-gradient(180deg, rgba(255,255,255,.10), rgba(255,255,255,.05));
+    }
+
+    .tabBtn:active{transform:translateY(1px)}
+
+    .tabBtn.active{
+      box-shadow:
+        var(--shadow),
+        inset 0 0 0 1px rgba(255,255,255,.12);
+    }
+
+    .tab-sdis.active{
+      background:linear-gradient(180deg, rgba(75,130,220,.34), rgba(75,130,220,.16));
+    }
+
+    .tab-mairies.active{
+      background:linear-gradient(180deg, rgba(210,70,70,.34), rgba(210,70,70,.16));
+    }
+
+    .tab-agents.active{
+      background:linear-gradient(180deg, rgba(90,170,105,.34), rgba(90,170,105,.16));
+    }
+
+    .panel{
+      min-height:0;
+      overflow:auto;
+      -webkit-overflow-scrolling:touch;
+      border-radius:22px;
+      background:linear-gradient(180deg, rgba(0,0,0,.42), rgba(0,0,0,.28));
+      border:1px solid var(--stroke);
+      box-shadow:var(--shadow);
+      backdrop-filter:blur(10px);
+      -webkit-backdrop-filter:blur(10px);
+      padding:12px;
+      padding-bottom:calc(env(safe-area-inset-bottom) + 34px);
+    }
+
+    .sectionTitle{
+      margin:0 0 10px;
+      font-size:18px;
+      font-weight:950;
+      color:rgba(255,255,255,.96);
+    }
+
+    .list,
+    .miniTable{
+      display:flex;
+      flex-direction:column;
+      gap:10px;
+    }
+
+    .row,
+    .card{
+      border-radius:16px;
+      background:rgba(255,255,255,.05);
+      border:1px solid rgba(255,255,255,.08);
+      padding:10px 12px;
+    }
+
+    .rowTitle,
+    .card h4{
+      margin:0 0 8px;
+      font-size:15px;
+      font-weight:950;
+      color:#fff;
+    }
+
+    .rowLine,
+    .line{
+      margin:0 0 4px;
+      font-size:14px;
+      font-weight:800;
+      color:rgba(255,255,255,.90);
+      line-height:1.3;
+    }
+
+    .rowLine:last-child,
+    .line:last-child{
+      margin-bottom:0;
+    }
+
+    a.link{
+      color:#9fd0ff;
+      text-decoration:none;
+      font-weight:900;
+      overflow-wrap:anywhere;
+    }
+
+    a.tel{
+      color:#ffd18e;
+      text-decoration:none;
+      font-weight:900;
+    }
+
+    .hidden{display:none}
+
+    .contactCard{
+      border-radius:16px;
+      background:rgba(255,255,255,.05);
+      border:1px solid rgba(255,255,255,.08);
+      padding:12px;
+      display:grid;
+      grid-template-columns: 1fr auto;
+      gap:12px;
+      align-items:center;
+    }
+
+    .contactInfo{
+      min-width:0;
+    }
+
+    .contactName{
+      margin:0 0 6px;
+      font-size:15px;
+      font-weight:950;
+      color:#fff;
+      line-height:1.2;
+    }
+
+    .contactMeta{
+      margin:0 0 4px;
+      font-size:14px;
+      font-weight:800;
+      color:rgba(255,255,255,.90);
+      line-height:1.3;
+      overflow-wrap:anywhere;
+    }
+
+    .contactMeta:last-child{
+      margin-bottom:0;
+    }
+
+    .callBtn{
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      min-width:84px;
+      padding:10px 12px;
+      border-radius:14px;
+      border:1px solid rgba(255,255,255,.14);
+      background:linear-gradient(180deg, rgba(90,170,105,.34), rgba(90,170,105,.16));
+      color:#fff;
+      text-decoration:none;
+      font-weight:950;
+      box-shadow:0 10px 24px rgba(0,0,0,.20);
+      -webkit-tap-highlight-color:transparent;
+      white-space:nowrap;
+    }
+
+    .callBtn:active{
+      transform:translateY(1px);
+    }
+
+    @media (max-width: 560px){
+      .tabs{
+        grid-template-columns: repeat(3, 1fr);
+      }
+
+      .tabBtn{
+        font-size:14px;
+        padding:11px 8px;
+      }
+
+      .contactCard{
+        grid-template-columns: 1fr;
+        align-items:stretch;
+      }
+
+      .callBtn{
+        width:100%;
+      }
+    }
+  
+  /* Charte commune du portail : bleu nuit, rouge et blanc (habillage uniquement). */
+  :root{--txt:#f5f8ff;--muted:#a9bdd3;--stroke:#29435c;--shadow:0 6px 20px #0003}
+  body{background:radial-gradient(ellipse at 85% 0%,#153653 0%,#0b1c30 42%,#081525 80%) fixed}
+  .bg,.bg::after{display:none}
+  .topbar{background:linear-gradient(115deg,#102b45,#0b192c);border:1px solid #29435c;border-bottom:2px solid #f04449;box-shadow:var(--shadow);backdrop-filter:none;-webkit-backdrop-filter:none}
+  .btn{background:#152c44;color:#f5f8ff;border:1px solid #e34c58}
+  .btn:focus-visible{outline:2px solid #fff;outline-offset:2px}
+  .tabBtn{background:#142b42;border-color:#35536e;box-shadow:var(--shadow);backdrop-filter:none;-webkit-backdrop-filter:none}
+  .tabBtn.active,.tab-sdis.active,.tab-mairies.active,.tab-agents.active{background:#9f2631;border-color:#e14a52;color:#fff}
+  .panel{background:#0d2033;border-color:#29435c;backdrop-filter:none;-webkit-backdrop-filter:none}
+  .row,.card,.contactCard{background:#142b42;border-color:#35536e}
+  a.link,a.tel{color:#b4dbff}
+  .callBtn{background:#174d3c;border-color:#397e65;color:#f5f8ff}
+  .tabBtn:focus-visible,.callBtn:focus-visible{outline:2px solid #fff;outline-offset:2px}
+
+</style>
+<script src="portal-navigation.js?v=1"></script>
+<style>.wrap{height:100dvh;grid-template-rows:auto auto auto minmax(0,1fr)}[hidden]{display:none!important}.toolbar{display:flex;gap:8px}.toolbar input{flex:1;min-width:0}input,select{background:#0b1c30;border:1px solid #45617c;color:#fff;border-radius:12px;padding:12px;font:inherit;min-width:0}.status{text-align:center;color:#b4dbff;padding:12px}.error{color:#ffb4b8}.actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}.btn.primary{background:#a82230}.btn.danger{color:#ffd2d4}.contactCard{grid-template-columns:minmax(0,1fr) auto}.contactMeta{font-weight:550}.editor{position:fixed;inset:0;background:#081525ef;z-index:5;display:grid;place-items:center;padding:12px}.editorBox{max-height:calc(100dvh - 24px);overflow:auto;width:min(100%,660px);background:#10263d;border:1px solid #45617c;border-top:3px solid #e34c58;border-radius:18px;padding:18px}.editorBox label{display:block;color:#b9cddd;font-size:13px;font-weight:700;margin:12px 0 6px}.editorBox>input,.editorBox>select{width:100%}.lineEdit{background:#0b1c30;border:1px solid #29435c;border-radius:12px;margin:9px 0;padding:10px;display:grid;grid-template-columns:1fr auto;gap:8px}.lineEdit input{grid-column:1/-1;width:100%}.editorBox .actions{margin-top:16px}.auth{display:grid;place-items:center;gap:12px}.tabBtn{min-height:45px;padding:9px 8px}@media(max-width:560px){.contactCard{grid-template-columns:1fr auto}.contactCard .actions{flex-direction:column}.callBtn{min-width:0;width:auto;padding:9px}.topbar .title{font-size:16px}.wrap{padding:8px;gap:8px}.panel{padding:10px}.contactMeta{font-size:13px}}</style><script src="entretien-session.js?v=1"></script></head><body data-admin='true'><div class="wrap"><div class="topbar"><div class="title">Gestion des contacts</div><button class="btn" id="back">Retour</button></div><div class="tabs"><button class="tabBtn active" data-tab="sdis">SDIS</button><button class="tabBtn" data-tab="mairies">Mairies</button><button class="tabBtn" data-tab="agents">Agents CS</button></div><div class="toolbar" id="toolbar" hidden><input id="search" type="search" aria-label="Rechercher un contact" placeholder="Rechercher un contact…"><button id="add" class="btn primary">+ Ajouter</button></div><main class="panel"><div id="status" class="status" role="status">Chargement des contacts…</div><div class="auth" id="auth" hidden><div id="google"></div><button class="btn" id="retry">Réessayer</button></div><h3 id="heading" class="sectionTitle" hidden></h3><div id="list" class="list"></div></main></div><div class="editor" id="editor" hidden><form id="form" class="editorBox"><h2 id="editorTitle">Contact</h2><label for="name">Nom / service</label><input id="name" required maxlength="200"><label for="category">Catégorie</label><select id="category"><option value="sdis">SDIS</option><option value="mairies">Mairies</option><option value="agents">Agents CS</option></select><label>Coordonnées et informations</label><div id="lines"></div><button class="btn" type="button" id="addLine">+ Ajouter une coordonnée</button><div id="formStatus" class="status" role="status"></div><div class="actions"><button type="button" class="btn" id="cancel">Annuler</button><button type="submit" class="btn primary" id="save">Enregistrer</button></div></form></div><script>
+"use strict";
+const API="https://script.google.com/macros/s/AKfycbzPHCDdW7wkFCVkMOL_2srZmdnjZ1QKmToUFtqIZBPjSUNtOwM-Ac7ua0w9dhCv3oI/exec",CLIENT="690765229829-6m73boc7cn4lhkvjel8aa2vo96e83f0t.apps.googleusercontent.com",S=window.CSEntretienSession,$=id=>document.getElementById(id),admin=document.body.dataset.admin==="true",cats={sdis:"Annuaire SDIS",mairies:"Mairies",agents:"Agents du centre"};
+let items=[],category="sdis",authorized=false,busy=false,credential="",editing=null,gsi=false;
+function email(){try{return (localStorage.getItem("cs_portail_email_v1")||"").trim().toLowerCase()}catch(_){return ""}}
+function node(tag,cls,txt){let e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e}
+function status(s,bad=false){$("status").textContent=s;$("status").classList.toggle("error",bad);$("status").hidden=!s}
+const norm=v=>String(v||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+const validHref=h=>/^(tel:[+0-9(). -]+|mailto:[^\s]+|https?:\/\/[^\s]+)$/i.test(h||"");
+function render(){if(!authorized)return;let q=norm($("search").value).trim(),filtered=items.filter(x=>x.category===category&&norm(x.name+" "+x.lines.map(l=>l.text+" "+l.href).join(" ")).includes(q));$("heading").hidden=false;$("heading").textContent=cats[category]+" · "+filtered.length;$("list").replaceChildren();status(filtered.length?"":"Aucun contact dans cette catégorie.");for(let x of filtered){let card=node("article","contactCard"),info=node("div","contactInfo"),act=node("div","actions");info.append(node("p","contactName",x.name));for(let l of x.lines){let p=node("p","contactMeta");if(validHref(l.href)){let a=node("a",l.href.startsWith("tel:")?"tel":"link",l.text);a.href=l.href;p.append(a)}else p.textContent=l.text;info.append(p)}if(admin){let edit=node("button","btn","Modifier");edit.onclick=()=>openEditor(x);let del=node("button","btn danger","Supprimer");del.onclick=()=>removeContact(x);act.append(edit,del)}else{let tels=[...new Set(x.lines.filter(l=>l.href.startsWith("tel:")).map(l=>l.href))];for(let [n,h] of tels.entries()){let a=node("a","callBtn",tels.length>1?"Appel "+(n+1):"📞 Appel");a.href=h;act.append(a)}}card.append(info,act);$("list").append(card)}}
+async function request(action,extra={}){let c=S.credentials(credential,email());if(!c){let e=Error("Session expirée");e.reauth=true;throw e;}let r=await S.post(API,{view:"contacts_v2_"+action,admin,...extra,...c});if(r.reauth&&c.session){S.remove(c.session);c=S.credentials(credential,email(),true);if(c)r=await S.post(API,{view:"contacts_v2_"+action,admin,...extra,...c});}if(!r.ok){let e=Error(r.error||"Opération impossible");e.reauth=r.reauth;throw e}return r}
+function authRequired(){authorized=false;items=[];$("list").replaceChildren();$("heading").hidden=true;$("toolbar").hidden=true;$("auth").hidden=false;status("Confirme ton compte Google du portail pour renouveler ta session.");if(!email()){status("Ouvre d’abord le portail avec ton compte habituel.",true);return}if(gsi)return;let start=()=>{if(!window.google?.accounts?.id){status("Connexion Google indisponible.",true);return}google.accounts.id.initialize({client_id:CLIENT,callback:r=>{credential=r.credential;let c=S.credentials(credential,email(),true,true);if(!c){status("Choisis le même compte Google que celui du portail.",true);return}try{sessionStorage.setItem("cs_rtn_google_credential_v1",credential)}catch(_){}load()}});google.accounts.id.renderButton($("google"),{theme:"outline",size:"large",text:"continue_with"});gsi=true};if(window.google?.accounts?.id)start();else{let js=document.createElement("script");js.src="https://accounts.google.com/gsi/client";js.onload=start;js.onerror=()=>status("Connexion Google indisponible.",true);document.head.append(js)}}
+async function load(){if(busy)return;busy=true;$("auth").hidden=true;status("Chargement des contacts…");try{let r=await request("list");if(admin&&!r.admin)throw Error("Accès administrateur refusé");items=r.items;authorized=true;$("toolbar").hidden=false;render();void S.warm(API,credential,email())}catch(e){if(e.reauth)authRequired();else{authorized=false;items=[];$("list").replaceChildren();$("toolbar").hidden=true;$("heading").hidden=true;status(e.message,true);$("auth").hidden=false;}}finally{busy=false}}
+$("back").onclick=()=>PortalNav.back(admin?"admin.html":"informations.html");$("retry").onclick=load;$("search").oninput=render;for(let b of document.querySelectorAll(".tabBtn"))b.onclick=()=>{category=b.dataset.tab;document.querySelectorAll(".tabBtn").forEach(x=>x.classList.toggle("active",x===b));render()};
+function addLine(l={text:"",href:""}){let row=node("div","lineEdit"),kind=node("select"),del=node("button","btn danger","Retirer"),label=node("input"),val=node("input"),href=l.href||"",type=href.startsWith("tel:")?"tel":href.startsWith("mailto:")?"mailto":href?"url":"";for(let [v,t] of [["","Information"],["tel","Téléphone"],["mailto","E-mail"],["url","Site web"]]){let o=node("option","",t);o.value=v;kind.append(o)}kind.value=type;kind.setAttribute("aria-label","Type de coordonnée");del.type="button";del.onclick=()=>row.remove();label.value=l.text||"";label.placeholder=type?"Libellé affiché (facultatif)":"Information (adresse, fonction…)";label.setAttribute("aria-label","Libellé ou information");val.value=type==="tel"?href.slice(4):type==="mailto"?href.slice(7):href;val.placeholder="Numéro, adresse e-mail ou URL";val.setAttribute("aria-label","Coordonnée");val.hidden=!type;let previousLabel=label.value;val.oninput=()=>{if(label.value.trim()===previousLabel.trim()||!label.value.trim()){label.value=kind.value==="tel"?"Téléphone : "+val.value:kind.value==="mailto"?"E-mail : "+val.value:val.value;previousLabel=label.value;}};kind.onchange=()=>{val.hidden=!kind.value;label.placeholder=kind.value?"Libellé affiché (facultatif)":"Information (adresse, fonction…)";if(kind.value!==type)val.value="";};row.append(kind,del,label,val);row.read=()=>{let t=kind.value,v=val.value.trim(),text=label.value.trim();if(!t)return text?{text,href:""}:null;if(!v)throw Error("Renseigne la coordonnée ou retire la ligne.");let h=t==="tel"?"tel:"+v.replace(/\s/g,""):t==="mailto"?"mailto:"+v:v;if(!validHref(h))throw Error("Coordonnée invalide.");return {text:text||v,href:h}};$("lines").append(row)}
+function openEditor(x){editing=x||null;$("editorTitle").textContent=x?"Modifier le contact":"Nouveau contact";$("name").value=x?.name||"";$("category").value=x?.category||category;$("lines").replaceChildren();for(let l of x?.lines||[])addLine(l);if(!x)addLine();$("formStatus").textContent="";$("editor").hidden=false;$("name").focus()}
+async function removeContact(x){if(busy||!confirm("Supprimer ce contact : "+x.name+" ?"))return;busy=true;try{let r=await request("delete",{item:{id:x.id,rev:x.rev}});items=r.items;render()}catch(e){status(e.message,true)}finally{busy=false}}
+if(admin){$("add").onclick=()=>openEditor();$("addLine").onclick=()=>addLine();$("cancel").onclick=()=>{if(!busy)$("editor").hidden=true};$("form").onsubmit=async e=>{e.preventDefault();if(busy)return;try{let lines=[...$("lines").children].map(r=>r.read()).filter(Boolean),item={id:editing?.id||"",rev:editing?.rev||0,category:$("category").value,name:$("name").value.trim(),lines};busy=true;$("save").disabled=true;$("formStatus").textContent="Enregistrement…";let r=await request("save",{item});items=r.items;category=item.category;document.querySelectorAll(".tabBtn").forEach(b=>b.classList.toggle("active",b.dataset.tab===category));$("editor").hidden=true;render();}catch(e){$("formStatus").textContent=e.message;}finally{busy=false;$("save").disabled=false;}}}
+load();
+</script></body></html>
