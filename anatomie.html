@@ -67,13 +67,39 @@ main>.head h1{font-size:clamp(14px,4.8vw,22px)}main>.head .rule{margin:6px 0}mai
 .anatomie-specialty[open] .specialty-chevron{transform:rotate(180deg)}
 .specialty-body{padding:0 8px 10px}
 </style><script src="portal-navigation.js?v=1"></script>
-</head><body class="revision-module"><main><header class="masthead"><div class="masthead-picture" aria-hidden="true"></div><div class="masthead-content"><div class="masthead-title"><span class="masthead-accent">▰</span> Anatomie <span class="pulse">⌁</span></div><div class="masthead-subtitle">Anatomie et physiologie</div><div class="masthead-description">SIMULATEUR D’ENTRAÎNEMENT ET DE RÉVISION</div></div></header>
+<style>
+.revision-module .quick-actions .action-reading{background:linear-gradient(145deg,#173b50,#0a2638);border-color:#507f9b}
+#anatomyReading{box-sizing:border-box;width:min(100%,1000px);height:100%;max-height:100%;max-width:100%;margin:auto;padding:12px;background:#091b2b;border:0;color:#f4f8fc;overflow:hidden}
+#anatomyReading[open]{display:flex;flex-direction:column;gap:10px}
+#anatomyReading::backdrop{background:#071423}
+#anatomyReading .rd-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;border-bottom:2px solid #e63946;padding:0 0 8px;flex:none}
+#anatomyReading .rd-top h2{flex:1;margin:0;font-size:clamp(16px,4vw,23px)}
+#anatomyReading button{font:inherit;font-weight:650;border:1px solid #42627c;border-radius:10px;background:#16314a;color:white;padding:8px 12px;min-height:40px}
+#anatomyReading button:disabled{opacity:.5}
+#anatomyReading .rd-primary{background:#a82b3a;border-color:#e45159}
+#anatomyReading .rd-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;min-height:0;flex:1;overflow:auto;align-content:stretch}
+#anatomyReading .rd-card{text-align:left;display:flex;flex-direction:column;justify-content:center;gap:4px;padding:12px;background:linear-gradient(125deg,#18374b,#0d2539);border-color:#4c718a;min-width:0;position:relative;overflow:hidden}
+#anatomyReading .rd-card strong{font-size:clamp(13px,3.8vw,20px);line-height:1.15;z-index:1}
+#anatomyReading .rd-card small{font-size:clamp(10px,2.7vw,13px);color:#bfceda;z-index:1}
+#anatomyReading .rd-track{height:5px;border-radius:5px;background:#385064;overflow:hidden;margin-top:3px;z-index:1}
+#anatomyReading .rd-track span{display:block;height:100%;background:#48c996}
+#anatomyReading .rd-summary{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;color:#c9dbe9;flex:none}
+#anatomyReading .rd-view{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;background:#07121d;border-radius:8px;padding:6px;position:relative}
+#anatomyReading .rd-pages{margin:auto;min-width:100%;max-width:none;display:flex;flex-direction:column;gap:10px}
+#anatomyReading .rd-sheet{position:relative;max-width:100%;width:100%;margin:auto;background:#fff;color:#1b2c39;display:grid;place-items:center;aspect-ratio:1/1.414;overflow:hidden}
+#anatomyReading .rd-sheet canvas{width:100%;height:auto;display:block}
+#anatomyReading .rd-caption{display:flex;justify-content:space-between;align-items:center;gap:8px;color:#c3d7e3;font-size:12px;padding:3px 0}
+#anatomyReading .rd-page{width:min(100%,880px);margin:auto}
+#anatomyReading .rd-marked{border-color:#48c996;color:#a8e8ce}
+@media(min-width:700px){#anatomyReading .rd-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-height:500px){#anatomyReading .rd-card{padding:6px;min-height:48px}#anatomyReading .rd-card small{font-size:10px}}
+</style></head><body class="revision-module"><main><header class="masthead"><div class="masthead-picture" aria-hidden="true"></div><div class="masthead-content"><div class="masthead-title"><span class="masthead-accent">▰</span> Anatomie <span class="pulse">⌁</span></div><div class="masthead-subtitle">Anatomie et physiologie</div><div class="masthead-description">SIMULATEUR D’ENTRAÎNEMENT ET DE RÉVISION</div></div></header>
 <div class="topline"><span class="eyebrow">ESPACE PERSONNEL DE RÉVISION</span><div class="user-actions"><span class="profile rtn-standard-control rtn-profile" id="revisionProfile">Bonjour</span><a class="logout-btn rtn-standard-control rtn-return-control" id="back" href="revisions.html?v=interface-10#secourisme" onclick="event.preventDefault();PortalNav.back(this.getAttribute('href'))">← Mes Révisions</a></div></div>
 <div id="denied" hidden><p id="deniedMessage">Ouvre Anatomie depuis les Révisions du portail.</p><a href="index.html?portal=1&module=anatomie&v=3" target="_top">Ouvrir Anatomie depuis le portail</a></div>
 <section id="panel" hidden>
 <div id="anatomieHome">
   <div class="home-welcome"><div class="home-welcome-copy"><h1>Bienvenue dans <em>Anatomie</em></h1><p>Entraîne-toi à légender les schémas du corps humain.</p></div></div>
-  <div class="quick-actions"><button class="action-tile action-red" id="setupToggle" type="button" disabled aria-controls="setup" aria-expanded="false"><span class="tile-icon" aria-hidden="true">▷</span><strong>Commencer une séance</strong><small>Choisis le niveau et le nombre de schémas.</small><span class="tile-arrow" aria-hidden="true">›</span></button><button class="action-tile action-blue" id="anatomieResults" type="button" ><span class="tile-icon" aria-hidden="true">↗</span><strong>Mes résultats</strong><small>Scores de tes schémas corrigés.</small><span class="tile-arrow" aria-hidden="true">›</span></button><button class="action-tile action-chapters" id="catalogToggle" type="button" disabled aria-controls="catalog" aria-expanded="false"><span class="tile-icon" aria-hidden="true">▦</span><strong>Choisir un schéma</strong><small>Sélectionne une planche d’anatomie.</small><span class="tile-arrow" aria-hidden="true">›</span></button></div>
+  <div class="quick-actions"><button class="action-tile action-red" id="setupToggle" type="button" disabled aria-controls="setup" aria-expanded="false"><span class="tile-icon" aria-hidden="true">▷</span><strong>Commencer une séance</strong><small>Choisis le niveau et le nombre de schémas.</small><span class="tile-arrow" aria-hidden="true">›</span></button><button class="action-tile action-blue" id="anatomieResults" type="button" ><span class="tile-icon" aria-hidden="true">↗</span><strong>Mes résultats</strong><small>Scores de tes schémas corrigés.</small><span class="tile-arrow" aria-hidden="true">›</span></button><button class="action-tile action-chapters" id="catalogToggle" type="button" disabled aria-controls="catalog" aria-expanded="false"><span class="tile-icon" aria-hidden="true">▦</span><strong>Choisir un schéma</strong><small>Sélectionne une planche d’anatomie.</small><span class="tile-arrow" aria-hidden="true">›</span></button><button class="action-tile action-reading" id="readingToggle" type="button" disabled><span class="tile-icon" aria-hidden="true">▤</span><strong>Parcours de lecture</strong><small>Étudier le BSP et suivre ta progression.</small><span class="tile-arrow" aria-hidden="true">›</span></button></div>
 
   <p id="anatomieLoading" role="status">Chargement des schémas…</p>
   <section id="settings" class="settings-panel" hidden>
@@ -494,6 +520,122 @@ $('anatomieResults').onclick=()=>{
  document.body.append(dialog);
  dialog.showModal();
 };
+
+const readingChapters=[
+ {title:'Organisation générale du corps humain',start:1,end:11,level:'Tronc commun'},
+ {title:'Appareil locomoteur',start:13,end:19,level:'Chef d’équipe'},
+ {title:'Système nerveux',start:21,end:25,level:'Chef d’équipe'},
+ {title:'Appareil respiratoire',start:27,end:30,level:'Chef d’équipe'},
+ {title:'Appareil circulatoire',start:31,end:36,level:'Chef d’équipe'},
+ {title:'Autres systèmes',start:37,end:46,level:'Chef d’équipe'}
+];
+let readingAuthorized=false;
+const readingKey='cs_anatomie_lecture_v1:'+String(anatomieAccount||'').toLowerCase();
+function readingAccess(){
+ try{return readingAuthorized&&!!anatomieAccount&&hasRevisionAccess()&&window.parent.__revisionAnatomieAccount?.(window)===anatomieAccount;}
+ catch{return false}
+}
+function readingState(){
+ try{const x=JSON.parse(localStorage.getItem(readingKey)||'{}');return {read:Array.isArray(x.read)?x.read.filter(p=>Number.isInteger(p)&&readingChapters.some(c=>p>=c.start&&p<=c.end)):[],last:x.last||null};}
+ catch{return {read:[],last:null}}
+}
+function openAnatomyReading(){
+ if(!readingAccess())return;
+ const state=readingState();
+ const save=()=>{if(readingAccess())try{localStorage.setItem(readingKey,JSON.stringify(state))}catch{}};
+ const dialog=node('dialog');dialog.id='anatomyReading';dialog.setAttribute('aria-label','Parcours de lecture anatomie');
+ let cleanup=()=>{};
+ function button(label,fn,cls){const b=node('button',label);b.type='button';b.onclick=fn;if(cls)b.className=cls;return b;}
+ function check(){if(readingAccess())return true;dialog.close();return false;}
+ function top(title,back){const bar=node('div');bar.className='rd-top';bar.append(button('← Retour',back),node('h2',title));return bar;}
+ function menu(){
+  cleanup();cleanup=()=>{};if(!check())return;
+  const header=top('Parcours de lecture',()=>dialog.close());
+  const summary=node('div');summary.className='rd-summary';
+  const total=new Set(state.read).size;
+  summary.append(node('span',total+' / 43 pages validées · '+Math.round(total/43*100)+' %'));
+  if(state.last&&readingChapters[state.last.chapter])summary.append(button('Reprendre',()=>reader(state.last.chapter,state.last.page),'rd-primary'));
+  const grid=node('div');grid.className='rd-grid';
+  readingChapters.forEach((c,i)=>{
+   const count=state.read.filter(p=>p>=c.start&&p<=c.end).length;
+   const card=button('',()=>reader(i,state.last?.chapter===i?state.last.page:c.start),'rd-card');
+   card.append(node('small','2.'+(i+1)+' · '+c.level),node('strong',c.title),node('small',count+' / '+(c.end-c.start+1)+' pages'));
+   const track=node('div');track.className='rd-track';const fill=node('span');fill.style.width=(100*count/(c.end-c.start+1))+'%';track.append(fill);card.append(track);grid.append(card);
+  });
+  dialog.replaceChildren(header,summary,grid,node('small','BSP 200.2 • progression enregistrée sur cet appareil'));
+ }
+ function reader(index,resume){
+  cleanup();if(!check())return;
+  const c=readingChapters[index];if(!c)return;
+  resume=Math.max(c.start,Math.min(c.end,Number(resume)||c.start));
+  const bar=top('2.'+(index+1)+' '+c.title,menu);
+  const summary=node('div');summary.className='rd-summary';
+  const status=node('span');const controls=node('div');
+  const view=node('div');view.className='rd-view';view.setAttribute('aria-label','Pages du BSP, défilement continu');
+  const pages=node('div');pages.className='rd-pages';
+  let zoom=1,active=true,observer=null,scrollTimer=0,queue=[],running=false;
+  const tasks=new Set(),entries=[];
+  const setZoom=()=>{pages.style.width=(zoom*100)+'%';pages.style.minWidth=(zoom*100)+'%';};
+  controls.style.cssText='display:flex;gap:5px;align-items:center';
+  controls.append(button('−',()=>{zoom=Math.max(1,zoom-.25);setZoom()}),button('+',()=>{zoom=Math.min(3,zoom+.25);setZoom()}));
+  function refresh(){status.textContent=state.read.filter(p=>p>=c.start&&p<=c.end).length+' / '+(c.end-c.start+1)+' pages validées';}
+  summary.append(status,controls);refresh();view.append(pages);
+  function enqueue(entry){if(!active||entry.status!=='idle')return;entry.status='queued';queue.push(entry);pump();}
+  async function pump(){
+   if(running||!active)return;running=true;
+   while(queue.length&&active){
+    const e=queue.shift();if(!readingAccess()){dialog.close();break}
+    e.status='loading';e.sheet.replaceChildren(node('span','Chargement…'));
+    let timeout;
+    try{
+     const pdfPage=await Promise.race([prepareBspPage(e.p),new Promise((_,reject)=>{timeout=setTimeout(()=>reject(new Error('Délai dépassé')),25000)})]);
+     if(!active||!readingAccess())break;
+     const canvas=node('canvas');const base=pdfPage.getViewport({scale:1});const vp=pdfPage.getViewport({scale:Math.min(3,1600/base.width)});
+     canvas.width=Math.ceil(vp.width);canvas.height=Math.ceil(vp.height);
+     const task=pdfPage.render({canvasContext:canvas.getContext('2d'),viewport:vp});tasks.add(task);
+     try{await task.promise}finally{tasks.delete(task)}
+     if(!active||!readingAccess())break;
+     e.sheet.style.aspectRatio=base.width+'/'+base.height;e.sheet.replaceChildren(canvas);e.status='ready';
+    }catch(error){if(active){e.status='idle';e.sheet.replaceChildren(button('Réessayer la page '+e.p,()=>enqueue(e)));}}
+    finally{clearTimeout(timeout)}
+   }
+   running=false;
+  }
+  for(let p=c.start;p<=c.end;p++){
+   const wrap=node('section');wrap.className='rd-page';wrap.dataset.page=p;
+   const sheet=node('div');sheet.className='rd-sheet';sheet.append(node('span','Page '+p));
+   const caption=node('div');caption.className='rd-caption';const mark=button('',()=>{
+    if(!check())return;
+    if(state.read.includes(p))state.read=state.read.filter(n=>n!==p);else state.read.push(p);
+    save();updateMark();refresh();
+   });
+   function updateMark(){const yes=state.read.includes(p);mark.textContent=yes?'✓ Page lue':'Marquer comme lue';mark.classList.toggle('rd-marked',yes);mark.setAttribute('aria-pressed',String(yes));}
+   updateMark();caption.append(node('span','BSP · '+p),mark);wrap.append(sheet,caption);pages.append(wrap);entries.push({p,wrap,sheet,status:'idle'});
+  }
+  dialog.replaceChildren(bar,summary,view);setZoom();
+  function track(){
+   if(!active||!check())return;
+   const y=view.getBoundingClientRect().top+Math.min(100,view.clientHeight/3);
+   let current=entries[0];for(const e of entries){if(e.wrap.getBoundingClientRect().top<=y)current=e;else break}
+   state.last={chapter:index,page:current.p};save();
+  }
+  const onScroll=()=>{clearTimeout(scrollTimer);scrollTimer=setTimeout(track,170)};
+  view.addEventListener('scroll',onScroll,{passive:true});
+  cleanup=()=>{active=false;clearTimeout(scrollTimer);observer?.disconnect();view.removeEventListener('scroll',onScroll);tasks.forEach(t=>{try{t.cancel()}catch{}});queue=[];};
+  requestAnimationFrame(()=>{
+   if(!active)return;
+   const current=entries.find(e=>e.p===resume)||entries[0];
+   view.scrollTop=current.wrap.getBoundingClientRect().top-view.getBoundingClientRect().top+view.scrollTop;
+   state.last={chapter:index,page:resume};save();enqueue(current);
+   if('IntersectionObserver' in window){observer=new IntersectionObserver(items=>{items.filter(x=>x.isIntersecting).forEach(x=>{const e=entries.find(y=>y.wrap===x.target);if(e)enqueue(e)})},{root:view,rootMargin:'500px 0px'});entries.forEach(e=>observer.observe(e.wrap));}
+   else entries.forEach(enqueue);
+  });
+ }
+ dialog.addEventListener('close',()=>{cleanup();dialog.remove();},{once:true});
+ document.body.append(dialog);dialog.showModal();menu();
+}
+$('readingToggle').onclick=openAnatomyReading;
+
 async function loadActivePlanches(){
  const {response,error}=await anatomyCatalogRequest;
  if(error)throw error;
@@ -501,6 +643,8 @@ async function loadActivePlanches(){
  const excluded=new Set(response.excluded);
  bank=allPlanches.filter(planche=>!excluded.has(planche.id));
  initAnatomie();
+ readingAuthorized=true;
+ $('readingToggle').disabled=!readingAccess();
 }
 if(anatomyAccessAllowed&&hasRevisionAccess()){
  loadActivePlanches().catch(()=>{
