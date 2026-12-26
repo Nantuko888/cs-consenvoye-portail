@@ -533,12 +533,12 @@ $('anatomieResults').onclick=()=>{
 };
 
 const readingChapters=[
- {title:'Organisation générale du corps humain',start:1,end:11,level:'Tronc commun'},
- {title:'Appareil locomoteur',start:13,end:19,level:'Chef d’équipe'},
- {title:'Système nerveux',start:21,end:25,level:'Chef d’équipe'},
- {title:'Appareil respiratoire',start:27,end:30,level:'Chef d’équipe'},
- {title:'Appareil circulatoire',start:31,end:36,level:'Chef d’équipe'},
- {title:'Autres systèmes',start:37,end:46,level:'Chef d’équipe'}
+ {title:'Organisation générale du corps humain',start:1,end:11},
+ {title:'Appareil locomoteur',start:13,end:19},
+ {title:'Système nerveux',start:21,end:25},
+ {title:'Appareil respiratoire',start:27,end:30},
+ {title:'Appareil circulatoire',start:31,end:36},
+ {title:'Autres systèmes',start:37,end:46}
 ];
 let readingAuthorized=false;
 const readingKey='cs_anatomie_lecture_v1:'+String(anatomieAccount||'').toLowerCase();
@@ -573,7 +573,7 @@ function openAnatomyReading(){
    const visual=node('div');visual.className='rd-art';visual.setAttribute('aria-hidden','true');
    visual.style.backgroundPosition=(i%3)*50+'% '+(i<3?0:100)+'%';
    const info=node('div');info.className='rd-info';
-   info.append(node('small','2.'+(i+1)+' · '+c.level),node('strong',c.title));
+   info.append(node('small','2.'+(i+1)),node('strong',c.title));
    card.append(visual,info,node('small',count+' / '+(c.end-c.start+1)+' pages'));
    const track=node('div');track.className='rd-track';const fill=node('span');fill.style.width=(100*count/(c.end-c.start+1))+'%';track.append(fill);card.append(track);grid.append(card);
   });
