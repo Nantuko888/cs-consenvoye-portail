@@ -1849,7 +1849,7 @@ document.addEventListener("click", (e) => {
     revisionsScreen.setAttribute('aria-label', 'Choix des révisions');
     revisionsScreen.setAttribute('aria-hidden', 'true');
     revisionsScreen.style.cssText = 'position:fixed;inset:0;z-index:20000;display:none;background:#0b1425;';
-    const REVISIONS_ROOT = 'revisions.html?v=menu-3';
+    const REVISIONS_ROOT = 'revisions.html?v=menu-4';
     function createRevisionsFrame(){
       const frame = document.createElement('iframe');
       frame.title = 'Révisions — choix des thèmes';
@@ -1987,7 +1987,7 @@ document.addEventListener("click", (e) => {
     };
     window.__returnRtnToSecourisme = () => {
       if (!revisionsOpened) return;
-      const menuUrl = new URL('revisions.html?v=menu-3#secourisme',location.href);
+      const menuUrl = new URL('revisions.html?v=menu-4#secourisme',location.href);
       if (revisionsFrame.src !== menuUrl.href) revisionsFrame.src = menuUrl.href;
     };
     function getFormateurVisit(frameWindow) {
@@ -2086,7 +2086,7 @@ document.addEventListener("click", (e) => {
       if (!revisionsOpened || frameWindow !== revisionsFrame.contentWindow) return false;
       const visit = getFormateurVisit(frameWindow);
       if (visit?.session === session && Array.isArray(summaries)) visit.summaries = Promise.resolve(summaries);
-      revisionsFrame.src = 'revisions.html?v=menu-3#resources';
+      revisionsFrame.src = 'revisions.html?v=menu-4#resources';
       return true;
     };
     function showAnatomie() {
