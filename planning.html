@@ -114,7 +114,7 @@
 <div class="bg"></div>
 <div class="wrap">
   <div class="topbar">
-    <h1 class="title"><span>PLANNING</span> <span id="formationYear" hidden>2027</span><span id="yearText">2027</span><select id="yearSelect" class="yearSelect" style="display:none"></select></h1>
+    <h1 class="title"><span>PLANNING</span> <span id="formationYear" hidden>2027</span><span id="yearText"></span><select id="yearSelect" class="yearSelect" aria-label="Année du planning" style="display:none"></select></h1>
     <div style="display:flex;gap:10px;align-items:center"><span id="editLabel" style="display:none;margin-right:6px;font-weight:700;font-size:12px;color:#fff200">MODE ÉDITION</span><button class="btn" id="btnLock" style="display:none">🔒</button><button class="btn" id="btnBack">Retour</button></div>
   </div>
   <nav class="planningTabs" aria-label="Type de planning"><button type="button" id="centerTab" aria-selected="true">Centre de secours</button><button type="button" id="formationTab" aria-selected="false">Formations départementales</button></nav>
@@ -160,8 +160,8 @@
 
 <script>
 const API="https://script.google.com/macros/s/AKfycbzPHCDdW7wkFCVkMOL_2srZmdnjZ1QKmToUFtqIZBPjSUNtOwM-Ac7ua0w9dhCv3oI/exec";
-const BACK_URL="index.html",PUBLIC_YEAR=2027,LS_EMAIL="cs_portail_email_v1",LS_ROLE="cs_role_v1",CACHE_MAX_AGE_MS=604800000;
-let ADMIN_YEARS=[PUBLIC_YEAR],ACTIVE_YEAR=PUBLIC_YEAR,IS_ADMIN=false,EDIT_MODE=false,events=[],categoriesRaw=[],eventsByDate=new Map(),catColor=new Map(),catLabel=new Map(),catOrder=new Map(),firstCatByDate=new Map(),hasNoteByDate=new Map(),currentMonth=0,_editDate="";
+const BACK_URL="index.html",LS_EMAIL="cs_portail_email_v1",LS_ROLE="cs_role_v1",CACHE_MAX_AGE_MS=604800000;
+let ACTIVE_YEAR=planningDate_().year,planningLoadId=0,IS_ADMIN=false,EDIT_MODE=false,events=[],categoriesRaw=[],eventsByDate=new Map(),catColor=new Map(),catLabel=new Map(),catOrder=new Map(),firstCatByDate=new Map(),hasNoteByDate=new Map(),currentMonth=0,_editDate="";
 const DEFAULT_CATEGORIES=[{category:"FMA centre",color:"#ff2d2d",order:1},{category:"FMA équipe 1",color:"#24d36a",order:2},{category:"FMA équipe 2",color:"#f6a000",order:3},{category:"JSP",color:"#4aa8ff",order:4},{category:"Navette",color:"#2f79ff",order:5},{category:"RECSEC",color:"#a081ff",order:6},{category:"Sainte Barbe",color:"#ff5a5a",order:7}],OVERRIDE_COLORS={"fma centre":"#ff2d2d"};
 const $=id=>document.getElementById(id),monthsFR=["Janvier","Février","Mars","Avril","Mai","Juin","Juillet","Août","Septembre","Octobre","Novembre","Décembre"],dowsFR=["Dim","Lun","Mar","Mer","Jeu","Ven","Sam"];
 const HOURS=Array.from({length:24},(_,i)=>String(i).padStart(2,"0")),MINUTES=["00","15","30","45"];
@@ -256,14 +256,21 @@ async function loadMyRole_(){
   }catch(e){}
 }
 
-async function loadPlanningYears_(){
-  const currentYear=
-    new Date().getFullYear();
+// La publication de la prochaine année s'ouvre automatiquement en décembre.
+function planningDate_(date=new Date()){
+  const parts=new Intl.DateTimeFormat("fr-FR",{
+    timeZone:"Europe/Paris",year:"numeric",month:"numeric"
+  }).formatToParts(date);
+  return {
+    year:Number(parts.find(p=>p.type==="year").value),
+    month:Number(parts.find(p=>p.type==="month").value)-1
+  };
+}
 
-  ADMIN_YEARS=[
-    currentYear,
-    currentYear+1
-  ];
+function availablePlanningYears_(now=planningDate_()){
+  return IS_ADMIN||now.month===11
+    ?[now.year,now.year+1]
+    :[now.year];
 }
 
 function rebuildMaps(){
@@ -1392,6 +1399,8 @@ function applyPlanningData_(py,pc){
 }
 
 async function loadApi(forceFresh=false){
+  const loadId=++planningLoadId;
+  const requestedYear=ACTIVE_YEAR;
   const cached=
     loadCache_();
 
@@ -1433,7 +1442,7 @@ async function loadApi(forceFresh=false){
     const[py,pc]=
       await Promise.all([
         jsonp(
-          `${API}?view=planning_year&year=${ACTIVE_YEAR}${forceFresh?"&nocache=1":""}&callback=${cb1}`,
+          `${API}?view=planning_year&year=${requestedYear}${forceFresh?"&nocache=1":""}&callback=${cb1}`,
           cb1
         ),
         jsonp(
@@ -1441,6 +1450,8 @@ async function loadApi(forceFresh=false){
           cb2
         )
       ]);
+
+    if(loadId!==planningLoadId||requestedYear!==ACTIVE_YEAR)return;
 
     if(py?.ok===false){
       throw new Error(
@@ -1464,6 +1475,7 @@ async function loadApi(forceFresh=false){
     hideStatus();
 
   }catch(e){
+    if(loadId!==planningLoadId||requestedYear!==ACTIVE_YEAR)return;
     if(
       cached?.py
       &&
@@ -1474,10 +1486,9 @@ async function loadApi(forceFresh=false){
         "Données en cache."
       );
 
-      setTimeout(
-        hideStatus,
-        2200
-      );
+      setTimeout(()=>{
+        if(loadId===planningLoadId&&requestedYear===ACTIVE_YEAR)hideStatus();
+      },2200);
 
       return;
     }
@@ -1498,47 +1509,47 @@ async function loadApi(forceFresh=false){
 }
 
 function updateYearDisplay_(){
-  if(IS_ADMIN){
-    $("yearText").style.display=
-      "none";
-
-    const s=
-      $("yearSelect");
-
-    s.style.display=
-      "inline-block";
-
-    s.innerHTML="";
-
-    for(const y of ADMIN_YEARS){
-      const o=
-        document.createElement("option");
-
-      o.value=
-        String(y);
-
-      o.textContent=
-        String(y);
-
-      o.selected=
-        y===ACTIVE_YEAR;
-
-      s.appendChild(o);
+  const years=availablePlanningYears_();
+  const select=$("yearSelect");
+  const showSelect=years.length>1;
+  $("yearText").textContent=String(ACTIVE_YEAR);
+  $("yearText").style.display=showSelect?"none":"inline";
+  select.style.display=showSelect?"inline-block":"none";
+  if(Array.from(select.options,o=>Number(o.value)).join(",")!==years.join(",")){
+    select.innerHTML="";
+    for(const y of years){
+      const o=document.createElement("option");
+      o.value=String(y);
+      o.textContent=String(y);
+      select.appendChild(o);
     }
-
-  }else{
-    ACTIVE_YEAR=
-      PUBLIC_YEAR;
-
-    $("yearText").textContent=
-      PUBLIC_YEAR;
-
-    $("yearText").style.display=
-      "inline";
-
-    $("yearSelect").style.display=
-      "none";
   }
+  select.value=String(ACTIVE_YEAR);
+}
+
+async function switchPlanningYear_(year){
+  if(!availablePlanningYears_().includes(year)||year===ACTIVE_YEAR){
+    updateYearDisplay_();
+    return;
+  }
+  ACTIVE_YEAR=year;
+  updateYearDisplay_();
+  closeNote();
+  closeEdit();
+  events=[];
+  rebuildMaps();
+  const now=planningDate_();
+  currentMonth=year===now.year?now.month:0;
+  renderMonth();
+  await loadApi();
+}
+
+function refreshPlanningYears_(){
+  const years=availablePlanningYears_();
+  if(!years.includes(ACTIVE_YEAR)){
+    return switchPlanningYear_(years[0]);
+  }
+  updateYearDisplay_();
 }
 
 $("btnBack").onclick=
@@ -1727,35 +1738,9 @@ window.addEventListener(
   }
 );
 
-$("yearSelect").onchange=
-  async()=>{
-    if(!IS_ADMIN)return;
-
-    const y=
-      Number(
-        $("yearSelect").value
-      );
-
-    if(!ADMIN_YEARS.includes(y))return;
-
-    ACTIVE_YEAR=y;
-
-    closeNote();
-    closeEdit();
-
-    events=[];
-
-    rebuildMaps();
-
-    currentMonth=
-      new Date().getFullYear()===ACTIVE_YEAR
-        ?new Date().getMonth()
-        :0;
-
-    renderMonth();
-
-    await loadApi();
-  };
+$("yearSelect").onchange=()=>{
+  return switchPlanningYear_(Number($("yearSelect").value));
+};
 
 document.addEventListener(
   "keydown",
@@ -1776,14 +1761,9 @@ document.addEventListener(
   rebuildMaps();
   renderLegend();
 
-  const now=
-    new Date();
-
-  currentMonth=
-    now.getFullYear()===PUBLIC_YEAR
-      ?now.getMonth()
-      :0;
-
+  const now=planningDate_();
+  currentMonth=now.month;
+  updateYearDisplay_();
   renderMonth();
 
   try{
@@ -1806,10 +1786,6 @@ document.addEventListener(
     $("btnLock").style.display=
       "inline-block";
 
-    try{
-      await loadPlanningYears_();
-    }catch(e){}
-
   }else{
     $("btnLock").style.display=
       "none";
@@ -1817,7 +1793,16 @@ document.addEventListener(
     setEditMode(false);
   }
 
-  updateYearDisplay_();
+  refreshPlanningYears_();
+
+  // Réévalue le calendrier sans requête réseau lors du retour au premier plan.
+  document.addEventListener("visibilitychange",()=>{
+    if(!document.hidden)refreshPlanningYears_();
+  });
+  window.addEventListener("pageshow",refreshPlanningYears_);
+  setInterval(()=>{
+    if(!document.hidden)refreshPlanningYears_();
+  },60000);
 
   await planningPromise;
 })();
