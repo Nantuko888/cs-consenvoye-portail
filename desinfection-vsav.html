@@ -608,17 +608,17 @@ function render(){ $("auth").hidden=true;$("permanentRole").hidden=!data.referen
 const target=$("tbody");target.removeAttribute("aria-busy");target.replaceChildren();const pending=new Set(data.requests.flatMap(q=>[q.from,q.to]));data.rows.forEach(x=>{
 const tr=el("div","tr"),m=el("div","td month "+(x.month%2?"a":"b"),MONTHS[x.month-1]),ref=el("div","td ref"),ag=el("div","td agent"),fait=el("div","td fait"),editable=!x.readonly&&!x.status;
 ref.append(el("span","",x.ref||"—"));if(data.canManageRefs&&editable&&!pending.has(x.month))ref.append(button("Modifier","linkbtn",()=>assign(x)));if(x.isRef&&data.referentPermanent&&editable&&!pending.has(x.month)&&availableRefMonths(x).length)ref.append(button("Changer d’affectation","linkbtn",()=>moveRef(x)));
-const hasCoverage=!!data.permanentAvailable,workflow=typeof x.pendingCount==="number",count=Number(x.pendingCount)||0,assigned=!!(x.hasAgent||x.agent),canEnrol=!data.referentPermanent&&!x.isRef;
+const hasCoverage=!!data.permanentAvailable,workflow=typeof x.pendingCount==="number",count=Number(x.pendingCount)||0,assigned=!!(x.hasAgent||x.agent);
 if(assigned){
   ag.append(button(x.agent||"Mois attribué","agentBtn"+(x.isAgent?" mine":" assigned"),editable&&!ADMIN?()=>x.isAgent?confirmAction("Annuler l’inscription à "+MONTHS[x.month-1]+" "+year,"Se désister",()=>action("withdraw",{month:x.month})):noticeAssigned():null));
   if(editable&&x.canApprove)ag.append(button("Annuler l’inscription","linkbtn cancelEnrol",()=>confirmAction("Annuler l’inscription de "+x.agent+" pour "+MONTHS[x.month-1]+" "+year+" ?","Confirmer l’annulation",()=>action("cancel_enrol",{month:x.month,expectedAgent:x.agentEmail}))));
 }else if(!editable){ag.append(el("span","","—"));}
 else if(!workflow){ag.append(el("span","enrolPending","Mise à jour en cours"));}
 else {
-  if(!ADMIN&&hasCoverage&&(canEnrol||x.myPending))ag.append(button(x.myPending?"En attente":"S’inscrire","agentBtn"+(x.myPending?" pending":""),()=>confirmAction(x.myPending?"Annuler ta demande pour "+MONTHS[x.month-1]+" "+year+" ?":"Demander une inscription pour "+MONTHS[x.month-1]+" "+year+" ?",x.myPending?"Annuler la demande":"Envoyer la demande",()=>action(x.myPending?"withdraw":"enrol",{month:x.month}))));
+  if(!ADMIN&&hasCoverage)ag.append(button(x.myPending?"En attente":"S’inscrire","agentBtn"+(x.myPending?" pending":""),()=>confirmAction(x.myPending?"Annuler ta demande pour "+MONTHS[x.month-1]+" "+year+" ?":"Demander une inscription pour "+MONTHS[x.month-1]+" "+year+" ?",x.myPending?"Annuler la demande":"Envoyer la demande",()=>action(x.myPending?"withdraw":"enrol",{month:x.month}))));
   if(count&&x.canApprove)ag.append(button(count+" demande"+(count>1?"s":""),"agentBtn requestsBtn",()=>chooseCandidate(x)));
   else if(count)ag.append(el("span","enrolPending",count+" demande"+(count>1?"s":"")+" en attente"));
-  else if(ADMIN||!hasCoverage||!canEnrol)ag.append(el("span","","—"));
+  else if(ADMIN||!hasCoverage)ag.append(el("span","","—"));
 }
 const isDone=x.status==="done",isBad=x.status==="not_done";
 const state=isDone?"Fait":isBad?"Non fait":"—";
