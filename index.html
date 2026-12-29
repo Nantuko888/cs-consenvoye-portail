@@ -751,7 +751,7 @@ body.mode-portal #portal > .grid { margin-bottom: 29px; }
     <a class="btn" href="organigramme.html"><img src="portal-tiles-v2/organigramme.webp" alt="Organigramme"></a>
     <a class="btn" href="equipes.html"><img src="portal-tiles-v2/equipes.webp" alt="Équipes"></a>
     <a class="btn" href="planning.html"><img src="portal-tiles-v2/planning.webp" alt="Planning"></a>
-    <a class="btn" id="vsavDesinfectionTile" href="desinfection-vsav.html?v=20261229-3"><img src="portal-tiles-v2/desinfection.webp" alt="Désinfection VSAV"><span id="vsavRequestsBadge" aria-hidden="true" hidden></span></a>
+    <a class="btn" id="vsavDesinfectionTile" href="desinfection-vsav.html?v=20261229-4"><img src="portal-tiles-v2/desinfection.webp" alt="Désinfection VSAV"><span id="vsavRequestsBadge" aria-hidden="true" hidden></span></a>
     <a class="btn" href="entretien.html?v=session-1"><img src="portal-tiles-v2/entretien.webp" alt="Entretien"></a>
     <a class="btn" href="ticket-carburant.html"><img src="portal-tiles-v2/carburant.webp" alt="Tickets carburant"></a>
     <a class="btn" href="documents.html"><img src="portal-tiles-v2/documents.webp" alt="Documents"></a>
@@ -891,8 +891,32 @@ window.addEventListener("storage",e=>{
   if(e.key===LS_KEY&&greetingSavedEmail_()!==portalValidatedEmail)paintPortalGreeting_("");
 });
 
-/* Compteur discret : lu en arrière-plan avec la session sécurisée déjà utilisée
-   par la Désinfection VSAV. Aucune nouvelle fenêtre de connexion ni donnée stockée. */
+/* Aperçu VSAV dans l'onglet : données communes seulement, aucun droit ni candidature. */
+const VSAV_PREVIEW_KEY="cs_vsav_preview_v1",VSAV_PREVIEW_TTL=300000;
+function vsavPreviewAccount_(){try{return String(localStorage.getItem("cs_portail_email_v1")||"").trim().toLowerCase();}catch(_){return "";}}
+function vsavPreviewClear_(){try{sessionStorage.removeItem(VSAV_PREVIEW_KEY);}catch(_){}}
+function vsavPreviewStore_(email){
+  try{const c=JSON.parse(sessionStorage.getItem(VSAV_PREVIEW_KEY)||"null");return email&&c?.email===email&&c.years&&typeof c.years==="object"?c:null;}catch(_){return null;}
+}
+function vsavPreviewSave_(email,list,isDefault=false){
+  if(!email||email!==vsavPreviewAccount_()||list?.ok!==true||String(list.me||"").trim().toLowerCase()!==email||!Array.isArray(list.rows)||list.rows.length!==12)return;
+  const y=Number(list.year);if(!Number.isInteger(y)||y<2026||y>2100)return;
+  const rows=list.rows.map(x=>({month:Number(x.month),ref:String(x.ref||"").slice(0,200),agent:String(x.agent||"").slice(0,200),status:["done","not_done"].includes(x.status)?x.status:"",pendingCount:Number.isSafeInteger(x.pendingCount)&&x.pendingCount>0?x.pendingCount:0}));
+  if(rows.some(x=>!Number.isInteger(x.month)||x.month<1||x.month>12)||new Set(rows.map(x=>x.month)).size!==12)return;
+  const c=vsavPreviewStore_(email)||{email,defaultYear:null,years:{}};
+  const now=Date.now();
+  for(const k of Object.keys(c.years)){if(!c.years[k]?.at||now-c.years[k].at>VSAV_PREVIEW_TTL)delete c.years[k];}
+  c.years[y]={year:y,at:now,rows};
+  if(isDefault||c.defaultYear===null)c.defaultYear=y;
+  try{sessionStorage.setItem(VSAV_PREVIEW_KEY,JSON.stringify(c));}catch(_){}
+}
+function vsavPreviewGet_(email,year){
+  if(!email||email!==vsavPreviewAccount_())return null;
+  const c=vsavPreviewStore_(email),snap=c?.years[year||c.defaultYear];
+  return snap&&Array.isArray(snap.rows)&&snap.rows.length===12&&Date.now()-snap.at>=0&&Date.now()-snap.at<=VSAV_PREVIEW_TTL?snap:null;
+}
+
+/* Compteur discret : lu en arrière-plan avec la session sécurisée déjà utilisée par la Désinfection VSAV. */
 const $vsavRequestsBadge=document.getElementById("vsavRequestsBadge");
 const $vsavDesinfectionTile=document.getElementById("vsavDesinfectionTile");
 let vsavBadgeState={email:"",generation:0,flight:null,last:0,referent:null};
@@ -940,13 +964,14 @@ async function refreshVsavBadge_(force=false){
   if(st.flight)return st.flight;
   if(!force&&Date.now()-st.last<(st.referent===false?300000:60000))return;
   const session=window.CSEntretienSession;
-  if(!session?.credentials("",email)){paintVsavBadge_(0);return;}
+  if(!session?.credentials("",email)){vsavPreviewClear_();paintVsavBadge_(0);return;}
   const current=()=>vsavBadgeState===st&&portalValidatedEmail===email&&String(localStorage.getItem(LS_KEY)||"").trim().toLowerCase()===email;
   st.last=Date.now();
   st.flight=(async()=>{
     try{
       const data=await vsavFetchBadgeYear_(session,email);
       if(!current())return;
+      vsavPreviewSave_(email,data,true);
       st.referent=vsavCanCheckYears_(data);
       if(!st.referent){paintVsavBadge_(0);return;}
       let total=vsavPendingCount_(data);
@@ -960,10 +985,12 @@ async function refreshVsavBadge_(force=false){
       for(let i=0;i<years.length;i+=2){
         if(!current())return;
         const batch=await Promise.all(years.slice(i,i+2).map(y=>vsavFetchBadgeYear_(session,email,y)));
+        if(!current())return;
+        batch.forEach(list=>vsavPreviewSave_(email,list));
         total+=batch.reduce((sum,list)=>sum+vsavPendingCount_(list),0);
       }
       if(current())paintVsavBadge_(total);
-    }catch(_){if(current())paintVsavBadge_(0);}
+    }catch(_){if(current()){vsavPreviewClear_();paintVsavBadge_(0);}}
     finally{if(vsavBadgeState===st)st.flight=null;}
   })();
   return st.flight;
@@ -975,7 +1002,7 @@ window.addEventListener("pagehide",()=>resetVsavBadge_());
 window.addEventListener("pageshow",e=>{if(e.persisted)refreshVsavBadge_(true);});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshVsavBadge_(true);});
 window.addEventListener("focus",()=>refreshVsavBadge_());
-window.addEventListener("storage",e=>{if(e.key===LS_KEY&&e.newValue!==portalValidatedEmail)resetVsavBadge_();});
+window.addEventListener("storage",e=>{if(e.key===LS_KEY&&e.newValue!==portalValidatedEmail){vsavPreviewClear_();resetVsavBadge_();}});
 setInterval(()=>refreshVsavBadge_(),60000);
 
 /* UI */
@@ -1029,6 +1056,7 @@ function setFormationAccess_(allowed){
 function showLogin(){
   portalValidatedEmail = '';
   resetVsavBadge_();
+  vsavPreviewClear_();
   portalGreetingAuthName = '';
   clearPortalGreeting_();
   revisionAccessMemo = null; revisionAccessFlight = null;

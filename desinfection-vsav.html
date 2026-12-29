@@ -433,6 +433,12 @@ body{height:auto;min-height:100dvh;overflow-y:auto;overflow-x:hidden;overscroll-
 .modal .btn2:disabled{opacity:.55;cursor:not-allowed}
 .modal .candidateFooter{margin:12px 0 0}
 .modal .rejectReason{display:block;width:100%;min-height:88px;resize:vertical;font:inherit;line-height:1.4}
+.vsavPreviewGhost{display:block;width:55%;height:8px;min-width:16px;max-width:72px;border-radius:4px;background:#35516b99}
+.vsavPreviewState{display:inline-flex;align-items:center;justify-content:center;min-height:27px;padding:4px 7px;border-radius:7px;font-size:12px;font-weight:750;color:#c0d3e6}
+.vsavPreviewState.ok{background:#237549;color:#fff}
+.vsavPreviewState.bad{background:#a92432;color:#fff}
+.vsavPreviewAgent{color:#d8eee4;font-weight:700}
+
 @media(max-width:400px){.candidateRow{flex-direction:column;align-items:stretch;gap:7px}.candidateActions{justify-content:stretch}.candidateActions .btn2{flex:1;min-width:0}}
 </style></head>
 
@@ -475,6 +481,31 @@ const ADMIN=new URLSearchParams(location.search).get("admin")==="1";
 const MONTHS=["JANVIER","FÉVRIER","MARS","AVRIL","MAI","JUIN","JUILLET","AOÛT","SEPTEMBRE","OCTOBRE","NOVEMBRE","DÉCEMBRE"];
 const $=id=>document.getElementById(id);
 let data=null,year=null,busy=false,googleCredential="";
+/* Aperçu VSAV dans l'onglet : données communes seulement, aucun droit ni candidature. */
+const VSAV_PREVIEW_KEY="cs_vsav_preview_v1",VSAV_PREVIEW_TTL=300000;
+function vsavPreviewAccount_(){try{return String(localStorage.getItem("cs_portail_email_v1")||"").trim().toLowerCase();}catch(_){return "";}}
+function vsavPreviewClear_(){try{sessionStorage.removeItem(VSAV_PREVIEW_KEY);}catch(_){}}
+function vsavPreviewStore_(email){
+  try{const c=JSON.parse(sessionStorage.getItem(VSAV_PREVIEW_KEY)||"null");return email&&c?.email===email&&c.years&&typeof c.years==="object"?c:null;}catch(_){return null;}
+}
+function vsavPreviewSave_(email,list,isDefault=false){
+  if(!email||email!==vsavPreviewAccount_()||list?.ok!==true||String(list.me||"").trim().toLowerCase()!==email||!Array.isArray(list.rows)||list.rows.length!==12)return;
+  const y=Number(list.year);if(!Number.isInteger(y)||y<2026||y>2100)return;
+  const rows=list.rows.map(x=>({month:Number(x.month),ref:String(x.ref||"").slice(0,200),agent:String(x.agent||"").slice(0,200),status:["done","not_done"].includes(x.status)?x.status:"",pendingCount:Number.isSafeInteger(x.pendingCount)&&x.pendingCount>0?x.pendingCount:0}));
+  if(rows.some(x=>!Number.isInteger(x.month)||x.month<1||x.month>12)||new Set(rows.map(x=>x.month)).size!==12)return;
+  const c=vsavPreviewStore_(email)||{email,defaultYear:null,years:{}};
+  const now=Date.now();
+  for(const k of Object.keys(c.years)){if(!c.years[k]?.at||now-c.years[k].at>VSAV_PREVIEW_TTL)delete c.years[k];}
+  c.years[y]={year:y,at:now,rows};
+  if(isDefault||c.defaultYear===null)c.defaultYear=y;
+  try{sessionStorage.setItem(VSAV_PREVIEW_KEY,JSON.stringify(c));}catch(_){}
+}
+function vsavPreviewGet_(email,year){
+  if(!email||email!==vsavPreviewAccount_())return null;
+  const c=vsavPreviewStore_(email),snap=c?.years[year||c.defaultYear];
+  return snap&&Array.isArray(snap.rows)&&snap.rows.length===12&&Date.now()-snap.at>=0&&Date.now()-snap.at<=VSAV_PREVIEW_TTL?snap:null;
+}
+
 if(ADMIN){document.body.classList.add("adminOnly");$("heading").textContent="Administration · Désinfection VSAV";}
 $("btnBack").onclick=()=>window.PortalNav?.back(ADMIN?"admin.html":"index.html?portal=1")||undefined;
 function tab(which){const ins=which==="ins";$("tabInscription").classList.toggle("active",ins);$("tabInventaire").classList.toggle("active",!ins);$("tabInscription").setAttribute("aria-selected",ins);$("tabInventaire").setAttribute("aria-selected",!ins);$("panelInscription").style.display=ins?"flex":"none";$("panelInventaire").style.display=ins?"none":"flex";}
@@ -485,14 +516,48 @@ function modal(title){$("modalBox").replaceChildren(el("h3","",title));$("modal"
 function close(){ $("modal").classList.remove("show");$("modalBox").replaceChildren(); }
 $("modalClose").onclick=close;
 function status(text){$("status").textContent=text||"";}
-function authNeeded(){data=null;$("permanentRole").hidden=true;$("messageSettings").hidden=true;$("tbody").replaceChildren();$("requests").replaceChildren();$("year").disabled=true;$("auth").hidden=false;status("Connecte-toi avec ton compte Google autorisé.");renderGoogle();}
+function authNeeded(){data=null;vsavPreviewClear_();$("tbody").removeAttribute("aria-busy");$("permanentRole").hidden=true;$("messageSettings").hidden=true;$("tbody").replaceChildren();$("requests").replaceChildren();$("year").disabled=true;$("auth").hidden=false;status("Connecte-toi avec ton compte Google autorisé.");renderGoogle();}
 function renderGoogle(){if(!$("googleHost").childNodes.length&&window.google?.accounts?.id){google.accounts.id.initialize({client_id:"690765229829-6m73boc7cn4lhkvjel8aa2vo96e83f0t.apps.googleusercontent.com",callback:async r=>{googleCredential=r.credential||"";if(!googleCredential)return;try{const p=JSON.parse(atob(googleCredential.split(".")[1].replace(/-/g,"+").replace(/_/g,"/").padEnd(Math.ceil(googleCredential.split(".")[1].length/4)*4,"=")));const email=String(p.email||"").toLowerCase();if(email!==(localStorage.getItem("cs_portail_email_v1")||"").trim().toLowerCase()){status("Utilise le même compte que le portail.");return;}sessionStorage.setItem("cs_rtn_google_credential_v1",googleCredential);await CSEntretienSession.warm(API,googleCredential,email);await load();}catch(e){status("Connexion impossible : "+e.message);}}});google.accounts.id.renderButton($("googleHost"),{theme:"outline",text:"continue_with",size:"large"});}}
 $("retryGoogle").onclick=()=>{renderGoogle();if(window.google?.accounts?.id)google.accounts.id.prompt();else status("Connexion Google indisponible. Réessaie dans un instant.");};
 async function call(action,params={}){const c=CSEntretienSession.credentials(googleCredential);if(!c){authNeeded();return null;}const r=await CSEntretienSession.post(API,{view:"vsav_v2_"+action,admin:ADMIN,...(year?{year}:{}),...params,...c});
 if(r.reauth){if(c.session)CSEntretienSession.remove(c.session);const fallback=CSEntretienSession.credentials(googleCredential,undefined,true);if(fallback&&JSON.stringify(fallback)!==JSON.stringify(c)){const t=await CSEntretienSession.post(API,{view:"vsav_v2_"+action,admin:ADMIN,...(year?{year}:{}),...params,...fallback});if(!t.reauth){if(!t.ok)throw Error(t.error||"Erreur serveur");return t;}}authNeeded();return null;}
 if(!r.ok)throw Error(r.error||"Erreur serveur");return r;}
-async function load(){if(busy)return;busy=true;$("year").disabled=true;status("Chargement…");try{const r=await call("list");if(r){data=r;year=r.year;render();status("");}}catch(e){status(e.message||"Impossible de charger la désinfection.");}finally{busy=false;$("year").disabled=!data;}}
-async function action(op,p){if(busy)return;busy=true;$("year").disabled=true;status("Enregistrement…");try{const r=await call(op,p);if(r){data=r;year=r.year;render();close();status(r.warning||({enrol:"Demande envoyée au référent. En attente de validation.",approve_enrol:"Inscription validée. Mois attribué.",reject_enrol:"Demande refusée. Le mois reste ouvert aux inscriptions.",cancel_enrol:"Inscription annulée. Mois de nouveau disponible.",withdraw:"Désistement enregistré."}[op]||"Enregistré."));}}catch(e){status(e.message||"Échec de l’enregistrement.");alert(e.message||"Échec de l’enregistrement.");}finally{busy=false;$("year").disabled=!data;}}
+function renderVsavPreview_(snap){
+  const target=$("tbody");target.replaceChildren();target.setAttribute("aria-busy","true");
+  $("requests").replaceChildren();$("messageSettings").hidden=true;$("permanentRole").hidden=true;
+  const previewYear=snap?.year||year;
+  $("banner").textContent=(ADMIN?"RÉFÉRENTS VSAV":"DÉSINFECTION VSAV")+(previewYear?" "+previewYear:"");
+  if(snap){const y=$("year");y.replaceChildren(new Option(snap.year,snap.year));y.value=String(snap.year);y.disabled=true;}
+  MONTHS.forEach((name,i)=>{
+    const x=snap?.rows.find(r=>r.month===i+1),tr=el("div","tr"),ref=el("div","td ref"),ag=el("div","td agent"),fait=el("div","td fait");
+    const ghost=()=>{const v=el("span","vsavPreviewGhost");v.setAttribute("aria-hidden","true");return v;};
+    if(x){
+      ref.append(el("span","",x.ref||"—"));
+      ag.append(x.agent?el("span","vsavPreviewAgent",x.agent):x.pendingCount?el("span","enrolPending",x.pendingCount+" demande"+(x.pendingCount>1?"s":"")+" en attente"):el("span","","—"));
+      fait.append(el("span","vsavPreviewState"+(x.status==="done"?" ok":x.status==="not_done"?" bad":""),x.status==="done"?"Fait":x.status==="not_done"?"Non fait":"—"));
+    }else{ref.append(ghost());ag.append(ghost());fait.append(ghost());}
+    tr.append(el("div","td month "+((i+1)%2?"a":"b"),name),ref,ag,fait);target.append(tr);
+  });
+}
+async function load(){
+  if(busy)return;busy=true;$("year").disabled=true;
+  const account=vsavPreviewAccount_(),requestedYear=year;
+  if(!data){
+    const preview=!ADMIN&&window.CSEntretienSession?.credentials(googleCredential,account)?vsavPreviewGet_(account,requestedYear):null;
+    renderVsavPreview_(preview);
+    status(preview?"Actualisation…":"Chargement…");
+  }else status("Actualisation…");
+  try{
+    const r=await call("list");
+    if(r&&account&&account===vsavPreviewAccount_()&&String(r.me||"").trim().toLowerCase()===account){
+      data=r;year=r.year;vsavPreviewSave_(account,r,!requestedYear);render();status("");
+    }else if(r){authNeeded();}
+  }catch(e){
+    if(!data){vsavPreviewClear_();$("tbody").replaceChildren();$("tbody").removeAttribute("aria-busy");}
+    status(e.message||"Impossible de charger la désinfection.");
+  }finally{busy=false;$("year").disabled=!data;}
+}
+async function action(op,p){if(busy)return;busy=true;$("year").disabled=true;status("Enregistrement…");try{const r=await call(op,p);if(r){data=r;year=r.year;vsavPreviewSave_(vsavPreviewAccount_(),r);render();close();status(r.warning||({enrol:"Demande envoyée au référent. En attente de validation.",approve_enrol:"Inscription validée. Mois attribué.",reject_enrol:"Demande refusée. Le mois reste ouvert aux inscriptions.",cancel_enrol:"Inscription annulée. Mois de nouveau disponible.",withdraw:"Désistement enregistré."}[op]||"Enregistré."));}}catch(e){status(e.message||"Échec de l’enregistrement.");alert(e.message||"Échec de l’enregistrement.");}finally{busy=false;$("year").disabled=!data;}}
 function messageSettings(){
   if(!data?.canManageRefs||busy)return;
   const box=modal("Message d’inscription");
@@ -540,7 +605,7 @@ function availableRefMonths(x){const blocked=new Set(data.requests.flatMap(q=>[q
 function moveRef(x){const list=availableRefMonths(x);if(!list.length){render();return;}const box=modal("Changer de mois — "+MONTHS[x.month-1]);const select=el("select");list.forEach(y=>select.append(new Option(MONTHS[y.month-1]+(y.hasRef?" — "+y.ref:" — Libre"),y.month)));const info=el("p");const describe=()=>{const y=list.find(y=>y.month===Number(select.value));info.textContent=y?.hasRef?"Les deux référents mensuels seront échangés.":"Ton affectation sera déplacée vers ce mois libre.";};select.onchange=describe;describe();box.append(select,info);const row=el("div","row");row.append(button("Confirmer","btn2 primary",()=>action("move_ref",{month:x.month,target:Number(select.value)})),button("Annuler","btn2",close));box.append(row);}
 function assign(x){const box=modal("Référent — "+MONTHS[x.month-1]);const select=el("select");select.append(new Option("Aucun référent",""));[...(data.roster||[])].sort((a,b)=>a.name.localeCompare(b.name,"fr")).forEach(y=>select.append(new Option(y.name||y.email,y.email)));select.value=(data.roster||[]).some(y=>y.email===x.refEmail)?x.refEmail:"";box.append(select);if(!(data.roster||[]).length)box.append(el("p","messageHint","Aucun référent autorisé. Active le droit Référent VSAV dans Gestion des accès."));else if(x.hasRef&&!select.value)box.append(el("p","messageHint","Le référent affecté n’est plus autorisé. Sélectionne un référent autorisé ou Aucun référent."));const row=el("div","row");row.append(button("Enregistrer","btn2 primary",()=>action("assign",{month:x.month,ref:select.value})),button("Annuler","btn2",close));box.append(row);}
 function render(){ $("auth").hidden=true;$("permanentRole").hidden=!data.referentPermanent;$("messageSettings").hidden=!data.canManageRefs||typeof data.enrolMessage!=="string";$("banner").textContent=(ADMIN?"RÉFÉRENTS VSAV ":"DÉSINFECTION VSAV ")+year;const y=$("year");y.replaceChildren();for(let j=data.max;j>=2026;j--)y.append(new Option(j+(j<data.first?" — Historique":""),j));y.value=year;y.disabled=false;
-const target=$("tbody");target.replaceChildren();const pending=new Set(data.requests.flatMap(q=>[q.from,q.to]));data.rows.forEach(x=>{
+const target=$("tbody");target.removeAttribute("aria-busy");target.replaceChildren();const pending=new Set(data.requests.flatMap(q=>[q.from,q.to]));data.rows.forEach(x=>{
 const tr=el("div","tr"),m=el("div","td month "+(x.month%2?"a":"b"),MONTHS[x.month-1]),ref=el("div","td ref"),ag=el("div","td agent"),fait=el("div","td fait"),editable=!x.readonly&&!x.status;
 ref.append(el("span","",x.ref||"—"));if(data.canManageRefs&&editable&&!pending.has(x.month))ref.append(button("Modifier","linkbtn",()=>assign(x)));if(x.isRef&&data.referentPermanent&&editable&&!pending.has(x.month)&&availableRefMonths(x).length)ref.append(button("Changer d’affectation","linkbtn",()=>moveRef(x)));
 const hasCoverage=!!data.permanentAvailable,workflow=typeof x.pendingCount==="number",count=Number(x.pendingCount)||0,assigned=!!(x.hasAgent||x.agent),canEnrol=!data.referentPermanent&&!x.isRef;
@@ -562,6 +627,7 @@ const canValidate=editable&&data.canManageRefs&&!pending.has(x.month)&&(!(x.pend
 });const req=$("requests");req.replaceChildren();data.requests.forEach(q=>{const box=el("div","swapItem",q.requester+" ↔ "+q.recipient+" : "+MONTHS[q.from-1]+" / "+MONTHS[q.to-1]);if(data.canManageRefs&&q.canAnswer){box.append(button("Accepter","btn",()=>action("swap_accept",{id:q.id})),button("Refuser","btn",()=>action("swap_decline",{id:q.id})));}if(data.canManageRefs&&q.canCancel)box.append(button("Annuler la demande","btn",()=>action("swap_cancel",{id:q.id})));req.append(box);});
 }
 $("year").onchange=()=>{year=Number($("year").value);data=null;$("messageSettings").hidden=true;$("tbody").replaceChildren();$("requests").replaceChildren();load();};$("refresh").onclick=load;
+window.addEventListener("storage",e=>{if(e.key==="cs_portail_email_v1"){vsavPreviewClear_();if(e.oldValue!==e.newValue)authNeeded();}});
 if(!localStorage.getItem("cs_portail_email_v1")){authNeeded();status("Reviens au portail pour te connecter.");}else load();
 })();
 </script></body></html>
