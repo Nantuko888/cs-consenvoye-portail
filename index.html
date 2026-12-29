@@ -579,6 +579,26 @@ body.mode-portal #portal .vsav-menu-dots {
   body.mode-portal #portal > .grid { overflow-y: auto; grid-template-rows:repeat(4,minmax(44px,1fr)); }
 }
 
+/* Demandes d'inscription à traiter : pastille sur l'icône Désinfection VSAV. */
+#vsavDesinfectionTile{position:relative}
+#vsavRequestsBadge{
+  position:absolute;top:2px;right:2px;z-index:3;pointer-events:none;
+  min-width:clamp(20px,3.8vw,28px);height:clamp(20px,3.8vw,28px);
+  padding:0 5px;display:flex;align-items:center;justify-content:center;
+  border-radius:999px;border:1px solid #ffe1b3;
+  color:#fff;background:linear-gradient(155deg,#ff9b30,#f47700 65%,#df5700);
+  font-weight:850;font-size:clamp(12px,1.9vw,15px);line-height:1;
+  box-shadow:0 2px 5px #000b;text-shadow:0 1px 2px #994000;
+  font-variant-numeric:tabular-nums;
+}
+#vsavRequestsBadge[hidden]{display:none}
+@supports(width:1cqw){
+  #vsavDesinfectionTile{container-type:size}
+  #vsavRequestsBadge{
+    top:max(2px,calc((100cqh - 100cqw)/2 + 2px));
+    right:max(2px,calc((100cqw - 100cqh)/2 + 2px));
+  }
+}
 /* Petite plaque nominative assortie aux finitions métalliques du portail. */
 #portalGreeting{
   position:absolute;
@@ -731,7 +751,7 @@ body.mode-portal #portal > .grid { margin-bottom: 29px; }
     <a class="btn" href="organigramme.html"><img src="portal-tiles-v2/organigramme.webp" alt="Organigramme"></a>
     <a class="btn" href="equipes.html"><img src="portal-tiles-v2/equipes.webp" alt="Équipes"></a>
     <a class="btn" href="planning.html"><img src="portal-tiles-v2/planning.webp" alt="Planning"></a>
-    <a class="btn" href="desinfection-vsav.html?v=20261229-2"><img src="portal-tiles-v2/desinfection.webp" alt="Désinfection VSAV"></a>
+    <a class="btn" id="vsavDesinfectionTile" href="desinfection-vsav.html?v=20261229-2"><img src="portal-tiles-v2/desinfection.webp" alt="Désinfection VSAV"><span id="vsavRequestsBadge" aria-hidden="true" hidden></span></a>
     <a class="btn" href="entretien.html?v=session-1"><img src="portal-tiles-v2/entretien.webp" alt="Entretien"></a>
     <a class="btn" href="ticket-carburant.html"><img src="portal-tiles-v2/carburant.webp" alt="Tickets carburant"></a>
     <a class="btn" href="documents.html"><img src="portal-tiles-v2/documents.webp" alt="Documents"></a>
@@ -826,6 +846,93 @@ function acceptPortalGreeting_(response){
   updatePortalGreeting_();
 }
 
+/* Compteur discret : lu en arrière-plan avec la session sécurisée déjà utilisée
+   par la Désinfection VSAV. Aucune nouvelle fenêtre de connexion ni donnée stockée. */
+const $vsavRequestsBadge=document.getElementById("vsavRequestsBadge");
+const $vsavDesinfectionTile=document.getElementById("vsavDesinfectionTile");
+let vsavBadgeState={email:"",generation:0,flight:null,last:0,referent:null};
+function paintVsavBadge_(count){
+  const n=Number.isSafeInteger(count)&&count>0?count:0;
+  $vsavRequestsBadge.hidden=!n;
+  $vsavRequestsBadge.textContent=n?String(n):"";
+  if(n)$vsavDesinfectionTile.setAttribute("aria-label","Désinfection VSAV, "+n+" demande"+(n>1?"s":"")+" à traiter");
+  else $vsavDesinfectionTile.removeAttribute("aria-label");
+}
+function resetVsavBadge_(email=""){
+  vsavBadgeState={email,generation:vsavBadgeState.generation+1,flight:null,last:0,referent:null};
+  paintVsavBadge_(0);
+}
+function vsavPendingCount_(list){
+  if(!Array.isArray(list?.rows))return 0;
+  return list.rows.reduce((sum,row)=>{
+    const n=Number(row?.pendingCount);
+    return sum+(row?.canApprove===true&&!row.readonly&&!row.status&&!row.hasAgent&&!row.agent&&Number.isSafeInteger(n)&&n>0?n:0);
+  },0);
+}
+function vsavCanCheckYears_(list){
+  return list?.referentPermanent===true||list?.canManageRefs===true||list?.rows?.some(row=>row?.canApprove===true)===true;
+}
+async function vsavFetchBadgeYear_(session,email,year){
+  let c=session.credentials("",email);
+  if(!c)throw Error("Session VSAV indisponible");
+  const body={view:"vsav_v2_list",admin:false,...(year?{year}:{} )};
+  let r=await session.post(API,{...body,...c});
+  if(r?.reauth){
+    if(c.session)session.remove(c.session);
+    c=session.credentials("",email,true);
+    if(!c)throw Error("Session VSAV expirée");
+    r=await session.post(API,{...body,...c});
+  }
+  if(r?.ok!==true||!Array.isArray(r.rows))throw Error("Lecture VSAV indisponible");
+  return r;
+}
+async function refreshVsavBadge_(force=false){
+  const email=portalValidatedEmail;
+  if(!email||document.hidden||$portal.style.display==="none")return;
+  if(String(localStorage.getItem(LS_KEY)||"").trim().toLowerCase()!==email){resetVsavBadge_();return;}
+  if(vsavBadgeState.email!==email)resetVsavBadge_(email);
+  const st=vsavBadgeState;
+  if(st.flight)return st.flight;
+  if(!force&&Date.now()-st.last<(st.referent===false?300000:60000))return;
+  const session=window.CSEntretienSession;
+  if(!session?.credentials("",email)){paintVsavBadge_(0);return;}
+  const current=()=>vsavBadgeState===st&&portalValidatedEmail===email&&String(localStorage.getItem(LS_KEY)||"").trim().toLowerCase()===email;
+  st.last=Date.now();
+  st.flight=(async()=>{
+    try{
+      const data=await vsavFetchBadgeYear_(session,email);
+      if(!current())return;
+      st.referent=vsavCanCheckYears_(data);
+      if(!st.referent){paintVsavBadge_(0);return;}
+      let total=vsavPendingCount_(data);
+      const first=Number(data.first),last=Number(data.max),loaded=Number(data.year);
+      // Toutes les années ouvertes, jamais les années d'historique.
+      const years=[];
+      if(Number.isInteger(first)&&Number.isInteger(last)&&first>=2026&&last<=2100&&last>=first){
+        for(let y=first;y<=last;y++)if(y!==loaded)years.push(y);
+      }
+      // Deux lectures simultanées maximum pour ne pas saturer Apps Script.
+      for(let i=0;i<years.length;i+=2){
+        if(!current())return;
+        const batch=await Promise.all(years.slice(i,i+2).map(y=>vsavFetchBadgeYear_(session,email,y)));
+        total+=batch.reduce((sum,list)=>sum+vsavPendingCount_(list),0);
+      }
+      if(current())paintVsavBadge_(total);
+    }catch(_){if(current())paintVsavBadge_(0);}
+    finally{if(vsavBadgeState===st)st.flight=null;}
+  })();
+  return st.flight;
+}
+function warmVsavBadge_(promise){
+  Promise.resolve(promise).then(()=>refreshVsavBadge_(true)).catch(()=>{});
+}
+window.addEventListener("pagehide",()=>resetVsavBadge_());
+window.addEventListener("pageshow",e=>{if(e.persisted)refreshVsavBadge_(true);});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshVsavBadge_(true);});
+window.addEventListener("focus",()=>refreshVsavBadge_());
+window.addEventListener("storage",e=>{if(e.key===LS_KEY&&e.newValue!==portalValidatedEmail)resetVsavBadge_();});
+setInterval(()=>refreshVsavBadge_(),60000);
+
 /* UI */
 function showMsg(t){
   $msg.textContent = t || "";
@@ -875,6 +982,7 @@ function setFormationAccess_(allowed){
 
 function showLogin(){
   portalValidatedEmail = '';
+  resetVsavBadge_();
   portalGreetingAuthName = '';
   updatePortalGreeting_();
   revisionAccessMemo = null; revisionAccessFlight = null;
@@ -1078,7 +1186,7 @@ async function handleCredentialResponse(response){
   if (portalAllowed) {
     updatePortalGreeting_();
     window.CSAmicaleSession?.warm(API,response.credential,email);
-    window.CSEntretienSession?.warm(API,response.credential,email);
+    warmVsavBadge_(window.CSEntretienSession?.warm(API,response.credential,email));
     window.__warmFormateur?.(true);
   }
   if (portalAllowed && typeof window.__rtnResumeAfterGoogle === 'function') {
@@ -1105,7 +1213,7 @@ async function handleCredentialResponse(response){
         rememberRevisionAccess(portalValidatedEmail,res);
         const amicaleCredential=sessionStorage.getItem(RTN_TOKEN_KEY);
         if(amicaleCredential)window.CSAmicaleSession?.warm(API,amicaleCredential,saved);
-        window.CSEntretienSession?.warm(API,amicaleCredential||"",saved);
+        warmVsavBadge_(window.CSEntretienSession?.warm(API,amicaleCredential||"",saved));
         window.__warmFormateur?.();
         hideSync();
         window.__resumeAnatomieRequest?.();
