@@ -817,34 +817,79 @@ const $logoutPortal = document.getElementById("logoutBtnPortal");
 const $refreshBtn = document.getElementById("refreshBtn");
 const $portalGreeting = document.getElementById("portalGreeting");
 let portalGreetingAgents = [], portalGreetingAuthName = "";
+const PORTAL_GREETING_CACHE_KEY="cs_portal_greeting_v1";
 function greetingName_(value){
   const name=String(value || "").trim().replace(/\s+/g," ");
   return name && !name.includes("@") && /\p{L}/u.test(name) ? name : "";
 }
+function greetingSavedEmail_(){
+  try{return String(localStorage.getItem(LS_KEY)||"").trim().toLowerCase();}catch(_){return "";}
+}
+function greetingFromAgents_(email,items){
+  if(!email||!Array.isArray(items))return "";
+  const agent=items.find(a=>String(a?.email||"").trim().toLowerCase()===email);
+  // Acces : le champ nom de la liste de présence correspond au prénom de la colonne C.
+  return greetingName_(agent?.prenom || agent?.firstName || agent?.nom);
+}
+function greetingCache_(email){
+  try{
+    const c=JSON.parse(localStorage.getItem(PORTAL_GREETING_CACHE_KEY)||"null");
+    return email&&c?.email===email?greetingName_(c.name):"";
+  }catch(_){return "";}
+}
+function greetingFromPresenceCache_(email){
+  try{
+    const c=JSON.parse(localStorage.getItem("cs_online_badge_cache_v1")||"null");
+    return c?.data?.ok===true?greetingFromAgents_(email,c.data.items):"";
+  }catch(_){return "";}
+}
+function greetingFromGoogle_(email){
+  try{
+    const credential=sessionStorage.getItem(RTN_TOKEN_KEY);
+    const identity=JSON.parse(b64urlToUtf8(String(credential||"").split(".")[1]));
+    if(email&&String(identity.email||"").trim().toLowerCase()===email)return greetingName_(identity.given_name);
+  }catch(_){}
+  return "";
+}
+function paintPortalGreeting_(name,allowGeneric=false){
+  const text=name?"Bonjour "+name:allowGeneric?"Bonjour":"";
+  if($portalGreeting.textContent!==text)$portalGreeting.textContent=text;
+  $portalGreeting.hidden=!text;
+}
+function clearPortalGreeting_(){
+  try{localStorage.removeItem(PORTAL_GREETING_CACHE_KEY);}catch(_){}
+  paintPortalGreeting_("");
+}
 function updatePortalGreeting_(){
   const email=portalValidatedEmail;
+  const saved=greetingSavedEmail_();
   if(!email){
-    $portalGreeting.hidden=true;
-    $portalGreeting.textContent="";
+    // L'accueil s'affiche déjà avec le compte mémorisé avant la vérification.
+    // Le prénom local ne donne aucun droit et n'est jamais utilisé pour l'authentification.
+    if(!saved||!document.body.classList.contains("mode-portal")||$portal.style.display==="none"){
+      paintPortalGreeting_("");
+      return;
+    }
+    const preview=greetingFromAgents_(saved,portalGreetingAgents)||greetingCache_(saved)
+      ||greetingFromPresenceCache_(saved)||greetingFromGoogle_(saved);
+    paintPortalGreeting_(preview);
     return;
   }
-  const agent=portalGreetingAgents.find(a=>String(a?.email||"").trim().toLowerCase()===email);
-  // Acces : le champ nom de la liste de présence correspond au prénom de la colonne C.
-  let name=portalGreetingAuthName || greetingName_(agent?.prenom || agent?.firstName || agent?.nom);
-  if(!name){
-    try{
-      const credential=sessionStorage.getItem(RTN_TOKEN_KEY);
-      const identity=JSON.parse(b64urlToUtf8(String(credential||"").split(".")[1]));
-      if(String(identity.email||"").trim().toLowerCase()===email)name=greetingName_(identity.given_name);
-    }catch(_){}
+  if(email!==saved){paintPortalGreeting_("");return;}
+  const name=portalGreetingAuthName||greetingFromAgents_(email,portalGreetingAgents)
+    ||greetingCache_(email)||greetingFromPresenceCache_(email)||greetingFromGoogle_(email);
+  if(name&&name!==greetingCache_(email)){
+    try{localStorage.setItem(PORTAL_GREETING_CACHE_KEY,JSON.stringify({email,name}));}catch(_){}
   }
-  $portalGreeting.textContent=name ? "Bonjour "+name : "Bonjour";
-  $portalGreeting.hidden=false;
+  paintPortalGreeting_(name,true);
 }
 function acceptPortalGreeting_(response){
   portalGreetingAuthName=greetingName_(response?.prenom || response?.firstName || response?.nom);
   updatePortalGreeting_();
 }
+window.addEventListener("storage",e=>{
+  if(e.key===LS_KEY&&greetingSavedEmail_()!==portalValidatedEmail)paintPortalGreeting_("");
+});
 
 /* Compteur discret : lu en arrière-plan avec la session sécurisée déjà utilisée
    par la Désinfection VSAV. Aucune nouvelle fenêtre de connexion ni donnée stockée. */
@@ -972,6 +1017,7 @@ function showPortal(){
   document.body.classList.add("mode-portal");
   $loginBox.style.display = "none";
   $portal.style.display = "flex";
+  updatePortalGreeting_();
   window.__refitPortal?.();
   showRefreshBtn();
   markPortalUrl_();
@@ -984,7 +1030,7 @@ function showLogin(){
   portalValidatedEmail = '';
   resetVsavBadge_();
   portalGreetingAuthName = '';
-  updatePortalGreeting_();
+  clearPortalGreeting_();
   revisionAccessMemo = null; revisionAccessFlight = null;
   window.__resetWarmFormateur?.();
   document.body.classList.remove("mode-portal");
