@@ -579,6 +579,38 @@ body.mode-portal #portal .vsav-menu-dots {
   body.mode-portal #portal > .grid { overflow-y: auto; grid-template-rows:repeat(4,minmax(44px,1fr)); }
 }
 
+/* Salutation personnalisée : hors du flux de la grille, sans nouveau bouton. */
+#portalGreeting{
+  position:absolute;
+  top:calc(env(safe-area-inset-top,0px) + 10px);
+  left:50%;
+  transform:translateX(-50%);
+  z-index:2;
+  max-width:min(360px,calc(100vw - 500px));
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  text-align:center;
+  color:#ffe4b9;
+  font-size:clamp(15px,2.1vw,18px);
+  line-height:1.25;
+  font-weight:650;
+  text-shadow:0 1px 2px #000,0 0 5px #000,0 0 8px #000;
+  pointer-events:none;
+}
+#portalGreeting[hidden]{display:none}
+@media (max-width:680px){
+  #portalGreeting{
+    top:calc(env(safe-area-inset-top,0px) + 66px);
+    max-width:90vw;
+    font-size:15px;
+  }
+  /* Sous les commandes sur téléphone étroit : préserver la hauteur de la grille. */
+  body.mode-portal #portal:has(#portalGreeting:not([hidden])) .title{
+    margin-top:calc(env(safe-area-inset-top,0px) + 88px);
+    height:max(0px,calc(min(23svh, var(--portal-visible-height,100dvh) * .23) - (88px - clamp(38px, 5.2dvh, 58px))));
+  }
+}
 /* En attendant la création des pages, conserver le même espace inférieur. */
 body.mode-portal #portal > .grid { margin-bottom: 29px; }
 </style>
@@ -665,6 +697,7 @@ body.mode-portal #portal > .grid { margin-bottom: 29px; }
     <img src="portal-header-v2/sortir.webp" alt="Déconnexion">
   </button>
 
+  <p id="portalGreeting" style="margin:0" hidden></p>
   <img class="title" src="portal-header-v2/logo.webp" alt="Bienvenue sur CS Consenvoye">
 
   <div id="onlineBadge" class="onlineBadge" hidden>
@@ -755,6 +788,36 @@ const $portal = document.getElementById("portal");
 const $msg = document.getElementById("loginMsg");
 const $logoutPortal = document.getElementById("logoutBtnPortal");
 const $refreshBtn = document.getElementById("refreshBtn");
+const $portalGreeting = document.getElementById("portalGreeting");
+let portalGreetingAgents = [], portalGreetingAuthName = "";
+function greetingName_(value){
+  const name=String(value || "").trim().replace(/\s+/g," ");
+  return name && !name.includes("@") && /\p{L}/u.test(name) ? name : "";
+}
+function updatePortalGreeting_(){
+  const email=portalValidatedEmail;
+  if(!email){
+    $portalGreeting.hidden=true;
+    $portalGreeting.textContent="";
+    return;
+  }
+  const agent=portalGreetingAgents.find(a=>String(a?.email||"").trim().toLowerCase()===email);
+  // Acces : le champ nom de la liste de présence correspond au prénom de la colonne C.
+  let name=portalGreetingAuthName || greetingName_(agent?.prenom || agent?.firstName || agent?.nom);
+  if(!name){
+    try{
+      const credential=sessionStorage.getItem(RTN_TOKEN_KEY);
+      const identity=JSON.parse(b64urlToUtf8(String(credential||"").split(".")[1]));
+      if(String(identity.email||"").trim().toLowerCase()===email)name=greetingName_(identity.given_name);
+    }catch(_){}
+  }
+  $portalGreeting.textContent=name ? "Bonjour "+name : "Bonjour";
+  $portalGreeting.hidden=false;
+}
+function acceptPortalGreeting_(response){
+  portalGreetingAuthName=greetingName_(response?.prenom || response?.firstName || response?.nom);
+  updatePortalGreeting_();
+}
 
 /* UI */
 function showMsg(t){
@@ -805,6 +868,8 @@ function setFormationAccess_(allowed){
 
 function showLogin(){
   portalValidatedEmail = '';
+  portalGreetingAuthName = '';
+  updatePortalGreeting_();
   revisionAccessMemo = null; revisionAccessFlight = null;
   window.__resetWarmFormateur?.();
   document.body.classList.remove("mode-portal");
@@ -951,6 +1016,7 @@ async function checkAndShow_(email){
       localStorage.setItem("cs_role_v1", String(res.role || "").trim().toLowerCase());
       setFormationAccess_(res.formation);
       portalValidatedEmail = email.trim().toLowerCase();
+      acceptPortalGreeting_(res);
       rememberRevisionAccess(portalValidatedEmail,res);
       window.__warmFormateur?.();
 
@@ -1003,6 +1069,7 @@ async function handleCredentialResponse(response){
     && sessionStorage.getItem('cs_formation_v1') === '1';
   const portalAllowed = previouslyAuthorized ? true : await checkAndShow_(email);
   if (portalAllowed) {
+    updatePortalGreeting_();
     window.CSAmicaleSession?.warm(API,response.credential,email);
     window.CSEntretienSession?.warm(API,response.credential,email);
     window.__warmFormateur?.(true);
@@ -1027,6 +1094,7 @@ async function handleCredentialResponse(response){
         localStorage.setItem("cs_role_v1", String(res.role || "").trim().toLowerCase());
         setFormationAccess_(res.formation);
         portalValidatedEmail = saved;
+        acceptPortalGreeting_(res);
         rememberRevisionAccess(portalValidatedEmail,res);
         const amicaleCredential=sessionStorage.getItem(RTN_TOKEN_KEY);
         if(amicaleCredential)window.CSAmicaleSession?.warm(API,amicaleCredential,saved);
@@ -1280,6 +1348,9 @@ document.addEventListener("click", (e) => {
       renderPanel([]);
       return;
     }
+
+    portalGreetingAgents = res.items;
+    updatePortalGreeting_();
 
     const allWithHistory = res.items
       .filter(x => String(x.derniere_connexion || x.maj_session || "").trim() !== "")
