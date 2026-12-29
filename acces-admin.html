@@ -394,7 +394,7 @@
   
     .wrap,.adminWrap{max-width:1450px}
     .matrixScroll{max-width:100%;overflow:auto;overscroll-behavior-x:contain;border:1px solid rgba(255,255,255,.15);border-radius:16px;max-height:70vh}
-    .matrix{border-collapse:separate;border-spacing:0;width:100%;min-width:980px;color:#fff;font-size:14px}
+    .matrix{border-collapse:separate;border-spacing:0;width:100%;min-width:1100px;color:#fff;font-size:14px}
     .matrix th,.matrix td{text-align:center;padding:10px 7px;border-bottom:1px solid rgba(255,255,255,.11);vertical-align:middle}
     .matrix th{position:sticky;top:0;z-index:2;background:#44301d;color:white;font-size:13px;font-weight:900}
     .matrix th:first-child,.matrix td:first-child{position:sticky;left:0;text-align:left;width:150px;min-width:132px}
@@ -466,7 +466,7 @@
 const API="https://script.google.com/macros/s/AKfycbzPHCDdW7wkFCVkMOL_2srZmdnjZ1QKmToUFtqIZBPjSUNtOwM-Ac7ua0w9dhCv3oI/exec";
 const GOOGLE_CLIENT_ID="690765229829-6m73boc7cn4lhkvjel8aa2vo96e83f0t.apps.googleusercontent.com";
 const KEY="cs_rtn_google_credential_v1", EMAIL="cs_portail_email_v1";
-const RIGHTS=[["portail","Portail"],["amical","Amicale"],["gardes_postees","Gardes postées"],["adminAmical","Admin Amicale"],["formation","Formation"],["formateur","Formateur"],["entretien_cs","Entretien CS"]];
+const RIGHTS=[["portail","Portail"],["amical","Amicale"],["gardes_postees","Gardes postées"],["adminAmical","Admin Amicale"],["formation","Formation"],["formateur","Formateur"],["entretien_cs","Entretien CS"],["referent_vsav","Référent VSAV"]];
 const $=id=>document.getElementById(id);
 let rows=[],busy=false,editing=null,credential="",googleReady=false,canManageEntretien=false;
 const currentEmail=()=>String(localStorage.getItem(EMAIL)||"").trim().toLowerCase();
@@ -484,7 +484,7 @@ async function request(view,extra={}){
     const r=await response.json();if(r.reauth){authRequired();throw Error("Confirmation Google nécessaire.");}if(!r.ok)throw Error(r.error||"Opération impossible.");return r;
   }finally{clearTimeout(timer);}
 }
-function lockRight(k,own){return (own&&k==="portail")||(k==="entretien_cs"&&(!canManageEntretien||own));}
+function lockRight(k,own){return (own&&k==="portail")||(k==="entretien_cs"&&(!canManageEntretien||own))||(k==="referent_vsav"&&rows.some(r=>r.item.referent_vsav!==0&&r.item.referent_vsav!==1));}
 function rank(o){return o.role==="admin"?4:o.adminAmical?3:o.amical?2:o.portail?1:0;}
 function dirty(r){return JSON.stringify(r.before)!==JSON.stringify(r.item);}
 function render(){
@@ -501,7 +501,7 @@ function toggle(i,k){if(busy||lockRight(k,rows[i].before.email===currentEmail())
 function roleChange(i,v){rows[i].item.role=v;render();}
 async function load(force=false){if(busy)return;if(!force&&rows.some(dirty)&&!confirm("Abandonner les modifications non enregistrées ?"))return;setBusy(true);try{const r=await request("access_matrix_list");canManageEntretien=r.canManageEntretien===true;rows=r.items.map(a=>({item:{...a},before:{...a}})).sort((a,b)=>rank(b.item)-rank(a.item)||a.item.nom.localeCompare(b.item.nom,"fr"));$("matrixCard").hidden=false;$("loginCard").hidden=true;render();status("ok",rows.length+" agents chargés.");}catch(e){status("err",e.message);}finally{setBusy(false);}}
 async function save(i){if(busy)return;const r=rows[i];setBusy(true);try{const res=await request("access_matrix_save",{originalEmail:r.before.email,before:r.before,item:r.item});r.before={...res.item};r.item={...res.item};render();status("ok","Accès enregistré dans Sheets : "+r.item.nom);}catch(e){status("err",e.message);}finally{setBusy(false);}}
-function edit(i){editing=i;const r=i===null?{email:"",nom:"",role:"agent",portail:1,amical:0,gardes_postees:0,adminAmical:0,formation:0,formateur:0,entretien_cs:0}:rows[i].item;const own=i!==null&&rows[i].before.email===currentEmail();$("editTitle").textContent=i===null?"Ajouter un agent":"Modifier l’agent";$("editNom").value=r.nom;$("editEmail").value=r.email;$("editEmail").disabled=own;$("editRole").value=r.role;$("editRole").disabled=own;$("editRights").innerHTML=RIGHTS.map(([k,l])=>'<div class="switchBox"><label class="switchLabel">'+esc(l)+'<input type="checkbox" id="edit_'+k+'" '+(r[k]===1?"checked":"")+' '+(lockRight(k,own)?"disabled":"")+'></label></div>').join("");$("delete").hidden=i===null||own;$("editor").showModal();}
+function edit(i){editing=i;const r=i===null?{email:"",nom:"",role:"agent",portail:1,amical:0,gardes_postees:0,adminAmical:0,formation:0,formateur:0,entretien_cs:0,referent_vsav:0}:rows[i].item;const own=i!==null&&rows[i].before.email===currentEmail();$("editTitle").textContent=i===null?"Ajouter un agent":"Modifier l’agent";$("editNom").value=r.nom;$("editEmail").value=r.email;$("editEmail").disabled=own;$("editRole").value=r.role;$("editRole").disabled=own;$("editRights").innerHTML=RIGHTS.map(([k,l])=>'<div class="switchBox"><label class="switchLabel">'+esc(l)+'<input type="checkbox" id="edit_'+k+'" '+(r[k]===1?"checked":"")+' '+(lockRight(k,own)?"disabled":"")+'></label></div>').join("");$("delete").hidden=i===null||own;$("editor").showModal();}
 async function saveEdit(event){event.preventDefault();if(busy)return;const item={nom:$("editNom").value.trim(),email:$("editEmail").value.trim().toLowerCase(),role:$("editRole").value};RIGHTS.forEach(([k])=>item[k]=$("edit_"+k).checked?1:0);let r=editing===null?null:rows[editing];setBusy(true);$("editSave").disabled=true;try{const res=await request("access_matrix_save",{originalEmail:r?.before.email||"",before:r?.before,item});if(r){r.before={...res.item};r.item={...res.item};}else rows.push({before:{...res.item},item:{...res.item}});$("editor").close();render();status("ok","Accès enregistré dans Sheets.");}catch(e){$("editError").textContent=e.message;}finally{$("editSave").disabled=false;setBusy(false);}}
 async function del(){const r=rows[editing];if(!r||!confirm("Supprimer définitivement l’accès de "+r.item.nom+" ?"))return;setBusy(true);try{await request("access_matrix_delete",{originalEmail:r.before.email,before:r.before});rows.splice(editing,1);$("editor").close();render();status("ok","Agent supprimé.");}catch(e){$("editError").textContent=e.message;}finally{setBusy(false);}}
 $("search").addEventListener("input",render);$("editForm").addEventListener("submit",saveEdit);$("editor").addEventListener("close",()=>{$("editError").textContent="";});window.addEventListener("beforeunload",e=>{if(rows.some(dirty)){e.preventDefault();e.returnValue="";}});
