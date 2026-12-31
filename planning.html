@@ -158,10 +158,11 @@
   <div class="imageViewerBody"><img id="imageViewerImg" class="imageViewerImg" alt="Pièce jointe"></div>
 </div>
 
+<script src="amicale-session.js?v=2"></script>
 <script>
 const API="https://script.google.com/macros/s/AKfycbzPHCDdW7wkFCVkMOL_2srZmdnjZ1QKmToUFtqIZBPjSUNtOwM-Ac7ua0w9dhCv3oI/exec";
 const BACK_URL="index.html",LS_EMAIL="cs_portail_email_v1",LS_ROLE="cs_role_v1",CACHE_MAX_AGE_MS=604800000;
-let ACTIVE_YEAR=planningDate_().year,planningLoadId=0,IS_ADMIN=false,EDIT_MODE=false,events=[],categoriesRaw=[],eventsByDate=new Map(),catColor=new Map(),catLabel=new Map(),catOrder=new Map(),firstCatByDate=new Map(),hasNoteByDate=new Map(),currentMonth=0,_editDate="";
+let ACTIVE_YEAR=planningDate_().year,planningLoadId=0,IS_ADMIN=false,CAN_EDIT=false,SECURE_PLANNING=false,NEEDS_PLAN_AUTH=false,EDIT_MODE=false,events=[],categoriesRaw=[],eventsByDate=new Map(),catColor=new Map(),catLabel=new Map(),catOrder=new Map(),firstCatByDate=new Map(),hasNoteByDate=new Map(),currentMonth=0,_editDate="";
 const DEFAULT_CATEGORIES=[{category:"FMA centre",color:"#ff2d2d",order:1},{category:"FMA équipe 1",color:"#24d36a",order:2},{category:"FMA équipe 2",color:"#f6a000",order:3},{category:"JSP",color:"#4aa8ff",order:4},{category:"Navette",color:"#2f79ff",order:5},{category:"RECSEC",color:"#a081ff",order:6},{category:"Sainte Barbe",color:"#ff5a5a",order:7}],OVERRIDE_COLORS={"fma centre":"#ff2d2d"};
 const $=id=>document.getElementById(id),monthsFR=["Janvier","Février","Mars","Avril","Mai","Juin","Juillet","Août","Septembre","Octobre","Novembre","Décembre"],dowsFR=["Dim","Lun","Mar","Mer","Jeu","Ven","Sam"];
 const HOURS=Array.from({length:24},(_,i)=>String(i).padStart(2,"0")),MINUTES=["00","15","30","45"];
@@ -210,7 +211,7 @@ function jsonp(url,cb,timeout=15000){
   });
 }
 
-async function loadMyRole_(){
+async function legacyPlanningRole_(){
   const savedRole=String(localStorage.getItem(LS_ROLE)||"").trim().toLowerCase();
 
   IS_ADMIN=
@@ -256,6 +257,30 @@ async function loadMyRole_(){
   }catch(e){}
 }
 
+async function planningSecureRequest_(view,extra={}){
+  const session=window.CSAmicaleSession?.get(getEmailLocal()),credential=sessionStorage.getItem("cs_rtn_google_credential_v1")||"";
+  const auth=session?{portalSession:session.token}:{credential};
+  const r=await window.CSAmicaleSession.post(API,{view,...auth,...extra});
+  if(!r?.ok&&view!=="planning_secure_auth")throw Error(r?.error||"Opération impossible");
+  return r;
+}
+async function loadMyRole_(){
+  IS_ADMIN=false;CAN_EDIT=false;SECURE_PLANNING=false;NEEDS_PLAN_AUTH=false;
+  const savedRole=String(localStorage.getItem(LS_ROLE)||"").trim().toLowerCase();
+  try{
+    const r=await planningSecureRequest_("planning_secure_auth");
+    if(r?.securePlanning===true){
+      SECURE_PLANNING=true;IS_ADMIN=r.admin===true;CAN_EDIT=r.canEdit===true;return;
+    }
+    if(r?.reauth===true||r?.error==="Accès refusé"||r?.error==="Configuration Acces indisponible"){
+      SECURE_PLANNING=true;NEEDS_PLAN_AUTH=r?.reauth===true&&["admin","administrateur","modo"].includes(savedRole);return;
+    }
+    // Pendant le déploiement seulement : compatibilité avec l'ancien serveur, jamais pour un Modo.
+    if(["admin","administrateur"].includes(savedRole)){
+      await legacyPlanningRole_();CAN_EDIT=IS_ADMIN;
+    }
+  }catch(e){NEEDS_PLAN_AUTH=["admin","administrateur","modo"].includes(savedRole);}
+}
 // La publication de la prochaine année s'ouvre automatiquement en décembre.
 function planningDate_(date=new Date()){
   const parts=new Intl.DateTimeFormat("fr-FR",{
@@ -268,7 +293,7 @@ function planningDate_(date=new Date()){
 }
 
 function availablePlanningYears_(now=planningDate_()){
-  return IS_ADMIN||now.month===11
+  return CAN_EDIT||now.month===11
     ?[now.year,now.year+1]
     :[now.year];
 }
@@ -703,6 +728,12 @@ async function apiAddEvent_(dateStr,p){
 }
 
 async function apiDeleteEvent_(dateStr,ev){
+  if(SECURE_PLANNING){
+    if(!CAN_EDIT)throw Error("Modification du planning non autorisée");
+    const r=await planningSecureRequest_("planning_secure_delete",{original:{...ev,date:dateStr}});
+    if(Number(r.deleted||0)<1)throw Error("Événement introuvable");
+    return r;
+  }
   const email=getEmailLocal();
 
   if(!email){
@@ -1035,6 +1066,10 @@ function renderAttachmentPreview_(){
 }
 
 function resetAttachmentForm_(ev){
+  $("btnAttachmentUpload").style.display=IS_ADMIN?"":"none";
+  $("btnAttachmentRemove").style.display=IS_ADMIN?"":"none";
+  const hint=$("btnAttachmentUpload").closest(".formBlock").querySelector(".attachmentHint");
+  if(hint)hint.style.display=IS_ADMIN?"":"none";
   FORM_ORIGINAL_ATTACHMENT_URL=
     getAttachmentUrl_(ev);
 
@@ -1047,6 +1082,7 @@ function resetAttachmentForm_(ev){
 }
 
 function openAttachmentUpload_(){
+  if(!IS_ADMIN)return;
   const email=
     getEmailLocal();
 
@@ -1079,6 +1115,7 @@ function closeAttachmentUpload_(){
 }
 
 async function apiDeleteAttachment_(url){
+  if(!IS_ADMIN)return;
   const email=
     getEmailLocal();
 
@@ -1171,6 +1208,7 @@ async function closeEventForm(){
 }
 
 async function saveEventForm(){
+  if(!CAN_EDIT)return;
   const title=
     $("fTitle").value.trim();
 
@@ -1228,30 +1266,14 @@ async function saveEventForm(){
     const old=
       FORM_STATE.originalEvent;
 
-    if(
-      FORM_STATE.mode==="edit"
-      &&
-      old
-    ){
-      await apiDeleteEvent_(
-        FORM_STATE.dateStr,
-        old
-      );
+    const item={date:FORM_STATE.dateStr,title,start,end,category,location,details,attachment_url};
+    let res;
+    if(SECURE_PLANNING){
+      res=await planningSecureRequest_("planning_secure_save",{original:old?{...old,date:FORM_STATE.dateStr}:null,item});
+    }else{
+      if(FORM_STATE.mode==="edit"&&old)await apiDeleteEvent_(FORM_STATE.dateStr,old);
+      res=await apiAddEvent_(FORM_STATE.dateStr,item);
     }
-
-    const res=
-      await apiAddEvent_(
-        FORM_STATE.dateStr,
-        {
-          title,
-          start,
-          end,
-          category,
-          location,
-          details,
-          attachment_url
-        }
-      );
 
     if(old){
       events=
@@ -1270,7 +1292,7 @@ async function saveEventForm(){
       category,
       location,
       details,
-      attachment_url
+      attachment_url:SECURE_PLANNING?String(res.attachment_url||""):attachment_url
     };
 
     events.push(ev);
@@ -1572,7 +1594,7 @@ $("btnNext").onclick=
   };
 
 $("btnLock").onclick=
-  ()=>IS_ADMIN&&setEditMode(!EDIT_MODE);
+  ()=>{if(CAN_EDIT)setEditMode(!EDIT_MODE);else if(NEEDS_PLAN_AUTH)alert("Reconnecte-toi au portail pour confirmer ton droit de modification.");};
 
 $("noteClose").onclick=
   closeNote;
@@ -1600,6 +1622,7 @@ $("btnAttachmentUploadClose").onclick=
 
 $("btnAttachmentRemove").onclick=
   ()=>{
+    if(!IS_ADMIN)return;
     const u=
       String(
         FORM_ATTACHMENT_URL||""
@@ -1642,7 +1665,7 @@ $("grid").onclick=
     if(
       EDIT_MODE
       &&
-      IS_ADMIN
+      CAN_EDIT
     ){
       openEdit(d.dataset.date);
     }else if(
@@ -1782,7 +1805,7 @@ document.addEventListener(
     await loadMyRole_();
   }catch(e){}
 
-  if(IS_ADMIN){
+  if(CAN_EDIT||NEEDS_PLAN_AUTH){
     $("btnLock").style.display=
       "inline-block";
 
