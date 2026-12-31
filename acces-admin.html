@@ -460,6 +460,16 @@
   .matrix tr.level-amical{background:#1a3534}
   .matrix tr.level-portail{background:#1a304a}
   .matrix tr.level-neutre{background:#192b3e}
+  .matrix tr.level-modo td:first-child{background:#553c22}
+  .matrix tr.level-modo{background:#342c24}
+  .matrix tr.level-vsav td:first-child{background:#244661}
+  .matrix tr.level-vsav{background:#1a304a}
+  .matrixBadges{display:flex;flex-wrap:wrap;gap:3px;margin-top:4px}
+  .roleBadge{display:inline-block;font-size:9px;font-weight:800;line-height:1.35;white-space:nowrap;padding:2px 5px;border-radius:4px;letter-spacing:.02em}
+  .badgeAdmin{color:#fff;background:#a52f40}
+  .badgeModo{color:#fff;background:#9c4a0e}
+  .badgeAmicale{color:#d9ffea;background:#206a45}
+  .badgeVsav{color:#e0f2ff;background:#235e97}
   .editDialog{background:#102239;border-color:#35536e;color:#f5f8ff}
 
 </style><script src="portal-navigation.js?v=1"></script></head><body><div class="bg"></div><div id="loader" class="loaderOverlay"><div class="loaderBox"><div class="loaderSpinner"></div></div></div><div class="wrap"><div class="topbar"><div class="title">🔑 Gestion des accès</div><button class="btn" onclick="PortalNav.back('admin.html')">Retour</button></div><div class="adminWrap"><div class="dashboard"><div class="dashboardTitle">Accès global</div><div class="dashboardSmall">Autorisations synchronisées avec l’onglet Acces de Google Sheets.</div></div><div id="statusBox" class="status info" role="status"></div><div id="loginCard" class="card" hidden><div id="googleButton"></div></div><div id="matrixCard" class="card" hidden><div class="toolbar"><input id="search" class="input" type="search" placeholder="Rechercher un agent" aria-label="Rechercher un agent"><button id="refresh" class="btn2 btnSecondary" onclick="load()">Actualiser</button><button id="add" class="btn2 btnPrimary" onclick="edit(null)">+ Ajouter un agent</button></div><div class="matrixLegend"><span class="flag yes">1 · Autorisé</span><span class="flag no">0 · Refusé</span><span>Fais défiler le tableau pour voir tous les droits.</span></div><div id="accessList"></div></div></div></div><dialog class="editDialog" id="editor"><h2 id="editTitle"></h2><form id="editForm"><label class="field"><span class="label">Nom</span><input id="editNom" class="input" required maxlength="200"></label><label class="field"><span class="label">Adresse mail</span><input id="editEmail" class="input" required type="email"></label><label class="field"><span class="label">Rôle</span><select id="editRole" class="select"><option value="agent">Agent</option><option value="admin">Admin</option></select></label><div id="editRights" class="switchGrid"></div><div id="editError" role="alert"></div><div class="agentActions"><button id="editSave" class="btn2 btnPrimary" type="submit">Enregistrer</button><button class="btn2 btnSecondary" type="button" onclick="document.getElementById('editor').close()">Annuler</button><button id="delete" class="btn2 btnDanger" type="button" onclick="del()">Supprimer</button></div></form></dialog><script>
@@ -485,15 +495,23 @@ async function request(view,extra={}){
   }finally{clearTimeout(timer);}
 }
 function lockRight(k,own){return (own&&k==="portail")||(k==="entretien_cs"&&(!canManageEntretien||own))||(k==="referent_vsav"&&rows.some(r=>r.item.referent_vsav!==0&&r.item.referent_vsav!==1));}
-function rank(o){return o.role==="admin"?4:o.adminAmical?3:o.amical?2:o.portail?1:0;}
+function rank(o){return o.role==="admin"?4:o.role==="modo"?3:(o.amical===1||o.adminAmical===1)?2:o.referent_vsav===1?1:0;}
+function badges(a){
+  const b=[];
+  if(a.role==="admin")b.push(["badgeAdmin","ADMIN"]);
+  if(a.role==="modo")b.push(["badgeModo","MODO"]);
+  if(a.amical===1||a.adminAmical===1)b.push(["badgeAmicale","AMICALE"]);
+  if(a.referent_vsav===1)b.push(["badgeVsav","RÉF. VSAV"]);
+  return b.length?'<span class="matrixBadges">'+b.map(([c,t])=>'<span class="roleBadge '+c+'">'+t+'</span>').join("")+'</span>':"";
+}
 function dirty(r){return JSON.stringify(r.before)!==JSON.stringify(r.item);}
 function render(){
   const prev=$("accessList").querySelector(".matrixScroll");const scrollLeft=prev?.scrollLeft||0,scrollTop=prev?.scrollTop||0;
   const q=$("search").value.trim().toLowerCase();
-  const shown=rows.map((r,i)=>({r,i})).filter(({r})=>(r.item.nom+" "+r.item.email).toLowerCase().includes(q));
+  const shown=rows.map((r,i)=>({r,i})).filter(({r})=>(r.item.nom+" "+r.item.email).toLowerCase().includes(q)).sort((a,b)=>rank(b.r.item)-rank(a.r.item)||String(a.r.item.nom||a.r.item.email).localeCompare(String(b.r.item.nom||b.r.item.email),"fr"));
   $("accessList").innerHTML=shown.length?'<div class="matrixScroll"><table class="matrix"><thead><tr><th>Agent</th><th>Rôle</th>'+RIGHTS.map(([k,l])=>'<th>'+esc(l)+'</th>').join("")+'<th>Actions</th></tr></thead><tbody>'+shown.map(({r,i})=>{
-    const a=r.item, own=r.before.email===currentEmail(),level=["neutre","portail","amical","admin-amical","admin"][rank(a)];
-    return '<tr class="level-'+level+(dirty(r)?" dirty":"")+'"><td><span class="matrixName">'+esc(a.nom||a.email)+'</span><span class="matrixEmail">'+esc(a.email)+'</span></td><td><select class="select" aria-label="Rôle de '+esc(a.nom)+'" onchange="roleChange('+i+',this.value)" '+(own?'disabled data-lock="1"':'')+'><option value="agent" '+(a.role==="agent"?"selected":"")+'>Agent</option><option value="admin" '+(a.role==="admin"?"selected":"")+'>Admin</option></select></td>'+RIGHTS.map(([k,l])=>'<td><button class="rightToggle" aria-label="'+esc(a.nom+" : "+l)+'" aria-pressed="'+(a[k]===1)+'" onclick="toggle('+i+',\''+k+'\')" '+(lockRight(k,own)?'disabled data-lock="1"':'')+'>'+a[k]+'</button></td>').join("")+'<td><div class="matrixActions"><button class="btn2 btnPrimary" onclick="save('+i+')" '+(dirty(r)?"":"disabled data-lock=\"1\"")+'>Enregistrer</button><button class="btn2 btnSecondary" onclick="edit('+i+')">Modifier</button></div></td></tr>';
+    const a=r.item, own=r.before.email===currentEmail(),level=["neutre","vsav","amical","modo","admin"][rank(a)];
+    return '<tr class="level-'+level+(dirty(r)?" dirty":"")+'"><td><span class="matrixName">'+esc(a.nom||a.email)+'</span>'+badges(a)+'<span class="matrixEmail">'+esc(a.email)+'</span></td><td><select class="select" aria-label="Rôle de '+esc(a.nom)+'" onchange="roleChange('+i+',this.value)" '+(own?'disabled data-lock="1"':'')+'><option value="agent" '+(a.role==="agent"?"selected":"")+'>Agent</option><option value="admin" '+(a.role==="admin"?"selected":"")+'>Admin</option></select></td>'+RIGHTS.map(([k,l])=>'<td><button class="rightToggle" aria-label="'+esc(a.nom+" : "+l)+'" aria-pressed="'+(a[k]===1)+'" onclick="toggle('+i+',\''+k+'\')" '+(lockRight(k,own)?'disabled data-lock="1"':'')+'>'+a[k]+'</button></td>').join("")+'<td><div class="matrixActions"><button class="btn2 btnPrimary" onclick="save('+i+')" '+(dirty(r)?"":"disabled data-lock=\"1\"")+'>Enregistrer</button><button class="btn2 btnSecondary" onclick="edit('+i+')">Modifier</button></div></td></tr>';
   }).join("")+'</tbody></table></div>':'<div class="matrixEmpty">Aucun agent trouvé.</div>';
   const scroll=$('accessList').querySelector('.matrixScroll');if(scroll){scroll.scrollLeft=scrollLeft;scroll.scrollTop=scrollTop;}
 }
