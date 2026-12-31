@@ -819,7 +819,7 @@ function renderAdminTournees(){
  const field=(id,label,value,type="text")=>`<div class="field"><label class="label" for="${id}">${label}</label><input class="input" id="${id}" type="${type}" ${type==="number"?'min="0" step="1"':""} value="${escapeHtml(value??"")}"></div>`;
  const picks=(id,label,list,current)=>{const checked=String(current||"").split(/[,;]+/).map(x=>x.trim()).filter(Boolean);return `<details class="tdetails"><summary>${label} (${checked.length})</summary><div id="${id}" class="tdetailsBody" style="max-height:220px;overflow:auto">${[...new Set([...list,...checked])].map(v=>`<label class="line" style="display:flex;align-items:center;gap:8px;padding:6px"><input type="checkbox" value="${escapeHtml(v)}" ${checked.includes(v)?"checked":""}>${escapeHtml(v)}</label>`).join("")||"Aucune option"}</div></details>`};
  const form=(r,source)=>{const id=r.id?`edit_tournee_${source}_${r.id}`:"new_tournee",legacy=r.prevus===""||r.prevus==null?r.attribues:r.prevus;return `<div class="card"><div class="cardTitle">Prévision</div>${field(id+"_numero","Numéro de tournée",r.numero,"number")}${picks(id+"_secteur","Villages",c.villages,r.secteur)}${picks(id+"_agents","Agents",c.agents,r.agents)}${field(id+"_prevus","Calendriers prévus",legacy,"number")}${field(id+"_attribues","Calendriers attribués",r.attribues,"number")}<div class="cardTitle" style="margin-top:16px">Restitution</div>${field(id+"_vendus","Calendriers vendus",r.vendus,"number")}${field(id+"_somme","Somme restituée (€)",r.somme)}${field(id+"_date_restitution","Date de restitution",formatDateInput(r.date_restitution),"date")}<div class="toolbar">${r.id?`<button class="btn2 btnPrimary" onclick="saveTourneeV2('${source}','${r.id}',this)">Enregistrer</button><button class="btn2 btnDanger" onclick="if(confirm('Supprimer cette tournée ?'))deleteTournee('${source}','${r.id}',this)">Supprimer</button>${source==="active"?`<button class="btn2 btnSecondary" onclick="if(confirm('Archiver cette tournée ?'))archiveTournee('${r.id}',this)">Archiver</button>`:""}`:`<button class="btn2 btnPrimary" onclick="saveTourneeV2('active','',this)">Valider la tournée</button>`}</div></div>`};
- return `<div class="card"><div class="cardTitle">Année de campagne</div><select class="input" onchange="state.adminYear=this.value;document.getElementById('adminTourneesWrap').innerHTML=renderAdminTournees()">${opts}</select><div class="grid2">${field("newYear","Nouvelle année","","number")}<button class="btn2 btnPrimary" onclick="saveAmicaleSetting({year:document.getElementById('newYear').value},this)">Créer l'année</button></div><details class="tdetails"><summary>Liste des villages</summary><div class="tdetailsBody">${c.villages.map(v=>`<span class="pill">${escapeHtml(v)}</span>`).join("")}${field("newVillage","Ajouter un village","")}<button class="btn2 btnPrimary" onclick="saveAmicaleSetting({village:document.getElementById('newVillage').value},this)">Ajouter</button></div></details></div>${y?`<div class="summaryBox"><div class="summaryTitle">Totaux ${escapeHtml(y)}</div><div class="summaryRow"><span>Prévus</span><strong>${planned}</strong></div><div class="summaryRow"><span>Attribués</span><strong>${t.attribues}</strong></div><div class="summaryRow"><span>Vendus</span><strong>${t.vendus}</strong></div><div class="summaryRow"><span>Restitué</span><strong>${t.somme.toFixed(2).replace(".",",")} €</strong></div></div>${rows.map(r=>`<details class="tdetails t-sector-active"><summary>${escapeHtml(r.numero?`Tournée ${r.numero} — `:"")}${escapeHtml(r.secteur||"Secteur")}${r.source==="archive"?" · Archives":""}</summary><div class="tdetailsBody">${form(r,r.source)}</div></details>`).join("")}<details class="tdetails t-root-active"><summary>+ Ajouter une tournée</summary><div class="tdetailsBody">${form({numero:Math.max(0,...rows.map(r=>Number(r.numero)||0))+1},"active")}</div></details>`:"<div class='empty'>Créez d'abord une année.</div>"}`;
+ return `<div class="card"><div class="cardTitle">Année de campagne</div><select class="input" onchange="state.adminYear=this.value;document.getElementById('adminTourneesWrap').innerHTML=renderAdminTournees()">${opts}</select><div class="grid2">${field("newYear","Nouvelle année","","number")}<button class="btn2 btnPrimary" onclick="saveAmicaleSetting({year:document.getElementById('newYear').value},this)">Créer l'année</button></div><details class="tdetails" id="villageListPanel"><summary>Liste des villages</summary><div class="tdetailsBody"><div id="villageListChips">${c.villages.map(v=>`<span class="pill">${escapeHtml(v)}</span>`).join("")}</div><div class="field"><label class="label" for="newVillage">Ajouter un ou plusieurs villages</label><textarea class="textarea" id="newVillage" rows="4" placeholder="Un village par ligne"></textarea></div><button class="btn2 btnPrimary" type="button" onclick="addVillages(this)">Ajouter les villages</button><div class="line" id="villageProgress" role="status" aria-live="polite"></div></div></details></div>${y?`<div class="summaryBox"><div class="summaryTitle">Totaux ${escapeHtml(y)}</div><div class="summaryRow"><span>Prévus</span><strong>${planned}</strong></div><div class="summaryRow"><span>Attribués</span><strong>${t.attribues}</strong></div><div class="summaryRow"><span>Vendus</span><strong>${t.vendus}</strong></div><div class="summaryRow"><span>Restitué</span><strong>${t.somme.toFixed(2).replace(".",",")} €</strong></div></div>${rows.map(r=>`<details class="tdetails t-sector-active"><summary>${escapeHtml(r.numero?`Tournée ${r.numero} — `:"")}${escapeHtml(r.secteur||"Secteur")}${r.source==="archive"?" · Archives":""}</summary><div class="tdetailsBody">${form(r,r.source)}</div></details>`).join("")}<details class="tdetails t-root-active"><summary>+ Ajouter une tournée</summary><div class="tdetailsBody">${form({numero:Math.max(0,...rows.map(r=>Number(r.numero)||0))+1},"active")}</div></details>`:"<div class='empty'>Créez d'abord une année.</div>"}`;
 }
 async function saveTourneeV2(source,id,btn){
  const prefix=id?`edit_tournee_${source}_${id}`:"new_tournee";const val=k=>document.getElementById(prefix+"_"+k)?.value.trim()||"",picks=k=>Array.from(document.querySelectorAll("#"+prefix+"_"+k+" input:checked"),x=>x.value).join(", ");
@@ -828,10 +828,51 @@ async function saveTourneeV2(source,id,btn){
 function drawVisibility(){
  const el=document.getElementById("visibilitySettings");if(!el||!state.settings)return;const labels={reunions:"Réunions",cr:"Comptes-rendus",projets:"Projets",evenements:"Événements",tournees:"Tournées calendriers"};el.innerHTML=`<div class="cardTitle">Visibilité hors Amicale</div>${Object.entries(labels).map(([k,label])=>`<label class="line" style="display:flex;align-items:center;gap:10px;padding:6px"><input type="checkbox" ${state.settings.visibility[k]?"checked":""} onchange="saveAmicaleSetting({visibility:{${k}:this.checked}},this)">${label}</label>`).join("")}`;
 }
+let settingsPromise;
 async function loadAmicaleSettings(){
- try{const c=await jsonp({view:"amicale_settings"});if(!c?.ok)throw Error(c?.error||"Paramètres indisponibles");state.settings=c;state.auth.years=c.years;drawVisibility();if(loadedSections.has("tournees"))document.getElementById("adminTourneesWrap").innerHTML=renderAdminTournees();}catch(e){showStatus("err",e.message);}
+ if(state.settings)return state.settings;
+ if(settingsPromise)return settingsPromise;
+ settingsPromise=(async()=>{try{const c=await jsonp({view:"amicale_settings"});if(!c?.ok)throw Error(c?.error||"Paramètres indisponibles");state.settings=c;state.auth.years=c.years;drawVisibility();if(loadedSections.has("tournees"))document.getElementById("adminTourneesWrap").innerHTML=renderAdminTournees();return c;}catch(e){if(state.adminMode)showStatus("err",e.message);return null;}finally{settingsPromise=null;}})();
+ return settingsPromise;
+}
+function refreshVillageOptions(){
+ const chips=document.getElementById("villageListChips");
+ const villages=state.settings?.villages||[];
+ if(chips)chips.innerHTML=villages.map(v=>`<span class="pill">${escapeHtml(v)}</span>`).join("");
+ document.querySelectorAll('#adminTourneesWrap [id$="_secteur"]').forEach(el=>{
+  const existing=new Set(Array.from(el.querySelectorAll('input[type="checkbox"]'),x=>x.value));
+  if(!existing.size&&villages.length)el.textContent="";
+  villages.forEach(v=>{if(existing.has(v))return;
+   const label=document.createElement("label");label.className="line";label.style.cssText="display:flex;align-items:center;gap:8px;padding:6px";
+   const input=document.createElement("input");input.type="checkbox";input.value=v;label.append(input,document.createTextNode(v));el.appendChild(label);
+  });
+ });
+}
+async function addVillages(btn){
+ if(state.savingVillages)return;
+ const input=document.getElementById("newVillage"),progress=document.getElementById("villageProgress");
+ if(!input||!progress)return;
+ const key=v=>v.trim().toLocaleLowerCase("fr");
+ const seen=new Set((state.settings?.villages||[]).map(key)), villages=[];
+ input.value.split(/[\r\n;]+/).map(x=>x.trim()).filter(Boolean).forEach(v=>{if(!seen.has(key(v))){seen.add(key(v));villages.push(v);}});
+ if(!villages.length){progress.textContent="Aucun nouveau village à ajouter.";return;}
+ state.savingVillages=true;input.disabled=true;btn.disabled=true;
+ let done=0;
+ try{
+  for(const village of villages){
+   progress.textContent=`Enregistrement ${done+1}/${villages.length}…`;
+   const c=await jsonp({view:"amicale_settings_save",village});
+   if(!c?.ok)throw Error(c?.error||"Village non enregistré");
+   state.settings=c;state.auth.years=c.years;state.auth.visibility=c.visibility;
+   done++;input.value=villages.slice(done).join("\n");refreshVillageOptions();
+  }
+  progress.textContent=`${done} village${done>1?"s":""} ajouté${done>1?"s":""}.`;
+  showStatus("ok","Liste des villages enregistrée.");
+ }catch(e){progress.textContent=`${done}/${villages.length} enregistré(s). ${e.message} Réessaie pour les villages restants.`;showStatus("err",e.message);}
+ finally{state.savingVillages=false;input.disabled=false;btn.disabled=false;if(input.isConnected)input.focus();}
 }
 async function saveAmicaleSetting(p,btn){
+ if(state.savingVillages){if(btn.type==="checkbox")btn.checked=!btn.checked;return showStatus("info","Attends la fin de l’ajout des villages.");}
  btn.disabled=true;try{const c=await jsonp({view:"amicale_settings_save",...p});if(!c?.ok)throw Error(c?.error||"Paramètres non enregistrés");state.settings=c;state.auth.years=c.years;state.auth.visibility=c.visibility;if(p.year)state.adminYear=String(p.year);drawVisibility();if(loadedSections.has("tournees")&&(p.year||p.village))document.getElementById("adminTourneesWrap").innerHTML=renderAdminTournees();if(loadedSections.has("tournees"))document.querySelector("#acc_tournees .accordionContent").innerHTML=renderTourneesMember();showStatus("ok","Paramètres enregistrés.");}catch(e){showStatus("err",e.message);drawVisibility();}finally{btn.disabled=false;}
 }
 
@@ -867,11 +908,16 @@ async function loadSection(key, force=false){
   if (pendingSections.has(key)) return pendingSections.get(key);
   if (loadedSections.has(key) && !force) return;
   const task=(async()=>{
-    sectionMessage(key, state.auth ? "Chargement…" : "Vérification de l’accès…");
+    sectionMessage(key,"Chargement…");
     try {
-      if (!(await authPromise)) return;
-      sectionMessage(key,"Chargement…");
-      const responses=await Promise.all(cfg.requests.map(([view])=>jsonp({view,actorEmail:getCurrentEmail()})));
+      const request=()=>Promise.all(cfg.requests.map(([view])=>jsonp({view,actorEmail:getCurrentEmail()})));
+      // Avec une session existante, la lecture et la validation serveur se font ensemble.
+      // Aucun résultat n’est affiché avant confirmation des droits.
+      const early=!state.auth&&window.CSAmicaleSession?.get(getCurrentEmail())?request().then(value=>({value}),error=>({error})):null;
+      if (!(await authPromise)||!document.querySelector("#acc_"+key)) return;
+      const result=early?await early:{value:await request()};
+      if(result.error)throw result.error;
+      const responses=result.value;
       responses.forEach((result,i)=>{
         if (!result || result.ok===false || !Array.isArray(result.items)) throw new Error(result?.error || "Données indisponibles.");
       });
@@ -881,7 +927,7 @@ async function loadSection(key, force=false){
       loadedSections.add(key);
     } catch(err) {
       loadedSections.delete(key);
-      sectionMessage(key,err?.message || "Données indisponibles.",true);
+      if(document.querySelector("#acc_"+key))sectionMessage(key,err?.message || "Données indisponibles.",true);
     }
   })();
   pendingSections.set(key,task);
@@ -1135,7 +1181,9 @@ async function archiveTournee(id, btn){
 }
 
 showLoader(false);
-showStatus("info","Vérification de l’accès…");
+const returningSession=!!window.CSAmicaleSession?.get(getCurrentEmail());
+// Préparer uniquement les boutons, jamais les données ou les droits d’administration.
+if(returningSession)renderMemberView();else showStatus("info","Vérification de l’accès…");
 authPromise=(async function init(){
   try {
     const access=await checkAmicaleAccess();
@@ -1145,7 +1193,7 @@ authPromise=(async function init(){
       return false;
     }
     state.auth=access.auth || null;
-    renderMemberView();
+    if(!returningSession)renderMemberView();
     const member=Number(state.auth.amical)===1||Number(state.auth.amicale_admin)===1;
     if(!member)for(const k of Object.keys(sectionConfig))if(!state.auth.visibility?.[k])document.getElementById("acc_"+k)?.remove();
     const canAdmin=Number(state.auth?.amicale_admin || 0)===1;
@@ -1153,8 +1201,11 @@ authPromise=(async function init(){
     if (canAdmin && lock) {
       lock.style.display="inline-flex";
       lock.addEventListener("click",()=>{setAdminMode(!state.adminMode);if(state.adminMode)loadAmicaleSettings();});
+      // Précharger les paramètres de l’administrateur après validation de ses droits.
+      void loadAmicaleSettings();
     }
-    setAdminMode(false);
+    state.adminMode=false;
+    document.getElementById("statusBox").className="status info";
     return true;
   } catch(err) {
     if(err?.code==="AMICALE_LOGIN_REQUIRED")return false;
