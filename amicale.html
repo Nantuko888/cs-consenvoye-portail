@@ -215,6 +215,11 @@
     .pill{background:#10263d;border-color:#43617e;color:#f5f8ff}
     .input,.textarea{background:#142b42;border-color:#35536e;color:#f5f8ff}
     .btnPrimary:not(.saving){background:linear-gradient(180deg,#2c5e87,#1c4268);border:1px solid #527b9c;color:#fff}
+    .btnPrimary.tourneePending.saving{background:#c77716;color:#fff;opacity:1}
+    .btnPrimary.tourneeSuccess{background:#23854f!important;color:#fff;opacity:1;border-color:#339866}
+    .tourneeFeedback{margin-top:8px;font-size:14px;color:#c5d6e8}
+    .tourneeFeedback.err{color:#ffb1b1}
+    .tourneeFeedback.ok{color:#8ce4ad}
     .btnSecondary{background:#152c44;border-color:#35536e;color:#f5f8ff}
     .empty{background:#142b42;border-color:#35536e;color:#b8cce0}
     .loaderOverlay{background:#081525b8}
@@ -818,12 +823,40 @@ function renderAdminTournees(){
  const t=totalRows(rows),planned=rows.reduce((n,r)=>n+Number(r.prevus===""||r.prevus==null?r.attribues||0:r.prevus),0);
  const field=(id,label,value,type="text")=>`<div class="field"><label class="label" for="${id}">${label}</label><input class="input" id="${id}" type="${type}" ${type==="number"?'min="0" step="1"':""} value="${escapeHtml(value??"")}"></div>`;
  const picks=(id,label,list,current)=>{const checked=String(current||"").split(/[,;]+/).map(x=>x.trim()).filter(Boolean);return `<details class="tdetails"><summary>${label} (${checked.length})</summary><div id="${id}" class="tdetailsBody" style="max-height:220px;overflow:auto">${[...new Set([...list,...checked])].map(v=>`<label class="line" style="display:flex;align-items:center;gap:8px;padding:6px"><input type="checkbox" value="${escapeHtml(v)}" ${checked.includes(v)?"checked":""}>${escapeHtml(v)}</label>`).join("")||"Aucune option"}</div></details>`};
- const form=(r,source)=>{const id=r.id?`edit_tournee_${source}_${r.id}`:"new_tournee",legacy=r.prevus===""||r.prevus==null?r.attribues:r.prevus;return `<div class="card"><div class="cardTitle">Prévision</div>${field(id+"_numero","Numéro de tournée",r.numero,"number")}${picks(id+"_secteur","Villages",c.villages,r.secteur)}${picks(id+"_agents","Agents",c.agents,r.agents)}${field(id+"_prevus","Calendriers prévus",legacy,"number")}${field(id+"_attribues","Calendriers attribués",r.attribues,"number")}<div class="cardTitle" style="margin-top:16px">Restitution</div>${field(id+"_vendus","Calendriers vendus",r.vendus,"number")}${field(id+"_somme","Somme restituée (€)",r.somme)}${field(id+"_date_restitution","Date de restitution",formatDateInput(r.date_restitution),"date")}<div class="toolbar">${r.id?`<button class="btn2 btnPrimary" onclick="saveTourneeV2('${source}','${r.id}',this)">Enregistrer</button><button class="btn2 btnDanger" onclick="if(confirm('Supprimer cette tournée ?'))deleteTournee('${source}','${r.id}',this)">Supprimer</button>${source==="active"?`<button class="btn2 btnSecondary" onclick="if(confirm('Archiver cette tournée ?'))archiveTournee('${r.id}',this)">Archiver</button>`:""}`:`<button class="btn2 btnPrimary" onclick="saveTourneeV2('active','',this)">Valider la tournée</button>`}</div></div>`};
- return `<div class="card"><div class="cardTitle">Année de campagne</div><select class="input" onchange="state.adminYear=this.value;document.getElementById('adminTourneesWrap').innerHTML=renderAdminTournees()">${opts}</select><div class="grid2">${field("newYear","Nouvelle année","","number")}<button class="btn2 btnPrimary" onclick="saveAmicaleSetting({year:document.getElementById('newYear').value},this)">Créer l'année</button></div><details class="tdetails" id="villageListPanel"><summary>Liste des villages</summary><div class="tdetailsBody"><div id="villageListChips">${c.villages.map(v=>`<span class="pill">${escapeHtml(v)}</span>`).join("")}</div><div class="field"><label class="label" for="newVillage">Ajouter un ou plusieurs villages</label><textarea class="textarea" id="newVillage" rows="4" placeholder="Un village par ligne"></textarea></div><button class="btn2 btnPrimary" type="button" onclick="addVillages(this)">Ajouter les villages</button><div class="line" id="villageProgress" role="status" aria-live="polite"></div></div></details></div>${y?`<div class="summaryBox"><div class="summaryTitle">Totaux ${escapeHtml(y)}</div><div class="summaryRow"><span>Prévus</span><strong>${planned}</strong></div><div class="summaryRow"><span>Attribués</span><strong>${t.attribues}</strong></div><div class="summaryRow"><span>Vendus</span><strong>${t.vendus}</strong></div><div class="summaryRow"><span>Restitué</span><strong>${t.somme.toFixed(2).replace(".",",")} €</strong></div></div>${rows.map(r=>`<details class="tdetails t-sector-active"><summary>${escapeHtml(r.numero?`Tournée ${r.numero} — `:"")}${escapeHtml(r.secteur||"Secteur")}${r.source==="archive"?" · Archives":""}</summary><div class="tdetailsBody">${form(r,r.source)}</div></details>`).join("")}<details class="tdetails t-root-active"><summary>+ Ajouter une tournée</summary><div class="tdetailsBody">${form({numero:Math.max(0,...rows.map(r=>Number(r.numero)||0))+1},"active")}</div></details>`:"<div class='empty'>Créez d'abord une année.</div>"}`;
+ const form=(r,source)=>{const id=r.id?`edit_tournee_${source}_${r.id}`:"new_tournee",legacy=r.prevus===""||r.prevus==null?r.attribues:r.prevus;return `<div class="card"><div class="cardTitle">Prévision</div>${field(id+"_numero","Numéro de tournée",r.numero,"number")}${picks(id+"_secteur","Villages",c.villages,r.secteur)}${picks(id+"_agents","Agents",c.agents,r.agents)}${field(id+"_prevus","Calendriers prévus",legacy,"number")}${field(id+"_attribues","Calendriers attribués",r.attribues,"number")}<div class="cardTitle" style="margin-top:16px">Restitution</div>${field(id+"_vendus","Calendriers vendus",r.vendus,"number")}${field(id+"_somme","Somme restituée (€)",r.somme)}${field(id+"_date_restitution","Date de restitution",formatDateInput(r.date_restitution),"date")}<div class="toolbar">${r.id?`<button class="btn2 btnPrimary" onclick="saveTourneeV2('${source}','${r.id}',this)">Enregistrer</button><button class="btn2 btnDanger" onclick="if(confirm('Supprimer cette tournée ?'))deleteTournee('${source}','${r.id}',this)">Supprimer</button>${source==="active"?`<button class="btn2 btnSecondary" onclick="if(confirm('Archiver cette tournée ?'))archiveTournee('${r.id}',this)">Archiver</button>`:""}`:`<button class="btn2 btnPrimary" type="button" onclick="saveTourneeV2('active','',this)">Valider la tournée</button>`}</div><div class="tourneeFeedback" role="status" aria-live="polite"></div></div>`};
+ return `<div class="card"><div class="cardTitle">Année de campagne</div><select class="input" onchange="state.adminYear=this.value;document.getElementById('adminTourneesWrap').innerHTML=renderAdminTournees()">${opts}</select><div class="grid2">${field("newYear","Nouvelle année","","number")}<button class="btn2 btnPrimary" onclick="saveAmicaleSetting({year:document.getElementById('newYear').value},this)">Créer l'année</button></div><details class="tdetails" id="villageListPanel"><summary>Liste des villages</summary><div class="tdetailsBody"><div id="villageListChips">${c.villages.map(v=>`<span class="pill">${escapeHtml(v)}</span>`).join("")}</div><div class="field"><label class="label" for="newVillage">Ajouter un ou plusieurs villages</label><textarea class="textarea" id="newVillage" rows="4" placeholder="Un village par ligne"></textarea></div><button class="btn2 btnPrimary" type="button" onclick="addVillages(this)">Ajouter les villages</button><div class="line" id="villageProgress" role="status" aria-live="polite"></div></div></details></div>${y?`<div class="summaryBox"><div class="summaryTitle">Totaux ${escapeHtml(y)}</div><div class="summaryRow"><span>Prévus</span><strong>${planned}</strong></div><div class="summaryRow"><span>Attribués</span><strong>${t.attribues}</strong></div><div class="summaryRow"><span>Vendus</span><strong>${t.vendus}</strong></div><div class="summaryRow"><span>Restitué</span><strong>${t.somme.toFixed(2).replace(".",",")} €</strong></div></div>${rows.map(r=>`<details class="tdetails t-sector-active"><summary>${escapeHtml(r.numero?`Tournée ${r.numero} — `:"")}${escapeHtml(r.secteur||"Secteur")}${r.source==="archive"?" · Archives":""}</summary><div class="tdetailsBody">${form(r,r.source)}</div></details>`).join("")}<details class="tdetails t-root-active" ${state.keepNewTourneeOpen?"open":""}><summary>+ Ajouter une tournée</summary><div class="tdetailsBody">${state.tourneeNotice?`<div class="tourneeFeedback ok" role="status">${escapeHtml(state.tourneeNotice)}</div>`:""}${form({numero:Math.max(0,...rows.map(r=>Number(r.numero)||0))+1},"active")}</div></details>`:"<div class='empty'>Créez d'abord une année.</div>"}`;
 }
 async function saveTourneeV2(source,id,btn){
- const prefix=id?`edit_tournee_${source}_${id}`:"new_tournee";const val=k=>document.getElementById(prefix+"_"+k)?.value.trim()||"",picks=k=>Array.from(document.querySelectorAll("#"+prefix+"_"+k+" input:checked"),x=>x.value).join(", ");
- const p={view:id?"amicale_tournee_update":"amicale_tournee_add",source,id,annee:state.adminYear,numero:val("numero"),secteur:picks("secteur"),agents:picks("agents"),prevus:val("prevus"),attribues:val("attribues"),vendus:val("vendus"),somme:val("somme"),date_restitution:val("date_restitution")};if(!p.secteur||!p.numero||p.prevus==="")return showStatus("err","Renseigne le numéro, les villages et le nombre prévu.");if(p.vendus!==""&&p.attribues!==""&&Number(p.vendus)>Number(p.attribues))return showStatus("err","Le nombre vendu dépasse le nombre attribué.");try{setButtonSaving(btn,true);const r=await jsonp(p);if(!r?.ok)throw Error(r?.error||"Enregistrement impossible");await loadSection("tournees",true);showStatus("ok","Tournée enregistrée.");}catch(err){showStatus("err",err.message);}finally{setButtonSaving(btn,false);}
+ if(state.savingTournee||btn.disabled)return;
+ const prefix=id?`edit_tournee_${source}_${id}`:"new_tournee";
+ const feedback=btn.closest(".card")?.querySelector(".tourneeFeedback");
+ const say=(type,msg)=>{if(feedback){feedback.className="tourneeFeedback "+type;feedback.textContent=msg;}showStatus(type,msg);};
+ const val=k=>document.getElementById(prefix+"_"+k)?.value.trim()||"";
+ const picks=k=>Array.from(document.getElementById(prefix+"_"+k)?.querySelectorAll("input:checked")||[],x=>x.value).join(", ");
+ const p={view:id?"amicale_tournee_update":"amicale_tournee_add",source,id,annee:state.adminYear,numero:val("numero"),secteur:picks("secteur"),agents:picks("agents"),prevus:val("prevus"),attribues:val("attribues"),vendus:val("vendus"),somme:val("somme"),date_restitution:val("date_restitution")};
+ if(!p.secteur||!/^\d+$/.test(p.numero)||Number(p.numero)<1)return say("err","Renseigne un numéro de tournée et sélectionne au moins un village.");
+ if(["prevus","attribues","vendus"].some(k=>p[k]!==""&&!/^\d+$/.test(p[k])))return say("err","Les nombres de calendriers doivent être des entiers positifs ou nuls.");
+ if(p.vendus!==""&&p.attribues!==""&&Number(p.vendus)>Number(p.attribues))return say("err","Le nombre vendu dépasse le nombre attribué.");
+ if(p.somme!==""&&!/^\d+([.,]\d{1,2})?$/.test(p.somme))return say("err","Somme invalide : saisis un montant avec au maximum deux décimales.");
+ state.savingTournee=true;state.tourneeNotice="";let saved=false;
+ const card=btn.closest(".card"),controls=Array.from(card?.querySelectorAll("input,button,select,textarea")||[]).filter(el=>el!==btn&&!el.disabled);
+ controls.forEach(el=>el.disabled=true);
+ setButtonSaving(btn,true,"Enregistrement…");btn.classList.add("tourneePending");btn.setAttribute("aria-busy","true");say("info","Enregistrement en cours…");
+ try{
+  const r=await jsonp(p);if(!r?.ok)throw Error(r?.error||"Enregistrement impossible.");
+  saved=true;btn.classList.remove("saving","tourneePending");btn.classList.add("tourneeSuccess");btn.textContent="✓ Enregistrée";btn.removeAttribute("aria-busy");
+  const msg=`Tournée ${p.numero} enregistrée.`;say("ok",msg);
+  state.keepNewTourneeOpen=!id;state.tourneeNotice=!id?msg:"";
+  const refreshed=await loadSection("tournees",true,true);
+  if(!refreshed){
+   say("ok",msg+" Actualise la liste avant de continuer.");
+   const retry=document.createElement("button");retry.className="btn2 btnMini btnSecondary";retry.type="button";retry.textContent="Actualiser les tournées";retry.onclick=()=>loadSection("tournees",true);feedback?.append(" ",retry);
+  }
+ }catch(err){say("err",err.message||"Impossible d’enregistrer la tournée.");}
+ finally{
+  state.savingTournee=false;
+  if(!saved){btn.classList.remove("tourneePending");btn.removeAttribute("aria-busy");setButtonSaving(btn,false);controls.forEach(el=>el.disabled=false);}
+ }
 }
 function drawVisibility(){
  const el=document.getElementById("visibilitySettings");if(!el||!state.settings)return;const labels={reunions:"Réunions",cr:"Comptes-rendus",projets:"Projets",evenements:"Événements",tournees:"Tournées calendriers"};el.innerHTML=`<div class="cardTitle">Visibilité hors Amicale</div>${Object.entries(labels).map(([k,label])=>`<label class="line" style="display:flex;align-items:center;gap:10px;padding:6px"><input type="checkbox" ${state.settings.visibility[k]?"checked":""} onchange="saveAmicaleSetting({visibility:{${k}:this.checked}},this)">${label}</label>`).join("")}`;
@@ -902,13 +935,13 @@ function sectionMessage(key, text, retry=false){
   document.querySelector("#acc_"+key+" .accordionContent").innerHTML=html;
   document.getElementById(cfg.admin).innerHTML=html;
 }
-async function loadSection(key, force=false){
+async function loadSection(key, force=false, keepView=false){
   const cfg=sectionConfig[key];
   if (!cfg || !document.querySelector("#acc_"+key)) return;
   if (pendingSections.has(key)) return pendingSections.get(key);
   if (loadedSections.has(key) && !force) return;
   const task=(async()=>{
-    sectionMessage(key,"Chargement…");
+    if(!keepView)sectionMessage(key,"Chargement…");
     try {
       const request=()=>Promise.all(cfg.requests.map(([view])=>jsonp({view,actorEmail:getCurrentEmail()})));
       // Avec une session existante, la lecture et la validation serveur se font ensemble.
@@ -924,14 +957,15 @@ async function loadSection(key, force=false){
       responses.forEach((result,i)=>{state[cfg.requests[i][1]]=result.items});
       document.querySelector("#acc_"+key+" .accordionContent").innerHTML=cfg.member();
       if(Number(state.auth?.amicale_admin)===1)cfg.drawAdmin();
-      loadedSections.add(key);
+      loadedSections.add(key);return true;
     } catch(err) {
       loadedSections.delete(key);
-      if(document.querySelector("#acc_"+key))sectionMessage(key,err?.message || "Données indisponibles.",true);
+      if(!keepView&&document.querySelector("#acc_"+key))sectionMessage(key,err?.message || "Données indisponibles.",true);
+      return false;
     }
   })();
   pendingSections.set(key,task);
-  try { await task; } finally { pendingSections.delete(key); }
+  try { return await task; } finally { pendingSections.delete(key); }
 }
 
 // Après une modification, rafraîchir seulement les rubriques déjà consultées.
