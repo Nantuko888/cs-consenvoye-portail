@@ -464,6 +464,12 @@
   .matrix tr.level-modo{background:#342c24}
   .matrix tr.level-vsav td:first-child{background:#244661}
   .matrix tr.level-vsav{background:#1a304a}
+  .matrixIdentity{display:flex;align-items:center;justify-content:space-between;gap:4px}
+  .matrixIdentity .matrixName{min-width:0;overflow-wrap:anywhere}
+  .matrixGear{display:inline-flex;align-items:center;justify-content:center;flex:0 0 30px;width:30px;height:30px;padding:0;border:1px solid #6b8195;border-radius:8px;background:#102239;color:#f5f8ff;font-size:19px;line-height:1;cursor:pointer;touch-action:manipulation}
+  .matrixGear:hover{background:#244661;border-color:#c3d5e6}
+  .matrixGear:focus-visible{outline:2px solid #fff;outline-offset:2px}
+  .matrixGear:disabled{opacity:.5;cursor:default}
   .matrixBadges{display:flex;flex-wrap:wrap;gap:3px;margin-top:4px}
   .roleBadge{display:inline-block;font-size:9px;font-weight:800;line-height:1.35;white-space:nowrap;padding:2px 5px;border-radius:4px;letter-spacing:.02em}
   .badgeAdmin{color:#fff;background:#a52f40}
@@ -511,7 +517,7 @@ function render(){
   const shown=rows.map((r,i)=>({r,i})).filter(({r})=>(r.item.nom+" "+r.item.email).toLowerCase().includes(q)).sort((a,b)=>rank(b.r.item)-rank(a.r.item)||String(a.r.item.nom||a.r.item.email).localeCompare(String(b.r.item.nom||b.r.item.email),"fr"));
   $("accessList").innerHTML=shown.length?'<div class="matrixScroll"><table class="matrix"><thead><tr><th>Agent</th><th>Rôle</th>'+RIGHTS.map(([k,l])=>'<th>'+esc(l)+'</th>').join("")+'<th>Actions</th></tr></thead><tbody>'+shown.map(({r,i})=>{
     const a=r.item, own=r.before.email===currentEmail(),level=["neutre","vsav","amical","modo","admin"][rank(a)];
-    return '<tr class="level-'+level+(dirty(r)?" dirty":"")+'"><td><span class="matrixName">'+esc(a.nom||a.email)+'</span>'+badges(a)+'<span class="matrixEmail">'+esc(a.email)+'</span></td><td><select class="select" aria-label="Rôle de '+esc(a.nom)+'" onchange="roleChange('+i+',this.value)" '+(own?'disabled data-lock="1"':'')+'><option value="agent" '+(a.role==="agent"?"selected":"")+'>Agent</option><option value="admin" '+(a.role==="admin"?"selected":"")+'>Admin</option></select></td>'+RIGHTS.map(([k,l])=>'<td><button class="rightToggle" aria-label="'+esc(a.nom+" : "+l)+'" aria-pressed="'+(a[k]===1)+'" onclick="toggle('+i+',\''+k+'\')" '+(lockRight(k,own)?'disabled data-lock="1"':'')+'>'+a[k]+'</button></td>').join("")+'<td><div class="matrixActions"><button class="btn2 btnPrimary" onclick="save('+i+')" '+(dirty(r)?"":"disabled data-lock=\"1\"")+'>Enregistrer</button><button class="btn2 btnSecondary" onclick="edit('+i+')">Modifier</button></div></td></tr>';
+    return '<tr class="level-'+level+(dirty(r)?" dirty":"")+'"><td><div class="matrixIdentity"><span class="matrixName">'+esc(a.nom||a.email)+'</span><button type="button" class="matrixGear" title="Modifier les droits" aria-label="Modifier les droits de '+esc(a.nom||a.email)+'" onclick="edit('+i+')">⚙︎</button></div>'+badges(a)+'<span class="matrixEmail">'+esc(a.email)+'</span></td><td><select class="select" aria-label="Rôle de '+esc(a.nom)+'" onchange="roleChange('+i+',this.value)" '+(own?'disabled data-lock="1"':'')+'><option value="agent" '+(a.role==="agent"?"selected":"")+'>Agent</option><option value="admin" '+(a.role==="admin"?"selected":"")+'>Admin</option></select></td>'+RIGHTS.map(([k,l])=>'<td><button class="rightToggle" aria-label="'+esc(a.nom+" : "+l)+'" aria-pressed="'+(a[k]===1)+'" onclick="toggle('+i+',\''+k+'\')" '+(lockRight(k,own)?'disabled data-lock="1"':'')+'>'+a[k]+'</button></td>').join("")+'<td><div class="matrixActions"><button class="btn2 btnPrimary" onclick="save('+i+')" '+(dirty(r)?"":"disabled data-lock=\"1\"")+'>Enregistrer</button><button class="btn2 btnSecondary" onclick="edit('+i+')">Modifier</button></div></td></tr>';
   }).join("")+'</tbody></table></div>':'<div class="matrixEmpty">Aucun agent trouvé.</div>';
   const scroll=$('accessList').querySelector('.matrixScroll');if(scroll){scroll.scrollLeft=scrollLeft;scroll.scrollTop=scrollTop;}
 }
