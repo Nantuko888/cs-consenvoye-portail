@@ -246,13 +246,13 @@
       <div class="hero">
         <div class="heroTitle">Espace Amicale</div>
         <div class="heroSmall">
-          Consultation réservée aux membres de l’Amicale. Les administrateurs peuvent déverrouiller le mode création via le cadenas.
+          Consulte les rubriques mises à ta disposition.
         </div>
       </div>
 
       <div id="statusBox" class="status info"></div>
 
-      <div class="adminPanel" id="adminPanel">
+      <div class="adminPanel" id="adminPanel"><div class="card" id="visibilitySettings"></div>
         <div class="accordion" id="admin-reunions">
           <div class="accordionHeader hdr-reunions">
             <button class="toggleBtn" type="button" data-box="admin-reunions">
@@ -569,7 +569,7 @@ async function checkAmicaleAccess(){
   const auth = await jsonp({ view: "amicale_auth" });
   if (!auth || !auth.ok) return { ok:false };
 
-  if (Number(auth.amical || 0) !== 1 && String(auth.role || "").toLowerCase() !== "admin") {
+  if (auth.ok !== true) {
     return { ok:false };
   }
 
@@ -732,10 +732,11 @@ function renderTourneesDetails(items, source){
 }
 
 function renderTourneesMember(){
-  return `
-    ${renderTourneesDetails(state.tourneesActives, "active")}
-    ${renderTourneesDetails(state.tourneesArchives, "archive")}
-  `;
+ const rows=[...state.tourneesActives,...state.tourneesArchives]; const years=[...new Set([...(state.auth?.years||[]),...rows.map(r=>String(r.annee||"")).filter(Boolean)])].sort().reverse();
+ const y=state.tourYear&&years.includes(state.tourYear)?state.tourYear:years[0]||"";state.tourYear=y;
+ const selected=rows.filter(r=>String(r.annee)===y),privateView=Number(state.auth?.amical)===1||Number(state.auth?.amicale_admin)===1;
+ const t=totalRows(selected),planned=selected.reduce((sum,r)=>sum+Number(r.prevus===""||r.prevus==null?r.attribues||0:r.prevus),0);
+ return `<div class="field"><label class="label" for="memberYear">Année</label><select class="input" id="memberYear" onchange="state.tourYear=this.value;document.querySelector('#acc_tournees .accordionContent').innerHTML=renderTourneesMember()">${years.map(x=>`<option ${x===y?"selected":""}>${escapeHtml(x)}</option>`).join("")}</select></div>${!years.length?'<div class="empty">Aucune année programmée.</div>':`<div class="summaryBox"><div class="summaryTitle">Bilan ${escapeHtml(y)}</div><div class="summaryRow"><span>Calendriers prévus</span><strong>${planned}</strong></div><div class="summaryRow"><span>Calendriers attribués</span><strong>${t.attribues}</strong></div>${privateView?`<div class="summaryRow"><span>Calendriers vendus</span><strong>${t.vendus}</strong></div><div class="summaryRow"><span>Somme restituée</span><strong>${t.somme.toFixed(2).replace(".",",")} €</strong></div>`:""}</div>${selected.map((r,i)=>`<details class="tdetails t-sector-active"><summary>${escapeHtml(r.numero?`Tournée ${r.numero} — `:"")}${escapeHtml(r.secteur||"Secteur")}</summary><div class="tdetailsBody"><div class="card">${String(r.agents||"").split(",").filter(Boolean).map(a=>`<div class="pill">${escapeHtml(a.trim())}</div>`).join("")}<div class="line">Prévus : ${escapeHtml(r.prevus===""||r.prevus==null?r.attribues||0:r.prevus)}</div><div class="line">Attribués : ${escapeHtml(r.attribues||0)}</div>${privateView?`<div class="line">Vendus : ${escapeHtml(r.vendus??"")}</div><div class="line">Somme restituée : ${escapeHtml(r.somme??"")} €</div><div class="line">Date : ${escapeHtml(formatDateDisplayFR(r.date_restitution)||"—")}</div>`:""}</div></div></details>`).join("")}`}`;
 }
 
 function renderMemberView(){
@@ -810,94 +811,28 @@ function renderAdminList(containerId, items, type){
 }
 
 function renderAdminTournees(){
-  const groupsActive = groupByYear(state.tourneesActives);
-  const groupsArchive = groupByYear(state.tourneesArchives);
-
-  return `
-    <details class="tdetails t-root-active">
-      <summary>Tournées actives</summary>
-      <div class="tdetailsBody">
-        ${groupsActive.length ? groupsActive.map(g => `
-          <details class="tdetails t-year-active">
-            <summary>Année ${escapeHtml(g.annee)}</summary>
-            <div class="tdetailsBody">
-              ${g.rows.map(item => `
-                <details class="tdetails t-sector-active">
-                  <summary>${escapeHtml(item.secteur || "Secteur")}</summary>
-                  <div class="tdetailsBody">
-                    <div class="card">
-                      <div class="cardTitle">${escapeHtml(item.annee || "")} — ${escapeHtml(item.secteur || "")}</div>
-                      <div class="field"><label class="label">Année</label><input class="input" type="text" id="edit_tournee_annee_active_${item.id}" value="${escapeHtml(item.annee || "")}"></div>
-                      <div class="field"><label class="label">Secteur / commune</label><input class="input" type="text" id="edit_tournee_secteur_active_${item.id}" value="${escapeHtml(item.secteur || "")}"></div>
-                      <div class="field"><label class="label">Agents</label><textarea class="textarea" id="edit_tournee_agents_active_${item.id}">${escapeHtml(item.agents || "")}</textarea></div>
-                      <div class="grid2">
-                        <div class="field"><label class="label">Attribués</label><input class="input" type="text" id="edit_tournee_attribues_active_${item.id}" value="${escapeHtml(item.attribues || "")}"></div>
-                        <div class="field"><label class="label">Vendus</label><input class="input" type="text" id="edit_tournee_vendus_active_${item.id}" value="${escapeHtml(item.vendus || "")}"></div>
-                      </div>
-                      <div class="field"><label class="label">Somme</label><input class="input" type="text" id="edit_tournee_somme_active_${item.id}" value="${escapeHtml(item.somme || "")}"></div>
-                      <div class="toolbar">
-                        <button class="btn2 btnPrimary btnMini" onclick="updateTournee('active','${item.id}',this)">Enregistrer</button>
-                        <button class="btn2 btnDanger btnMini" onclick="deleteTournee('active','${item.id}',this)">Supprimer</button>
-                        <button class="btn2 btnSecondary btnMini" onclick="archiveTournee('${item.id}',this)">Archiver</button>
-                      </div>
-                    </div>
-                  </div>
-                </details>
-              `).join("")}
-            </div>
-          </details>
-        `).join("") : `<div class="empty">Aucune donnée.</div>`}
-
-        <div class="card">
-          <div class="cardTitle">Ajouter une tournée active</div>
-          <div class="field"><label class="label">Année</label><input class="input" id="new_tournee_annee" type="text"></div>
-          <div class="field"><label class="label">Secteur / commune</label><input class="input" id="new_tournee_secteur" type="text"></div>
-          <div class="field"><label class="label">Agents (séparés par virgules)</label><textarea class="textarea" id="new_tournee_agents"></textarea></div>
-          <div class="grid2">
-            <div class="field"><label class="label">Calendriers attribués</label><input class="input" id="new_tournee_attribues" type="text"></div>
-            <div class="field"><label class="label">Calendriers vendus</label><input class="input" id="new_tournee_vendus" type="text"></div>
-          </div>
-          <div class="field"><label class="label">Somme restituée</label><input class="input" id="new_tournee_somme" type="text"></div>
-          <div class="toolbar"><button class="btn2 btnPrimary" type="button" onclick="createTournee(this)">Ajouter une tournée active</button></div>
-        </div>
-      </div>
-    </details>
-
-    <details class="tdetails t-root-archive">
-      <summary>Archives</summary>
-      <div class="tdetailsBody">
-        ${groupsArchive.length ? groupsArchive.map(g => `
-          <details class="tdetails t-year-archive">
-            <summary>Année ${escapeHtml(g.annee)}</summary>
-            <div class="tdetailsBody">
-              ${g.rows.map(item => `
-                <details class="tdetails t-sector-archive">
-                  <summary>${escapeHtml(item.secteur || "Secteur")}</summary>
-                  <div class="tdetailsBody">
-                    <div class="card">
-                      <div class="cardTitle">${escapeHtml(item.annee || "")} — ${escapeHtml(item.secteur || "")}</div>
-                      <div class="field"><label class="label">Année</label><input class="input" type="text" id="edit_tournee_annee_archive_${item.id}" value="${escapeHtml(item.annee || "")}"></div>
-                      <div class="field"><label class="label">Secteur / commune</label><input class="input" type="text" id="edit_tournee_secteur_archive_${item.id}" value="${escapeHtml(item.secteur || "")}"></div>
-                      <div class="field"><label class="label">Agents</label><textarea class="textarea" id="edit_tournee_agents_archive_${item.id}">${escapeHtml(item.agents || "")}</textarea></div>
-                      <div class="grid2">
-                        <div class="field"><label class="label">Attribués</label><input class="input" type="text" id="edit_tournee_attribues_archive_${item.id}" value="${escapeHtml(item.attribues || "")}"></div>
-                        <div class="field"><label class="label">Vendus</label><input class="input" type="text" id="edit_tournee_vendus_archive_${item.id}" value="${escapeHtml(item.vendus || "")}"></div>
-                      </div>
-                      <div class="field"><label class="label">Somme</label><input class="input" type="text" id="edit_tournee_somme_archive_${item.id}" value="${escapeHtml(item.somme || "")}"></div>
-                      <div class="toolbar">
-                        <button class="btn2 btnPrimary btnMini" onclick="updateTournee('archive','${item.id}',this)">Enregistrer</button>
-                        <button class="btn2 btnDanger btnMini" onclick="deleteTournee('archive','${item.id}',this)">Supprimer</button>
-                      </div>
-                    </div>
-                  </div>
-                </details>
-              `).join("")}
-            </div>
-          </details>
-        `).join("") : `<div class="empty">Aucune donnée.</div>`}
-      </div>
-    </details>
-  `;
+ const c=state.settings;if(!c)return '<div class="empty">Chargement des paramètres…</div>';
+ const years=[...new Set([...c.years,...state.tourneesActives.map(r=>String(r.annee)),...state.tourneesArchives.map(r=>String(r.annee))])].filter(Boolean).sort().reverse(), y=years.includes(state.adminYear)?state.adminYear:years[0]||"";state.adminYear=y;
+ const opts=years.map(v=>`<option ${v===y?"selected":""}>${escapeHtml(v)}</option>`).join("");
+ const rows=[...state.tourneesActives.map(r=>({...r,source:"active"})),...state.tourneesArchives.map(r=>({...r,source:"archive"}))].filter(r=>String(r.annee)===y);
+ const t=totalRows(rows),planned=rows.reduce((n,r)=>n+Number(r.prevus===""||r.prevus==null?r.attribues||0:r.prevus),0);
+ const field=(id,label,value,type="text")=>`<div class="field"><label class="label" for="${id}">${label}</label><input class="input" id="${id}" type="${type}" ${type==="number"?'min="0" step="1"':""} value="${escapeHtml(value??"")}"></div>`;
+ const picks=(id,label,list,current)=>{const checked=String(current||"").split(/[,;]+/).map(x=>x.trim()).filter(Boolean);return `<details class="tdetails"><summary>${label} (${checked.length})</summary><div id="${id}" class="tdetailsBody" style="max-height:220px;overflow:auto">${[...new Set([...list,...checked])].map(v=>`<label class="line" style="display:flex;align-items:center;gap:8px;padding:6px"><input type="checkbox" value="${escapeHtml(v)}" ${checked.includes(v)?"checked":""}>${escapeHtml(v)}</label>`).join("")||"Aucune option"}</div></details>`};
+ const form=(r,source)=>{const id=r.id?`edit_tournee_${source}_${r.id}`:"new_tournee",legacy=r.prevus===""||r.prevus==null?r.attribues:r.prevus;return `<div class="card"><div class="cardTitle">Prévision</div>${field(id+"_numero","Numéro de tournée",r.numero,"number")}${picks(id+"_secteur","Villages",c.villages,r.secteur)}${picks(id+"_agents","Agents",c.agents,r.agents)}${field(id+"_prevus","Calendriers prévus",legacy,"number")}${field(id+"_attribues","Calendriers attribués",r.attribues,"number")}<div class="cardTitle" style="margin-top:16px">Restitution</div>${field(id+"_vendus","Calendriers vendus",r.vendus,"number")}${field(id+"_somme","Somme restituée (€)",r.somme)}${field(id+"_date_restitution","Date de restitution",formatDateInput(r.date_restitution),"date")}<div class="toolbar">${r.id?`<button class="btn2 btnPrimary" onclick="saveTourneeV2('${source}','${r.id}',this)">Enregistrer</button><button class="btn2 btnDanger" onclick="if(confirm('Supprimer cette tournée ?'))deleteTournee('${source}','${r.id}',this)">Supprimer</button>${source==="active"?`<button class="btn2 btnSecondary" onclick="if(confirm('Archiver cette tournée ?'))archiveTournee('${r.id}',this)">Archiver</button>`:""}`:`<button class="btn2 btnPrimary" onclick="saveTourneeV2('active','',this)">Valider la tournée</button>`}</div></div>`};
+ return `<div class="card"><div class="cardTitle">Année de campagne</div><select class="input" onchange="state.adminYear=this.value;document.getElementById('adminTourneesWrap').innerHTML=renderAdminTournees()">${opts}</select><div class="grid2">${field("newYear","Nouvelle année","","number")}<button class="btn2 btnPrimary" onclick="saveAmicaleSetting({year:document.getElementById('newYear').value},this)">Créer l'année</button></div><details class="tdetails"><summary>Liste des villages</summary><div class="tdetailsBody">${c.villages.map(v=>`<span class="pill">${escapeHtml(v)}</span>`).join("")}${field("newVillage","Ajouter un village","")}<button class="btn2 btnPrimary" onclick="saveAmicaleSetting({village:document.getElementById('newVillage').value},this)">Ajouter</button></div></details></div>${y?`<div class="summaryBox"><div class="summaryTitle">Totaux ${escapeHtml(y)}</div><div class="summaryRow"><span>Prévus</span><strong>${planned}</strong></div><div class="summaryRow"><span>Attribués</span><strong>${t.attribues}</strong></div><div class="summaryRow"><span>Vendus</span><strong>${t.vendus}</strong></div><div class="summaryRow"><span>Restitué</span><strong>${t.somme.toFixed(2).replace(".",",")} €</strong></div></div>${rows.map(r=>`<details class="tdetails t-sector-active"><summary>${escapeHtml(r.numero?`Tournée ${r.numero} — `:"")}${escapeHtml(r.secteur||"Secteur")}${r.source==="archive"?" · Archives":""}</summary><div class="tdetailsBody">${form(r,r.source)}</div></details>`).join("")}<details class="tdetails t-root-active"><summary>+ Ajouter une tournée</summary><div class="tdetailsBody">${form({numero:Math.max(0,...rows.map(r=>Number(r.numero)||0))+1},"active")}</div></details>`:"<div class='empty'>Créez d'abord une année.</div>"}`;
+}
+async function saveTourneeV2(source,id,btn){
+ const prefix=id?`edit_tournee_${source}_${id}`:"new_tournee";const val=k=>document.getElementById(prefix+"_"+k)?.value.trim()||"",picks=k=>Array.from(document.querySelectorAll("#"+prefix+"_"+k+" input:checked"),x=>x.value).join(", ");
+ const p={view:id?"amicale_tournee_update":"amicale_tournee_add",source,id,annee:state.adminYear,numero:val("numero"),secteur:picks("secteur"),agents:picks("agents"),prevus:val("prevus"),attribues:val("attribues"),vendus:val("vendus"),somme:val("somme"),date_restitution:val("date_restitution")};if(!p.secteur||!p.numero||p.prevus==="")return showStatus("err","Renseigne le numéro, les villages et le nombre prévu.");if(p.vendus!==""&&p.attribues!==""&&Number(p.vendus)>Number(p.attribues))return showStatus("err","Le nombre vendu dépasse le nombre attribué.");try{setButtonSaving(btn,true);const r=await jsonp(p);if(!r?.ok)throw Error(r?.error||"Enregistrement impossible");await loadSection("tournees",true);showStatus("ok","Tournée enregistrée.");}catch(err){showStatus("err",err.message);}finally{setButtonSaving(btn,false);}
+}
+function drawVisibility(){
+ const el=document.getElementById("visibilitySettings");if(!el||!state.settings)return;const labels={reunions:"Réunions",cr:"Comptes-rendus",projets:"Projets",evenements:"Événements",tournees:"Tournées calendriers"};el.innerHTML=`<div class="cardTitle">Visibilité hors Amicale</div>${Object.entries(labels).map(([k,label])=>`<label class="line" style="display:flex;align-items:center;gap:10px;padding:6px"><input type="checkbox" ${state.settings.visibility[k]?"checked":""} onchange="saveAmicaleSetting({visibility:{${k}:this.checked}},this)">${label}</label>`).join("")}`;
+}
+async function loadAmicaleSettings(){
+ try{const c=await jsonp({view:"amicale_settings"});if(!c?.ok)throw Error(c?.error||"Paramètres indisponibles");state.settings=c;state.auth.years=c.years;drawVisibility();if(loadedSections.has("tournees"))document.getElementById("adminTourneesWrap").innerHTML=renderAdminTournees();}catch(e){showStatus("err",e.message);}
+}
+async function saveAmicaleSetting(p,btn){
+ btn.disabled=true;try{const c=await jsonp({view:"amicale_settings_save",...p});if(!c?.ok)throw Error(c?.error||"Paramètres non enregistrés");state.settings=c;state.auth.years=c.years;state.auth.visibility=c.visibility;if(p.year)state.adminYear=String(p.year);drawVisibility();if(loadedSections.has("tournees")&&(p.year||p.village))document.getElementById("adminTourneesWrap").innerHTML=renderAdminTournees();if(loadedSections.has("tournees"))document.querySelector("#acc_tournees .accordionContent").innerHTML=renderTourneesMember();showStatus("ok","Paramètres enregistrés.");}catch(e){showStatus("err",e.message);drawVisibility();}finally{btn.disabled=false;}
 }
 
 function renderAdminView(){
@@ -928,7 +863,7 @@ function sectionMessage(key, text, retry=false){
 }
 async function loadSection(key, force=false){
   const cfg=sectionConfig[key];
-  if (!cfg) return;
+  if (!cfg || !document.querySelector("#acc_"+key)) return;
   if (pendingSections.has(key)) return pendingSections.get(key);
   if (loadedSections.has(key) && !force) return;
   const task=(async()=>{
@@ -942,7 +877,7 @@ async function loadSection(key, force=false){
       });
       responses.forEach((result,i)=>{state[cfg.requests[i][1]]=result.items});
       document.querySelector("#acc_"+key+" .accordionContent").innerHTML=cfg.member();
-      cfg.drawAdmin();
+      if(Number(state.auth?.amicale_admin)===1)cfg.drawAdmin();
       loadedSections.add(key);
     } catch(err) {
       loadedSections.delete(key);
@@ -1199,7 +1134,6 @@ async function archiveTournee(id, btn){
   }
 }
 
-renderMemberView();
 showLoader(false);
 showStatus("info","Vérification de l’accès…");
 authPromise=(async function init(){
@@ -1211,11 +1145,14 @@ authPromise=(async function init(){
       return false;
     }
     state.auth=access.auth || null;
-    const canAdmin=Number(state.auth?.amicale_admin || 0)===1 || String(state.auth?.role || "").toLowerCase()==="admin";
+    renderMemberView();
+    const member=Number(state.auth.amical)===1||Number(state.auth.amicale_admin)===1;
+    if(!member)for(const k of Object.keys(sectionConfig))if(!state.auth.visibility?.[k])document.getElementById("acc_"+k)?.remove();
+    const canAdmin=Number(state.auth?.amicale_admin || 0)===1;
     const lock=document.getElementById("amicaleLock");
     if (canAdmin && lock) {
       lock.style.display="inline-flex";
-      lock.addEventListener("click",()=>setAdminMode(!state.adminMode));
+      lock.addEventListener("click",()=>{setAdminMode(!state.adminMode);if(state.adminMode)loadAmicaleSettings();});
     }
     setAdminMode(false);
     return true;
