@@ -614,21 +614,20 @@ function tourneeNumber(v){
   return Number.isFinite(n)?n:0;
 }
 function totalRows(items){
-  let prevus=0, attribues=0, vendus=0, sommeCents=0;
-  const missing={prevus:0,attribues:0,vendus:0};
+  let prevus=0, vendus=0, sommeCents=0;
+  const missing={prevus:0,vendus:0};
   items.forEach(r => {
-    prevus += tourneeNumber(r.prevus===undefined?r.attribues:r.prevus);
-    attribues += tourneeNumber(r.attribues);
+    prevus += tourneeNumber(r.prevus);
     vendus += tourneeNumber(r.vendus);
     sommeCents += Math.round(tourneeNumber(r.somme)*100);
     Object.keys(missing).forEach(k=>{if(!hasTourneeValue(r[k]))missing[k]++;});
   });
-  return { prevus, attribues, vendus, somme:sommeCents/100, missing };
+  return { prevus, vendus, reste:prevus-vendus, somme:sommeCents/100, missing };
 }
 function tourneeMissingNote(t){
-  const labels={prevus:"prévu",attribues:"attribué",vendus:"vendu"};
+  const labels={prevus:"prévu",vendus:"vendu"};
   const parts=Object.keys(labels).filter(k=>t.missing[k]).map(k=>labels[k]+" : "+t.missing[k]);
-  return parts.length?`<div class="muted" style="margin-top:8px">Tournées sans quantité renseignée — ${parts.join(" · ")}</div>`:"";
+  return parts.length?`<div class="muted" style="margin-top:8px">Reste provisoire : quantités non renseignées — ${parts.join(" · ")}</div>`:"";
 }
 function refreshTourneePickCount(panel,label){
   const details=panel.closest("details");
@@ -722,64 +721,12 @@ function renderSimpleBlocks(items, label, prefix){
   `).join("");
 }
 
-function renderTourneesDetails(items, source){
-  const groups = groupByYear(items);
-  if (!groups.length) return `<div class="empty">Aucune donnée.</div>`;
-
-  const rootClass = source === "archive" ? "t-root-archive" : "t-root-active";
-  const yearClass = source === "archive" ? "t-year-archive" : "t-year-active";
-  const sectorClass = source === "archive" ? "t-sector-archive" : "t-sector-active";
-  const rootTitle = source === "archive" ? "Archives" : "Tournées actives";
-
-  return `
-    <details class="tdetails ${rootClass}">
-      <summary>${rootTitle}</summary>
-      <div class="tdetailsBody">
-        ${groups.map(g => {
-          const totals = totalRows(g.rows);
-          return `
-            <details class="tdetails ${yearClass}">
-              <summary>Année ${escapeHtml(g.annee)}</summary>
-              <div class="tdetailsBody">
-                <div class="summaryBox">
-                  <div class="summaryTitle">Somme totale</div>
-                  <div class="summaryRow"><span>Calendriers attribués</span><strong>${totals.attribues}</strong></div>
-                  <div class="summaryRow"><span>Calendriers vendus</span><strong>${totals.vendus}</strong></div>
-                  <div class="summaryRow"><span>Somme restituée</span><strong>${totals.somme} €</strong></div>
-                </div>
-
-                ${g.rows.map(r => {
-                  const agents = String(r.agents || "").split(",").map(x => x.trim()).filter(Boolean);
-                  return `
-                    <details class="tdetails ${sectorClass}">
-                      <summary>${escapeHtml(r.secteur || "Secteur")}</summary>
-                      <div class="tdetailsBody">
-                        <div class="card">
-                          <div class="cardTitle">${escapeHtml(r.secteur || "Secteur")}</div>
-                          ${agents.length ? agents.map(a => `<div class="pill">${escapeHtml(a)}</div>`).join("") : `<div class="muted">Aucun agent</div>`}
-                          <div class="line" style="margin-top:8px;"><strong>Calendriers attribués :</strong> ${escapeHtml(r.attribues || "0")}</div>
-                          <div class="line"><strong>Calendriers vendus :</strong> ${escapeHtml(r.vendus || "0")}</div>
-                          <div class="line"><strong>Somme restituée :</strong> ${escapeHtml(r.somme || "0")} €</div>
-                        </div>
-                      </div>
-                    </details>
-                  `;
-                }).join("")}
-              </div>
-            </details>
-          `;
-        }).join("")}
-      </div>
-    </details>
-  `;
-}
-
 function renderTourneesMember(){
  const rows=[...state.tourneesActives,...state.tourneesArchives]; const years=[...new Set([...(state.auth?.years||[]),...rows.map(r=>String(r.annee||"")).filter(Boolean)])].sort().reverse();
  const y=state.tourYear&&years.includes(state.tourYear)?state.tourYear:years[0]||"";state.tourYear=y;
  const selected=rows.filter(r=>String(r.annee)===y),privateView=Number(state.auth?.amical)===1||Number(state.auth?.amicale_admin)===1;
  const t=totalRows(selected),planned=t.prevus;
- return `<div class="field"><label class="label" for="memberYear">Année</label><select class="input" id="memberYear" onchange="state.tourYear=this.value;document.querySelector('#acc_tournees .accordionContent').innerHTML=renderTourneesMember()">${years.map(x=>`<option ${x===y?"selected":""}>${escapeHtml(x)}</option>`).join("")}</select></div>${!years.length?'<div class="empty">Aucune année programmée.</div>':`<div class="summaryBox"><div class="summaryTitle">Bilan ${escapeHtml(y)}</div><div class="summaryRow"><span>Calendriers prévus</span><strong>${planned}</strong></div><div class="summaryRow"><span>Calendriers attribués</span><strong>${t.attribues}</strong></div>${privateView?`<div class="summaryRow"><span>Calendriers vendus</span><strong>${t.vendus}</strong></div><div class="summaryRow"><span>Somme restituée</span><strong>${t.somme.toFixed(2).replace(".",",")} €</strong></div>`:""}</div>${selected.map((r,i)=>`<details class="tdetails t-sector-active"><summary>${escapeHtml(r.numero?`Tournée ${r.numero} — `:"")}${escapeHtml(r.secteur||"Secteur")}</summary><div class="tdetailsBody"><div class="card">${String(r.agents||"").split(",").filter(Boolean).map(a=>`<div class="pill">${escapeHtml(a.trim())}</div>`).join("")}<div class="line">Prévus : ${escapeHtml(r.prevus===undefined?r.attribues||0:r.prevus??"—")}</div><div class="line">Attribués : ${escapeHtml(r.attribues||0)}</div>${privateView?`<div class="line">Vendus : ${escapeHtml(r.vendus??"")}</div><div class="line">Somme restituée : ${escapeHtml(r.somme??"")} €</div><div class="line">Date : ${escapeHtml(formatDateDisplayFR(r.date_restitution)||"—")}</div>`:""}</div></div></details>`).join("")}`}`;
+ return `<div class="field"><label class="label" for="memberYear">Année</label><select class="input" id="memberYear" onchange="state.tourYear=this.value;document.querySelector('#acc_tournees .accordionContent').innerHTML=renderTourneesMember()">${years.map(x=>`<option ${x===y?"selected":""}>${escapeHtml(x)}</option>`).join("")}</select></div>${!years.length?'<div class="empty">Aucune année programmée.</div>':`<div class="summaryBox"><div class="summaryTitle">Bilan ${escapeHtml(y)}</div><div class="summaryRow"><span>Calendriers prévus</span><strong>${planned}</strong></div>${privateView?`<div class="summaryRow"><span>Calendriers vendus</span><strong>${t.vendus}</strong></div><div class="summaryRow"><span>Calendriers restants</span><strong>${t.reste}</strong></div>${tourneeMissingNote(t)}${t.reste<0?'<div class="muted">Les ventes renseignées dépassent le nombre prévu renseigné.</div>':""}`:""}</div>${selected.map((r,i)=>`<details class="tdetails t-sector-active"><summary>${escapeHtml(r.numero?`Tournée ${r.numero} — `:"")}${escapeHtml(r.secteur||"Secteur")}</summary><div class="tdetailsBody"><div class="card">${String(r.agents||"").split(",").filter(Boolean).map(a=>`<div class="pill">${escapeHtml(a.trim())}</div>`).join("")}<div class="line">Prévus : ${escapeHtml(hasTourneeValue(r.prevus)?r.prevus:"—")}</div>${privateView?`<div class="line">Vendus : ${escapeHtml(r.vendus??"")}</div><div class="line">Somme restituée : ${escapeHtml(r.somme??"")} €</div><div class="line">Date : ${escapeHtml(formatDateDisplayFR(r.date_restitution)||"—")}</div>`:""}</div></div></details>`).join("")}`}`;
 }
 
 function renderMemberView(){
@@ -861,11 +808,11 @@ function renderAdminTournees(){
  const t=totalRows(rows),planned=t.prevus;
  const field=(id,label,value,type="text")=>`<div class="field"><label class="label" for="${id}">${label}</label><input class="input" id="${id}" type="${type}" ${type==="number"?'min="0" step="1"':""} value="${escapeHtml(value??"")}"></div>`;
  const picks=(id,label,list,current)=>{const manual=label==="Agents";const checked=String(current||"").split(/[,;]+/).map(x=>x.trim()).filter(Boolean);return `<details class="tdetails"><summary>${label} (${checked.length})</summary><div id="${id}" class="tdetailsBody" style="max-height:220px;overflow:auto" onchange="refreshTourneePickCount(this,'${label}')">${[...new Set([...list,...checked])].map(v=>`<label class="line" style="display:flex;align-items:center;gap:8px;padding:6px"><input type="checkbox" value="${escapeHtml(v)}" ${checked.includes(v)?"checked":""}>${escapeHtml(v)}</label>`).join("")||""}</div></details>${manual?`<div data-manual-agent data-agent-panel="${id}" style="display:grid;gap:8px;margin:0 0 14px;padding:10px;border:1px solid rgba(255,255,255,.16);border-radius:12px"><label class="label" for="${id}_manual">Agent hors liste</label><input id="${id}_manual" class="input" type="text" placeholder="Nom et prénom" maxlength="120" onkeydown="if(event.key==='Enter'){event.preventDefault();addManualTourneeAgent(this.nextElementSibling)}"><button type="button" class="btn2 btnPrimary" onclick="addManualTourneeAgent(this)">+ Ajouter un agent</button><div class="muted" role="status" aria-live="polite"></div></div>`:""}`};
- const form=(r,source)=>{const id=r.id?`edit_tournee_${source}_${r.id}`:"new_tournee",legacy=r.prevus===undefined?r.attribues:r.prevus;return `<div class="card" data-tournee-form="${id}"><div class="cardTitle">Prévision</div>${field(id+"_numero","Numéro de tournée",r.numero,"number")}${picks(id+"_secteur","Villages",c.villages,r.secteur)}${picks(id+"_agents","Agents",c.agents,r.agents)}${field(id+"_prevus","Calendriers prévus",legacy,"number")}${field(id+"_attribues","Calendriers attribués",r.attribues,"number")}<div class="cardTitle" style="margin-top:16px">Restitution</div>${field(id+"_vendus","Calendriers vendus",r.vendus,"number")}${field(id+"_somme","Somme restituée (€)",r.somme)}${field(id+"_date_restitution","Date de restitution",formatDateInput(r.date_restitution),"date")}<div class="toolbar">${r.id?`<button class="btn2 btnPrimary" onclick="saveTourneeV2('${source}','${r.id}',this)">Enregistrer</button><button class="btn2 btnDanger" onclick="if(confirm('Supprimer cette tournée ?'))deleteTournee('${source}','${r.id}',this)">Supprimer</button>${source==="active"?`<button class="btn2 btnSecondary" onclick="if(confirm('Archiver cette tournée ?'))archiveTournee('${r.id}',this)">Archiver</button>`:""}`:`<button class="btn2 btnPrimary" type="button" onclick="saveTourneeV2('active','',this)">Valider la tournée</button>`}</div><div class="tourneeFeedback" role="status" aria-live="polite"></div></div>`};
- return `<div class="card"><div class="cardTitle">Année de campagne</div><select class="input" onchange="state.adminYear=this.value;document.getElementById('adminTourneesWrap').innerHTML=renderAdminTournees()">${opts}</select><div class="grid2">${field("newYear","Nouvelle année","","number")}<button class="btn2 btnPrimary" onclick="saveAmicaleSetting({year:document.getElementById('newYear').value},this)">Créer l'année</button></div><details class="tdetails" id="villageListPanel"><summary>Liste des villages</summary><div class="tdetailsBody"><div id="villageListChips">${c.villages.map(v=>`<span class="pill">${escapeHtml(v)}</span>`).join("")}</div><div class="field"><label class="label" for="newVillage">Ajouter un ou plusieurs villages</label><textarea class="textarea" id="newVillage" rows="4" placeholder="Un village par ligne"></textarea></div><button class="btn2 btnPrimary" type="button" onclick="addVillages(this)">Ajouter les villages</button><div class="line" id="villageProgress" role="status" aria-live="polite"></div></div></details></div>${y?`<div class="summaryBox"><div class="summaryTitle">Totaux ${escapeHtml(y)}</div><div class="summaryRow"><span>Prévus</span><strong id="tourTotalPrevus">${planned}</strong></div><div class="summaryRow"><span>Attribués</span><strong id="tourTotalAttribues">${t.attribues}</strong></div><div class="summaryRow"><span>Vendus</span><strong id="tourTotalVendus">${t.vendus}</strong></div><div class="summaryRow"><span>Restitué</span><strong>${t.somme.toFixed(2).replace(".",",")} €</strong></div><div id="tourTotalsNote" class="muted" role="status" aria-live="polite"></div><div id="tourMissingNote">${tourneeMissingNote(t)}</div></div>${rows.map(r=>`<details class="tdetails t-sector-active"><summary>${escapeHtml(r.numero?`Tournée ${r.numero} — `:"")}${escapeHtml(r.secteur||"Secteur")}${r.source==="archive"?" · Archives":""}</summary><div class="tdetailsBody">${form(r,r.source)}</div></details>`).join("")}<details class="tdetails t-root-active" ${state.keepNewTourneeOpen?"open":""}><summary>+ Ajouter une tournée</summary><div class="tdetailsBody">${state.tourneeNotice?`<div class="tourneeFeedback ok" role="status">${escapeHtml(state.tourneeNotice)}</div>`:""}${form({numero:Math.max(0,...rows.map(r=>Number(r.numero)||0))+1},"active")}</div></details>`:"<div class='empty'>Créez d'abord une année.</div>"}`;
+ const form=(r,source)=>{const id=r.id?`edit_tournee_${source}_${r.id}`:"new_tournee",legacy=r.prevus;return `<div class="card" data-tournee-form="${id}"><div class="cardTitle">Prévision</div>${field(id+"_numero","Numéro de tournée",r.numero,"number")}${picks(id+"_secteur","Villages",c.villages,r.secteur)}${picks(id+"_agents","Agents",c.agents,r.agents)}${field(id+"_prevus","Calendriers prévus",legacy,"number")}<div class="cardTitle" style="margin-top:16px">Restitution</div>${field(id+"_vendus","Calendriers vendus",r.vendus,"number")}${field(id+"_somme","Somme restituée (€)",r.somme)}${field(id+"_date_restitution","Date de restitution",formatDateInput(r.date_restitution),"date")}<div class="toolbar">${r.id?`<button class="btn2 btnPrimary" onclick="saveTourneeV2('${source}','${r.id}',this)">Enregistrer</button><button class="btn2 btnDanger" onclick="if(confirm('Supprimer cette tournée ?'))deleteTournee('${source}','${r.id}',this)">Supprimer</button>${source==="active"?`<button class="btn2 btnSecondary" onclick="if(confirm('Archiver cette tournée ?'))archiveTournee('${r.id}',this)">Archiver</button>`:""}`:`<button class="btn2 btnPrimary" type="button" onclick="saveTourneeV2('active','',this)">Valider la tournée</button>`}</div><div class="tourneeFeedback" role="status" aria-live="polite"></div></div>`};
+ return `<div class="card"><div class="cardTitle">Année de campagne</div><select class="input" onchange="state.adminYear=this.value;document.getElementById('adminTourneesWrap').innerHTML=renderAdminTournees()">${opts}</select><div class="grid2">${field("newYear","Nouvelle année","","number")}<button class="btn2 btnPrimary" onclick="saveAmicaleSetting({year:document.getElementById('newYear').value},this)">Créer l'année</button></div><details class="tdetails" id="villageListPanel"><summary>Liste des villages</summary><div class="tdetailsBody"><div id="villageListChips">${c.villages.map(v=>`<span class="pill">${escapeHtml(v)}</span>`).join("")}</div><div class="field"><label class="label" for="newVillage">Ajouter un ou plusieurs villages</label><textarea class="textarea" id="newVillage" rows="4" placeholder="Un village par ligne"></textarea></div><button class="btn2 btnPrimary" type="button" onclick="addVillages(this)">Ajouter les villages</button><div class="line" id="villageProgress" role="status" aria-live="polite"></div></div></details></div>${y?`<div class="summaryBox"><div class="summaryTitle">Totaux ${escapeHtml(y)}</div><div class="summaryRow"><span>Prévus</span><strong id="tourTotalPrevus">${planned}</strong></div><div class="summaryRow"><span>Vendus</span><strong id="tourTotalVendus">${t.vendus}</strong></div><div class="summaryRow"><span>Reste</span><strong id="tourTotalReste">${t.reste}</strong></div><div id="tourRemainderNote" class="muted">${t.reste<0?"Les ventes renseignées dépassent le nombre prévu renseigné.":""}</div><div id="tourTotalsNote" class="muted" role="status" aria-live="polite"></div><div id="tourMissingNote">${tourneeMissingNote(t)}</div></div>${rows.map(r=>`<details class="tdetails t-sector-active"><summary>${escapeHtml(r.numero?`Tournée ${r.numero} — `:"")}${escapeHtml(r.secteur||"Secteur")}${r.source==="archive"?" · Archives":""}</summary><div class="tdetailsBody">${form(r,r.source)}</div></details>`).join("")}<details class="tdetails t-root-active" ${state.keepNewTourneeOpen?"open":""}><summary>+ Ajouter une tournée</summary><div class="tdetailsBody">${state.tourneeNotice?`<div class="tourneeFeedback ok" role="status">${escapeHtml(state.tourneeNotice)}</div>`:""}${form({numero:Math.max(0,...rows.map(r=>Number(r.numero)||0))+1},"active")}</div></details>`:"<div class='empty'>Créez d'abord une année.</div>"}`;
 }
 function refreshTourneeTotals(){
-  const keys=["prevus","attribues","vendus"],totals={prevus:0,attribues:0,vendus:0},missing={prevus:0,attribues:0,vendus:0};
+  const keys=["prevus","vendus"],totals={prevus:0,vendus:0},missing={prevus:0,vendus:0};
   let changed=false,invalid=false;
   document.querySelectorAll("#adminTourneesWrap [data-tournee-form]").forEach(card=>{
     const prefix=card.dataset.tourneeForm,inputs=keys.map(k=>document.getElementById(prefix+"_"+k));
@@ -873,19 +820,22 @@ function refreshTourneeTotals(){
     changed=changed||draft;if(prefix==="new_tournee"&&!draft)return;
     keys.forEach((k,i)=>{const el=inputs[i],v=el?.value??"";if(el?.validity?.badInput||(v!==""&&!/^\d+$/.test(v))){invalid=true;return;}if(v==="")missing[k]++;totals[k]+=tourneeNumber(v);});
   });
-  const targets={prevus:"tourTotalPrevus",attribues:"tourTotalAttribues",vendus:"tourTotalVendus"};
+  const targets={prevus:"tourTotalPrevus",vendus:"tourTotalVendus"};
   keys.forEach(k=>{const el=document.getElementById(targets[k]);if(el)el.textContent=String(totals[k]);});
+  const reste=totals.prevus-totals.vendus, remainder=document.getElementById("tourTotalReste"), remainderNote=document.getElementById("tourRemainderNote");
+  if(remainder)remainder.textContent=String(reste);
+  if(remainderNote)remainderNote.textContent=reste<0?"Les ventes renseignées dépassent le nombre prévu renseigné.":"";
   const note=document.getElementById("tourTotalsNote");if(note)note.textContent=invalid?"Quantité invalide : total provisoire incomplet.":changed?"Aperçu avec les modifications non enregistrées.":"";
   const missingNote=document.getElementById("tourMissingNote");if(missingNote)missingNote.innerHTML=tourneeMissingNote({missing});
 }
 document.addEventListener("input",e=>{
-  if(e.target.matches('#adminTourneesWrap [data-tournee-form] input[id$="_prevus"],#adminTourneesWrap [data-tournee-form] input[id$="_attribues"],#adminTourneesWrap [data-tournee-form] input[id$="_vendus"]'))refreshTourneeTotals();
+  if(e.target.matches('#adminTourneesWrap [data-tournee-form] input[id$="_prevus"],#adminTourneesWrap [data-tournee-form] input[id$="_vendus"]'))refreshTourneeTotals();
 });
 function verifyTourneeTotalsWrite(p,items,priorIds){
   const same=(a,b)=>{const x=String(a??"").trim(),y=String(b??"").trim();return x===""||y===""?x===y:tourneeNumber(x)===tourneeNumber(y);};
   const rowKey=id=>String(id??"").split("_")[0];
   const matches=items.filter(r=>String(r.annee)===String(p.annee)&&String(r.numero)===String(p.numero)&&String(r.secteur||"").trim()===p.secteur&&(p.id?rowKey(r.id)===rowKey(p.id):!priorIds.has(r.id)));
-  return matches.length===1&&["prevus","attribues","vendus"].every(k=>same(matches[0][k],p[k]));
+  return matches.length===1&&["prevus","vendus"].every(k=>same(matches[0][k],p[k]));
 }
 async function saveTourneeV2(source,id,btn){
  if(state.savingTournee||btn.disabled)return;
@@ -894,10 +844,9 @@ async function saveTourneeV2(source,id,btn){
  const say=(type,msg)=>{if(feedback){feedback.className="tourneeFeedback "+type;feedback.textContent=msg;}showStatus(type,msg);};
  const val=k=>document.getElementById(prefix+"_"+k)?.value.trim()||"";
  const picks=k=>Array.from(document.getElementById(prefix+"_"+k)?.querySelectorAll('input[type="checkbox"]:checked')||[],x=>x.value).join(", ");
- const p={view:id?"amicale_tournee_update":"amicale_tournee_add",source,id,annee:state.adminYear,numero:val("numero"),secteur:picks("secteur"),agents:picks("agents"),prevus:val("prevus"),attribues:val("attribues"),vendus:val("vendus"),somme:val("somme"),date_restitution:val("date_restitution")};
+ const p={view:id?"amicale_tournee_update":"amicale_tournee_add",source,id,annee:state.adminYear,numero:val("numero"),secteur:picks("secteur"),agents:picks("agents"),prevus:val("prevus"),vendus:val("vendus"),somme:val("somme"),date_restitution:val("date_restitution")};
  if(!p.secteur||!/^\d+$/.test(p.numero)||Number(p.numero)<1)return say("err","Renseigne un numéro de tournée et sélectionne au moins un village.");
- if(["prevus","attribues","vendus"].some(k=>p[k]!==""&&!/^\d+$/.test(p[k])))return say("err","Les nombres de calendriers doivent être des entiers positifs ou nuls.");
- if(p.vendus!==""&&p.attribues!==""&&Number(p.vendus)>Number(p.attribues))return say("err","Le nombre vendu dépasse le nombre attribué.");
+ if(["prevus","vendus"].some(k=>p[k]!==""&&!/^\d+$/.test(p[k])))return say("err","Les nombres de calendriers doivent être des entiers positifs ou nuls.");
  if(p.somme!==""&&!/^\d+([.,]\d{1,2})?$/.test(p.somme))return say("err","Somme invalide : saisis un montant avec au maximum deux décimales.");
  const priorIds=new Set(state.tourneesActives.map(r=>r.id));
  state.savingTournee=true;state.tourneeNotice="";let saved=false;
@@ -1204,49 +1153,6 @@ async function deleteSimple(prefix, id, btn){
     await loadAll();
   } finally {
     setButtonSaving(btn, false, "Supprimer");
-  }
-}
-
-async function createTournee(btn){
-  try{
-    setButtonSaving(btn, true, "Création...");
-    const r = await jsonp({
-      view:"amicale_tournee_add",
-      actorEmail:getCurrentEmail(),
-      annee:document.getElementById("new_tournee_annee").value.trim(),
-      secteur:document.getElementById("new_tournee_secteur").value.trim(),
-      agents:document.getElementById("new_tournee_agents").value.trim(),
-      attribues:document.getElementById("new_tournee_attribues").value.trim(),
-      vendus:document.getElementById("new_tournee_vendus").value.trim(),
-      somme:document.getElementById("new_tournee_somme").value.trim()
-    });
-    if (!r || !r.ok) return showStatus("err", r?.error || "Erreur de création.");
-    clearForm(["new_tournee_annee","new_tournee_secteur","new_tournee_agents","new_tournee_attribues","new_tournee_vendus","new_tournee_somme"]);
-    await loadAll();
-  } finally {
-    setButtonSaving(btn, false, "Ajouter une tournée active");
-  }
-}
-
-async function updateTournee(source, id, btn){
-  try{
-    setButtonSaving(btn, true);
-    const r = await jsonp({
-      view:"amicale_tournee_update",
-      actorEmail:getCurrentEmail(),
-      source,
-      id,
-      annee:document.getElementById(`edit_tournee_annee_${source}_${id}`).value.trim(),
-      secteur:document.getElementById(`edit_tournee_secteur_${source}_${id}`).value.trim(),
-      agents:document.getElementById(`edit_tournee_agents_${source}_${id}`).value.trim(),
-      attribues:document.getElementById(`edit_tournee_attribues_${source}_${id}`).value.trim(),
-      vendus:document.getElementById(`edit_tournee_vendus_${source}_${id}`).value.trim(),
-      somme:document.getElementById(`edit_tournee_somme_${source}_${id}`).value.trim()
-    });
-    if (!r || !r.ok) return showStatus("err", r?.error || "Erreur de mise à jour.");
-    await loadAll();
-  } finally {
-    setButtonSaving(btn, false, "Enregistrer");
   }
 }
 
